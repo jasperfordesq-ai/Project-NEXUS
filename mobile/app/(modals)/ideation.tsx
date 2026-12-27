@@ -3,398 +3,223 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import KeyboardAvoidingView from '@/components/ui/KeyboardAvoidingView';
-import { useAccentForeground, useReadableColour } from '@/lib/theme/accentForeground';
-import { useCallback, useState } from 'react';
-import { Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, type Href } from 'expo-router';
-import { Ionicons } from '@/components/ui/Icon';
-import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
-import { Card as HeroCard, Surface } from 'heroui-native';
-import { Tabs } from '@/components/ui/NativeTabs';
-import { Button as HeroButton } from '@/components/ui/NativeButton';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import ChallengeCard, { ChallengeCardSkeleton } from '@/components/ideation/ChallengeCard';
+import { ListAction, ListEnd, ListFailed } from '@/components/ideation/listParts';
+import ModalErrorBoundary from '@/components/ModalErrorBoundary';
+import AppTopBar from '@/components/ui/AppTopBar';
+import { Choice, ChoiceStrip } from '@/components/ui/ChoiceStrip';
+import Door from '@/components/ui/Door';
+import ListMessage from '@/components/ui/ListMessage';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
+import SearchInput from '@/components/ui/SearchInput';
+import { withRouteGate } from '@/components/withRouteGate';
 import {
   getIdeationCategories,
   getIdeationChallenges,
-  type IdeationCategory,
-  type CursorPage,
+  getIdeationTags,
   type IdeationChallenge,
   type IdeationStatus,
 } from '@/lib/api/ideation';
-import AppTopBar from '@/components/ui/AppTopBar';
-import EmptyState from '@/components/ui/EmptyState';
-import Input from '@/components/ui/Input';
-import LoadingSpinner from '@/components/ui/LoadingSpinner';
-import ModalErrorBoundary from '@/components/ModalErrorBoundary';
-import NativePressable from '@/components/ui/NativePressable';
 import { useApi } from '@/lib/hooks/useApi';
-import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
+import { useAuth } from '@/lib/hooks/useAuth';
 import { useDebounce } from '@/lib/hooks/useDebounce';
-import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
-import { useTheme } from '@/lib/hooks/useTheme';
-import { withAlpha } from '@/lib/utils/color';
-import { withRouteGate } from '@/components/withRouteGate';
+import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import { onIdeationChange } from '@/lib/ideation/ideationChanges';
+import { mayRunChallenges } from '@/lib/ideation/organiser';
+import { useIdeationList } from '@/lib/ideation/useIdeationList';
 
-type FilterStatus = 'all' | IdeationStatus;
+type Stage = 'all' | 'saved' | IdeationStatus;
+type Topic = { kind: 'category'; id: number } | { kind: 'tag'; name: string } | null;
 
-const STATUS_FILTERS: FilterStatus[] = ['all', 'open', 'voting', 'evaluating', 'closed'];
+const MEMBER_STAGES: Stage[] = ['all', 'open', 'voting', 'evaluating', 'closed', 'saved'];
+/** Only organisers are sent these, so only they are offered them. */
+const ORGANISER_STAGES: Stage[] = [...MEMBER_STAGES, 'draft', 'archived'];
+/** A row of topics, not an index: the search box finds the rest. */
+const TAGS_SHOWN = 8;
 
 function IdeationScreen() {
   const { t } = useTranslation(['ideation', 'common']);
-  const { hasFeature } = useTenant();
   const primary = usePrimaryColor();
-  const theme = useTheme();
-  const [status, setStatus] = useState<FilterStatus>('all');
-  const [search, setSearch] = useState('');
-  /*
-    🔴 One request per keystroke — typing "gardening" fired nine, and the list flickered
-    through nine loading states on a poor connection. `useDebounce` already existed and
-    neither of the app's two live searches used it (audit 2026-09-07, F/F-14).
-  */
-  const debouncedSearch = useDebounce(search, 350);
-  const [categoryId, setCategoryId] = useState<number | null>(null);
-  /*
-    🔴 The challenge list asked for one page and stopped. A community running more
-    challenges than fit a page had the rest invisible: no button, no hint, and the
-    filters only narrowed what had already been fetched. The endpoint has always
-    returned a cursor and `hasMore`; the screen read neither.
-    Audit 2026-09-07 F-6, fixed 2026-09-09.
+  const { user } = useAuth();
+  const isOrganiser = mayRunChallenges(user);
+  const stages = isOrganiser ? ORGANISER_STAGES : MEMBER_STAGES;
 
-    A button rather than infinite scroll, because these cards sit inside a ScrollView
-    with the filters and category strip above them — there is no FlatList here to hang
-    `onEndReached` on, and turning the page into one would be a much larger change for
-    no gain to the member.
-  */
-  const fetchChallenges = useCallback(
-    (cursor: string | null) => getIdeationChallenges({ status, search: debouncedSearch, categoryId, cursor }),
-    [status, debouncedSearch, categoryId],
-  );
+  const link = useLocalSearchParams<{ status?: string; tag?: string; q?: string }>();
+  const linkedStage = stages.find((value) => value === link.status) ?? 'all';
+  const [stage, setStage] = useState<Stage>(linkedStage);
+  const [topic, setTopic] = useState<Topic>(link.tag ? { kind: 'tag', name: link.tag } : null);
+  const [search, setSearch] = useState(link.q ?? '');
+  const debouncedSearch = useDebounce(search, 400).trim();
+  const [pulling, setPulling] = useState(false);
 
-  const extractChallenges = useCallback((page: CursorPage<IdeationChallenge>) => ({
-    items: page.items,
-    cursor: page.cursor,
-    hasMore: page.hasMore,
-  }), []);
+  const { data: categories, refresh: refreshCategories } = useApi(() => getIdeationCategories(), []);
+  const { data: tags, refresh: refreshTags } = useApi(() => getIdeationTags(), []);
 
-  const {
-    items: challenges,
-    isLoading,
-    isLoadingMore,
-    error,
-    hasMore,
-    loadMore,
-    refresh: refreshChallenges,
-  } = usePaginatedApi<IdeationChallenge, CursorPage<IdeationChallenge>>(
-    fetchChallenges,
-    extractChallenges,
-    [status, debouncedSearch, categoryId],
-    { enabled: hasFeature('ideation_challenges') },
-  );
-  const {
-    data: categories,
-    refresh: refreshCategories,
-  } = useApi(() => getIdeationCategories(), [], { enabled: hasFeature('ideation_challenges') });
+  const listKey = JSON.stringify([stage, topic, debouncedSearch]);
+  const { items, isLoading, isLoadingMore, firstPageError, nextPageError, hasMore, loadMore, refresh, mutateItems } =
+    useIdeationList<IdeationChallenge>(listKey, (cursor) => getIdeationChallenges({
+      status: stage === 'saved' ? 'all' : stage,
+      saved: stage === 'saved',
+      search: debouncedSearch,
+      categoryId: topic?.kind === 'category' ? topic.id : null,
+      tag: topic?.kind === 'tag' ? topic.name : null,
+      cursor,
+    }));
 
-  function refresh() {
-    refreshChallenges();
-    refreshCategories();
-  }
+  useEffect(() => { if (!isLoading) setPulling(false); }, [isLoading]);
 
-  if (!hasFeature('ideation_challenges')) {
+  // What was done on a challenge's own page shows here without a reload, so the member keeps their place.
+  useEffect(() => onIdeationChange((change) => {
+    if (change.type === 'challenges-stale') refresh();
+    else if (change.type === 'challenge-deleted') mutateItems((rows) => rows.filter((row) => row.id !== change.id));
+    else if (change.type === 'challenge') {
+      mutateItems((rows) => rows
+        .map((row) => (row.id === change.id ? { ...row, ...change.fields } : row))
+        .filter((row) => row.id !== change.id || (stage === 'saved' ? row.is_favorited !== false : stage === 'all' || row.status === stage)));
+    }
+  }), [mutateItems, refresh, stage]);
+
+  const showAll = useCallback(() => { setStage('all'); setTopic(null); setSearch(''); }, []);
+
+  function renderEmpty() {
+    if (isLoading) return <>{[0, 1, 2, 3, 4].map((key) => <ChallengeCardSkeleton key={key} />)}</>;
+    if (firstPageError) return <ListFailed title={t('challenges.load_error')} error={firstPageError} onRetry={refresh} />;
+    if (stage === 'saved' && !topic && !debouncedSearch) {
+      return (
+        <ListMessage icon="bookmark-outline" title={t('favorites.empty_title')} subtitle={t('favorites.empty_description')}>
+          <ListAction label={t('list.show_all')} onPress={showAll} testID="ideation-show-all" />
+        </ListMessage>
+      );
+    }
+    if (stage !== 'all' || topic || debouncedSearch) {
+      return (
+        <ListMessage icon="search-outline" title={t('list.no_match')} subtitle={t('list.no_match_hint')}>
+          <ListAction label={t('list.show_all')} onPress={showAll} testID="ideation-show-all" />
+        </ListMessage>
+      );
+    }
     return (
-      <ModalErrorBoundary>
-        <SafeAreaView className="flex-1 bg-background" style={{ flex: 1, backgroundColor: theme.bg }}>
-          <AppTopBar title={t('ideation:title')} backLabel={t('common:back')} fallbackHref="/(tabs)/profile" />
-          <View className="px-4 py-8" style={{ flex: 1, backgroundColor: theme.bg }}>
-            <EmptyState icon="bulb-outline" title={t('ideation:disabledTitle')} subtitle={t('ideation:disabledSubtitle')} />
-          </View>
-        </SafeAreaView>
-      </ModalErrorBoundary>
+      <ListMessage icon="bulb-outline" title={t('list.none')} subtitle={isOrganiser ? t('create.subtitle') : t('list.none_hint')}>
+        {isOrganiser ? <ListAction label={t('create.title')} onPress={openNew} primary /> : null}
+      </ListMessage>
     );
   }
 
-
+  // The tag a link asked for is offered even when it is not among the popular ones.
+  const popular = (tags ?? []).map(({ tag }) => tag).slice(0, TAGS_SHOWN);
+  const shownTags = topic?.kind === 'tag' && !popular.includes(topic.name) ? [topic.name, ...popular] : popular;
 
   return (
-    <ModalErrorBoundary>
-      <SafeAreaView testID="ideation-screen" className="flex-1 bg-background" style={{ flex: 1, backgroundColor: theme.bg }}>
-        <AppTopBar title={t('ideation:title')} backLabel={t('common:back')} fallbackHref="/(tabs)/profile" />
-        <KeyboardAvoidingView
-          style={{ flex: 1, backgroundColor: theme.bg }}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
-        <ScrollView
-          testID="ideation-scroll"
-          style={{ flex: 1, backgroundColor: theme.bg }}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: 40, backgroundColor: theme.bg }}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor={primary} colors={[primary]} />}
-        >
-          <View className="gap-3 pb-2">
-            <HeroCard variant="default" className="mx-4 overflow-hidden rounded-panel p-0">
-              <View className="h-1 w-full" style={{ backgroundColor: primary }} />
-              <HeroCard.Body className="gap-4 p-4">
-                <View className="flex-row items-center gap-3">
-                  <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                    <Ionicons name="bulb-outline" size={24} color={primary} />
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <Text className="text-[26px] font-bold leading-8" style={{ color: theme.text }} numberOfLines={1}>
-                      {t('ideation:title')}
-                    </Text>
-                    <Text className="mt-1 text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>
-                      {t('ideation:subtitle')}
-                    </Text>
-                  </View>
-                </View>
-              </HeroCard.Body>
-            </HeroCard>
-
-            <View className="mx-4 flex-row gap-2">
-              <HeroButton className="flex-1" variant="secondary" onPress={() => router.push('/(modals)/ideation-campaigns' as Href)}>
-                <Ionicons name="layers-outline" size={17} color={primary} />
-                <HeroButton.Label>{t('ideation:campaigns.title')}</HeroButton.Label>
-              </HeroButton>
-              <HeroButton className="flex-1" variant="secondary" onPress={() => router.push('/(modals)/ideation-outcomes' as Href)}>
-                <Ionicons name="analytics-outline" size={17} color={primary} />
-                <HeroButton.Label>{t('ideation:outcomes.dashboard')}</HeroButton.Label>
-              </HeroButton>
-            </View>
-
-            <Surface
-              variant="default"
-              className="mx-4 gap-3 overflow-hidden rounded-panel p-3.5"
-              style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
-            >
-              <Input
-                label={t('ideation:searchLabel')}
-                placeholder={t('ideation:searchPlaceholder')}
-                value={search}
-                onChangeText={setSearch}
-                leftIcon={<Ionicons name="search-outline" size={18} color={theme.textMuted} />}
-                containerClassName="mb-0"
-              />
-
-              <Tabs value={status} onValueChange={(value) => setStatus(value as FilterStatus)} variant="secondary">
-                <Tabs.List>
-                  <Tabs.ScrollView scrollAlign="start" contentContainerClassName="gap-1 pr-2">
-                    <Tabs.Indicator />
-                    {STATUS_FILTERS.map((item) => (
-                      <Tabs.Trigger key={item} value={item}>
-                        <Tabs.Label>{t(`ideation:filters.${item}`)}</Tabs.Label>
-                      </Tabs.Trigger>
-                    ))}
-                  </Tabs.ScrollView>
-                </Tabs.List>
-              </Tabs>
-
-              <CategoryStrip categories={categories ?? []} selectedId={categoryId} onSelect={setCategoryId} />
-            </Surface>
-
-            {challenges.length > 0 ? <View className="px-4"><RefreshFailedNotice error={error ? String(error) : null} onRetry={refresh} /></View> : null}
-            {isLoading && challenges.length === 0 ? (
-              <View className="items-center justify-center py-14">
-                <LoadingSpinner />
-              </View>
-            ) : error && challenges.length === 0 ? (
-              <View className="px-4 py-8">
-                <EmptyState icon="warning-outline" title={t('ideation:errorTitle')} subtitle={String(error)} actionLabel={t('common:buttons.retry')} onAction={refresh} />
-              </View>
-            ) : challenges.length > 0 ? (
-              <View className="gap-3 px-4">
-                {challenges.map((challenge) => <ChallengeCard key={challenge.id} challenge={challenge} />)}
-                {hasMore ? (
-                  <HeroButton
-                    variant="secondary"
-                    isDisabled={isLoadingMore}
-                    testID="ideation-load-more"
-                    onPress={loadMore}
-                  >
-                    <HeroButton.Label>
-                      {isLoadingMore ? t('common:loading') : t('common:buttons.loadMore')}
-                    </HeroButton.Label>
-                  </HeroButton>
-                ) : null}
-              </View>
-            ) : (
-              <View className="px-4 py-8">
-                <EmptyState icon="bulb-outline" title={t('ideation:emptyTitle')} subtitle={t('ideation:emptySubtitle')} />
-              </View>
-            )}
-          </View>
-        </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </ModalErrorBoundary>
-  );
-}
-
-function CategoryStrip({
-  categories,
-  selectedId,
-  onSelect,
-}: {
-  categories: IdeationCategory[];
-  selectedId: number | null;
-  onSelect: (id: number | null) => void;
-}) {
-  const { t } = useTranslation(['ideation']);
-  const primary = usePrimaryColor();
-  const theme = useTheme();
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pr-2">
-      <FilterPill
-        label={t('ideation:allCategories')}
-        isSelected={selectedId === null}
-        primary={primary}
-        theme={theme}
-        onPress={() => onSelect(null)}
+    <SafeAreaView testID="ideation-screen" className="flex-1 bg-background" style={{ flex: 1 }}>
+      <AppTopBar
+        title={t('title')}
+        backLabel={t('common:back')}
+        fallbackHref="/(tabs)/profile"
+        rightAction={isOrganiser ? { accessibilityLabel: t('create.title'), icon: 'add-outline', onPress: openNew } : undefined}
       />
-      {categories.map((category) => (
-        <FilterPill
-          key={category.id}
-          label={category.name}
-          detail={t('ideation:categoryCount', { count: category.challenges_count ?? 0 })}
-          isSelected={selectedId === category.id}
-          primary={primary}
-          theme={theme}
-          onPress={() => onSelect(category.id)}
+      <View className="px-4 pb-3">
+        <SearchInput
+          testID="ideation-search"
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t('search.label')}
+          accessibilityLabel={t('search.label')}
+          clearLabel={t('search.clear')}
+          returnKeyType="search"
+          containerClassName="mb-0"
         />
-      ))}
-    </ScrollView>
-  );
-}
-
-function FilterPill({
-  label,
-  detail,
-  isSelected,
-  primary,
-  theme,
-  onPress,
-}: {
-  label: string;
-  detail?: string;
-  isSelected: boolean;
-  primary: string;
-  theme: ReturnType<typeof useTheme>;
-  onPress: () => void;
-}) {
-  const readable = useReadableColour();
-  const accentForeground = useAccentForeground();
-  return (
-    <HeroButton
-      className="min-h-10 flex-row items-center gap-2 rounded-full px-3.5"
-      accessibilityLabel={label}
-      onPress={onPress}
-      size="sm"
-      variant={isSelected ? 'primary' : 'secondary'}
-      // Selected pills let HeroUI's primary variant paint the fill AND pick the label colour
-      // for it: a hardcoded white label is invisible on a pale community colour, and a raw
-      // `primary` fill skips the dark-mode lift every other primary button gets.
-      style={isSelected ? undefined : {
-        backgroundColor: withAlpha(primary, 0.08),
-        borderColor: theme.borderSubtle,
-        borderWidth: 1,
-      }}
-    >
-      <HeroButton.Label className="text-sm font-bold" style={isSelected ? undefined : { color: theme.text }} numberOfLines={1}>
-        {label}
-      </HeroButton.Label>
-      {detail ? (
-        <View
-          className="rounded-full px-2 py-0.5"
-          style={{ backgroundColor: isSelected ? withAlpha(accentForeground, 0.2) : withAlpha(primary, 0.12) }}
-        >
-          <Text className="text-[11px] font-semibold" style={{ color: isSelected ? '#fff' : readable(primary) }} numberOfLines={1}>
-            {detail}
-          </Text>
-        </View>
-      ) : null}
-    </HeroButton>
-  );
-}
-
-function ChallengeCard({ challenge }: { challenge: IdeationChallenge }) {
-  const readable = useReadableColour();
-  const { t } = useTranslation(['ideation']);
-  const theme = useTheme();
-  const primary = usePrimaryColor();
-  const description = truncateText(stripHtml(challenge.description), 220);
-  const openChallenge = () => router.push({ pathname: '/(modals)/ideation-detail', params: { id: String(challenge.id) } } as unknown as Href);
-
-  return (
-    <NativePressable
-      accessibilityLabel={[
-        challenge.title,
-        t(`ideation:status.${challenge.status}`),
-        challenge.category ?? '',
-        t('ideation:ideasCount', { count: challenge.ideas_count ?? 0 }),
-      ].filter(Boolean).join(', ')}
-      onPress={openChallenge}
-      feedback="highlight"
-    >
-      <HeroCard variant="default" className="overflow-hidden rounded-panel p-0">
-        <View className="absolute bottom-0 left-0 top-0 w-1.5" style={{ backgroundColor: primary }} />
-        <HeroCard.Body className="gap-3 p-4 pl-5">
-          <View className="flex-row items-start gap-3">
-            <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.12) }}>
-              <Ionicons name="bulb-outline" size={21} color={primary} />
-            </View>
-            <View className="min-w-0 flex-1 gap-2">
-              <View className="flex-row items-start justify-between gap-2">
-                <Text className="min-w-0 flex-1 text-[17px] font-bold leading-6" style={{ color: theme.text }} numberOfLines={2}>
-                  {challenge.title}
-                </Text>
-                <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
-              </View>
-              <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={4}>
-                {description}
-              </Text>
-            </View>
-          </View>
-
-          <View className="flex-row flex-wrap gap-2 pl-14">
-            <Surface variant="secondary" className="rounded-full px-3 py-1.5">
-              <Text className="text-xs font-medium" style={{ color: theme.textSecondary }}>{t(`ideation:status.${challenge.status}`)}</Text>
-            </Surface>
-            {challenge.category ? (
-              <Surface variant="secondary" className="rounded-full px-3 py-1.5">
-                <Text className="text-xs font-medium" style={{ color: theme.textSecondary }}>{challenge.category}</Text>
-              </Surface>
+      </View>
+      <FlatList<IdeationChallenge>
+        testID="ideation-scroll"
+        data={items}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={({ item }) => <ChallengeCard challenge={item} />}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        refreshControl={(
+          <RefreshControl
+            refreshing={pulling}
+            onRefresh={() => { setPulling(true); refresh(); refreshCategories(); refreshTags(); }}
+            tintColor={primary}
+            colors={[primary]}
+          />
+        )}
+        onEndReached={() => { if (!nextPageError) loadMore(); }}
+        onEndReachedThreshold={0.3}
+        ListHeaderComponent={(
+          <View className="gap-3 pb-2">
+            <ChoiceStrip label={t('list.stage_label')}>
+              {stages.map((value) => (
+                <Choice
+                  key={value}
+                  testID={`ideation-stage-${value}`}
+                  label={value === 'saved' ? t('tabs.favorites') : value === 'draft' ? t('status.draft') : t(`tabs.${value}`)}
+                  icon={value === 'saved' ? 'bookmark-outline' : undefined}
+                  selected={stage === value}
+                  onPress={() => setStage(value)}
+                />
+              ))}
+            </ChoiceStrip>
+            {(categories?.length ?? 0) + shownTags.length > 0 ? (
+              <ChoiceStrip label={t('challenge.category')}>
+                {/* Pressing the chosen one again lets it go. */}
+                {(categories ?? []).map((category) => {
+                  const selected = topic?.kind === 'category' && topic.id === category.id;
+                  return (
+                    <Choice
+                      key={`category-${category.id}`}
+                      testID={`ideation-category-${category.id}`}
+                      label={category.name}
+                      selected={selected}
+                      onPress={() => setTopic(selected ? null : { kind: 'category', id: category.id })}
+                    />
+                  );
+                })}
+                {shownTags.map((tag) => {
+                  const selected = topic?.kind === 'tag' && topic.name === tag;
+                  return (
+                    <Choice
+                      key={`tag-${tag}`}
+                      testID={`ideation-tag-${tag}`}
+                      label={`#${tag}`}
+                      selected={selected}
+                      onPress={() => setTopic(selected ? null : { kind: 'tag', name: tag })}
+                    />
+                  );
+                })}
+              </ChoiceStrip>
             ) : null}
-            <Surface variant="secondary" className="rounded-full px-3 py-1.5">
-              <Text className="text-xs font-medium" style={{ color: theme.textSecondary }}>{t('ideation:ideasCount', { count: challenge.ideas_count ?? 0 })}</Text>
-            </Surface>
-          </View>
-
-          <View className="pl-14">
-            <View
-              className="min-h-10 flex-row items-center justify-center gap-2 rounded-full px-4"
-              style={{ backgroundColor: withAlpha(primary, 0.1), borderColor: withAlpha(primary, 0.18), borderWidth: 1 }}
-            >
-              <Text className="text-sm font-bold" style={{ color: readable(primary) }}>
-                {t('ideation:viewChallenge')}
-              </Text>
-              <Ionicons name="chevron-forward-outline" size={16} color={primary} />
+            <View className="flex-row flex-wrap gap-2 px-4">
+              <Door testID="ideation-campaigns" icon="layers-outline" label={t('campaigns.title')} onPress={() => router.push('/(modals)/ideation-campaigns' as Href)} />
+              <Door testID="ideation-results" icon="trophy-outline" label={t('outcomes.title')} onPress={() => router.push('/(modals)/ideation-outcomes' as Href)} />
             </View>
+            {items.length > 0 && firstPageError ? (
+              <View className="px-4"><RefreshFailedNotice error={firstPageError} onRetry={refresh} isRetrying={isLoading} /></View>
+            ) : null}
           </View>
-        </HeroCard.Body>
-      </HeroCard>
-    </NativePressable>
+        )}
+        ListEmptyComponent={renderEmpty()}
+        ListFooterComponent={(
+          <ListEnd count={items.length} isLoading={isLoading} isLoadingMore={isLoadingMore} hasMore={hasMore} error={nextPageError} onRetry={loadMore} />
+        )}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+      />
+    </SafeAreaView>
   );
 }
 
-function stripHtml(value: string): string {
-  return value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+function openNew() {
+  router.push('/(modals)/new-challenge' as Href);
 }
 
-function truncateText(value: string, maxLength: number): string {
-  if (value.length <= maxLength) return value;
-  return `${value.slice(0, maxLength).trimEnd()}...`;
+function IdeationRoute() {
+  return <ModalErrorBoundary><IdeationScreen /></ModalErrorBoundary>;
 }
 
-export default withRouteGate(IdeationScreen, 'ideation');
+export default withRouteGate(IdeationRoute, 'ideation');

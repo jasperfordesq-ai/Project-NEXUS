@@ -22,14 +22,13 @@ function flatten(value: Record<string, unknown>, prefix = ''): Map<string, strin
 }
 
 describe('complete mobile Irish Ideation catalogue', () => {
-  it('contains every English key with only the reviewed date-time example unchanged', () => {
+  it('contains every English key with only the reviewed web address words unchanged', () => {
     const englishFlat = flatten(english);
     const irishFlat = flatten(irish);
 
     const languageNeutralPaths = new Set([
       'media.url_label',
       'media.url_placeholder',
-      'create.deadlinePlaceholder',
     ]);
 
     expect(irishFlat.size).toBeGreaterThanOrEqual(englishFlat.size);

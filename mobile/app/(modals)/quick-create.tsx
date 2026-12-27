@@ -14,6 +14,7 @@ import { Button as HeroButton } from '@/components/ui/NativeButton';
 import AppTopBar from '@/components/ui/AppTopBar';
 import EmptyState from '@/components/ui/EmptyState';
 import { mayCreateEvents } from '@/lib/events/eventState';
+import { mayRunChallenges } from '@/lib/ideation/organiser';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
@@ -189,6 +190,8 @@ function QuickCreateRouteInner() {
     if (option.featureGate && !hasFeature(option.featureGate)) return false;
     // Some communities let only their own team create events; the server would refuse the form.
     if (option.route === '/(modals)/new-event' && !mayCreateEvents(user)) return false;
+    // A challenge is set by the organisers; members answer it with ideas.
+    if (option.route === '/(modals)/new-challenge' && !mayRunChallenges(user)) return false;
     if (option.featureGates?.some((feature) => !hasFeature(feature))) return false;
     if (option.moduleGate && !hasModule(option.moduleGate)) return false;
     return true;

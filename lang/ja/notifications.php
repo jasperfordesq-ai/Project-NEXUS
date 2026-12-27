@@ -36,6 +36,7 @@ return [
     'ideation_idea_voted' => ':name はあなたのアイデア「:title」に投票しました',
     'ideation_idea_commented' => ':name があなたのアイデアにコメントしました:「:comment」',
     'ideation_idea_status_changed' => 'あなたのアイデア「:title」は :status としてマークされました',
+    'ideation_status_submitted' => '応募済み',
     'ideation_status_shortlisted' => '最終候補者リストに載った',
     'ideation_status_winner' => '勝者',
     'ideation_status_withdrawn' => '撤回された',

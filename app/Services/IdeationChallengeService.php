@@ -12,11 +12,13 @@ use App\Core\TenantContext;
 use App\Exceptions\SafeguardingPolicyException;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
+use App\Support\Authorization\AdminTier;
 use App\Support\CommunityDeadline;
 use App\Support\CommunityRecord;
 use App\Support\Members\MemberProfileVisibility;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use App\Support\UserDisplayName;
 
 /**
@@ -300,10 +302,12 @@ class IdeationChallengeService
             $reason = $this->ideaSubmissionUnavailableReason($challenge, $userId);
             $data['accepting_submissions'] = $reason === null;
             $data['submission_unavailable_reason'] = $reason;
+            $data['can_manage'] = $this->isAdmin($userId, $tenantId);
         } else {
             $data['is_favorited'] = false;
             $data['accepting_submissions'] = false;
             $data['submission_unavailable_reason'] = 'authentication';
+            $data['can_manage'] = false;
         }
 
         // Format creator
@@ -476,7 +480,8 @@ class IdeationChallengeService
     /**
      * Create a new ideation challenge.
      *
-     * @return int The new challenge, or 0 when a deadline cannot be read (see getErrors()).
+     * @return int The new challenge, or 0 when a deadline cannot be read or the
+     *             idempotency key was used for something else (see getErrors()).
      */
     public function create(int $userId, array $data): int
     {
@@ -492,7 +497,9 @@ class IdeationChallengeService
         if ($description === '') {
             throw new \InvalidArgumentException(__('api.description_required'));
         }
-        if (! in_array($status, $validStatuses, true)) {
+        // Only an administrator moves a challenge on (updateChallengeStatus), so only one may start further on.
+        if (! in_array($status, $validStatuses, true)
+            || (! in_array($status, ['draft', 'open'], true) && ! $this->isAdmin($userId, (int) TenantContext::getId()))) {
             $status = 'open';
         }
 
@@ -508,8 +515,9 @@ class IdeationChallengeService
             $tags = json_encode(array_values(array_filter(array_map('trim', $tags))));
         }
 
-        return DB::table('ideation_challenges')->insertGetId($deadlines + [
-            'tenant_id'            => TenantContext::getId(),
+        $tenantId = (int) TenantContext::getId();
+        $row = $deadlines + [
+            'tenant_id'            => $tenantId,
             'user_id'              => $userId,
             'title'                => $title,
             'description'          => $description,
@@ -529,7 +537,40 @@ class IdeationChallengeService
                 : null,
             'created_at'           => now(),
             'updated_at'           => now(),
-        ]);
+        ];
+
+        // Pressed twice, or sent again after a lost answer: one challenge, not two.
+        $identity = $this->mutationIdentity(
+            $data['idempotency_key'] ?? null,
+            array_diff_key($row, ['tenant_id' => 1, 'user_id' => 1, 'created_at' => 1, 'updated_at' => 1]),
+        );
+        if ($identity === false) {
+            return 0;
+        }
+        if ($identity === null) {
+            return (int) DB::table('ideation_challenges')->insertGetId($row);
+        }
+
+        return DB::transaction(function () use ($identity, $row, $tenantId, $userId): int {
+            $receipt = $this->mutationReceipt($tenantId, $userId, 'challenge_create', $identity['key_hash'], true);
+            if ($receipt !== null) {
+                return $this->receiptMatches($receipt, $identity['request_hash']) ? (int) $receipt->result_id : 0;
+            }
+
+            $challengeId = (int) DB::table('ideation_challenges')->insertGetId($row);
+            DB::table('ideation_mutation_receipts')->insert([
+                'tenant_id' => $tenantId,
+                'actor_user_id' => $userId,
+                'operation_type' => 'challenge_create',
+                'resource_id' => $challengeId,
+                'idempotency_key_hash' => $identity['key_hash'],
+                'request_hash' => $identity['request_hash'],
+                'result_id' => $challengeId,
+                'created_at' => now(),
+            ]);
+
+            return $challengeId;
+        }, 3);
     }
 
     /**
@@ -828,8 +869,9 @@ class IdeationChallengeService
             ->where('c.tenant_id', $tenantId)
             ->select('i.*', 'u.first_name', 'u.last_name', 'u.profile_type', 'u.organization_name', 'u.avatar_url');
 
-        if (!$canManage) {
+        if (! $canManage) {
             $query->whereNotIn('i.status', ['draft', 'withdrawn']);
+            $query->whereNotIn('i.user_id', BlockUserService::getBlockedPairIds($viewerId));
         }
 
         // Add vote count subquery
@@ -938,11 +980,16 @@ class IdeationChallengeService
             return null;
         }
 
+        $canManage = $this->isAdmin($userId, $tenantId);
         if (
             in_array((string) $idea->status, ['draft', 'withdrawn'], true)
             && (int) $idea->user_id !== $userId
-            && !$this->isAdmin($userId, $tenantId)
+            && !$canManage
         ) {
+            return null;
+        }
+        // Two members of whom one blocked the other do not meet here either.
+        if (! $canManage && in_array((int) $idea->user_id, array_map('intval', BlockUserService::getBlockedPairIds($userId)), true)) {
             return null;
         }
 
@@ -962,6 +1009,7 @@ class IdeationChallengeService
             && ! in_array($data['status'], ['draft', 'withdrawn'], true);
         // Mirrors updateIdea(): the author, while the challenge is open.
         $data['can_edit'] = (int) $data['user_id'] === $userId && $challenge->status === 'open';
+        $data['can_manage'] = $canManage;
         $data['media'] = $this->mediaForIdeas([$id])[$id] ?? [];
         $data['challenge'] = self::withDeadlinesForClient([
             'id'                  => (int) $data['challenge_id'],
@@ -1466,6 +1514,10 @@ class IdeationChallengeService
                 'u.avatar_url as author_avatar'
             );
 
+        if (! $idea['can_manage']) {
+            $query->whereNotIn('c.user_id', BlockUserService::getBlockedPairIds($viewerId));
+        }
+
         if ($cursor !== null) {
             $cursorId = base64_decode($cursor);
             if ($cursorId !== false) {
@@ -1925,12 +1977,11 @@ class IdeationChallengeService
 
     private function isAdmin(int $userId, int $tenantId): bool
     {
-        $role = DB::table('users')
-            ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->value('role');
-
-        return in_array($role ?? '', ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin']);
+        // Most administrators are made by a flag, not by the role word: see AdminTier.
+        return AdminTier::allows(
+            DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)
+                ->first(['role', 'is_admin', 'is_super_admin', 'is_tenant_super_admin', 'is_god'])
+        );
     }
 
     private function canViewChallengeRecord(object $challenge, ?int $viewerId): bool
@@ -1988,10 +2039,10 @@ class IdeationChallengeService
 
                 $message = __('notifications.ideation_idea_submitted', [
                     'name' => $submitterName,
-                    'title' => strlen($ideaTitle) > 50 ? substr($ideaTitle, 0, 50) . '...' : $ideaTitle,
+                    'title' => Str::limit($ideaTitle, 50),
                     'challenge' => $challenge->title ?? '',
                 ]);
-                $link = '/ideation/' . $challengeId;
+                $link = '/ideation/' . $challengeId . '/ideas/' . $ideaId;
 
                 Notification::createNotification((int) $challenge->user_id, $message, $link, 'ideation_idea_submitted');
                 \App\Services\NotificationDispatcher::fanOutPush((int) ($challenge->user_id), 'ideation_idea_submitted', $message, $link);
@@ -2001,7 +2052,7 @@ class IdeationChallengeService
                         $tenantName  = TenantContext::getSetting('site_name', __('emails.common.platform_name'));
                         $firstName   = $owner->first_name ?? $owner->name ?? __('emails.common.fallback_name');
                         $challengeTitle = $challenge->title ?? '';
-                        $ideaUrl     = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . '/ideation/' . $challengeId . '/ideas/' . $ideaId;
+                        $ideaUrl     = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . $link;
 
                         $html = EmailTemplateBuilder::make()
                             ->theme('brand')
@@ -2073,14 +2124,14 @@ class IdeationChallengeService
             }
             $challengeId = $idea->challenge_id ?? 0;
 
-            LocaleContext::withLocale($owner, function () use ($owner, $voter, $voterId, $ideaAuthorId, $ideaTitle, $challengeId, $tenantId) {
+            LocaleContext::withLocale($owner, function () use ($owner, $voter, $voterId, $ideaId, $ideaAuthorId, $ideaTitle, $challengeId, $tenantId) {
                 $voterName = \App\Support\Names\RecipientName::of((int) $voterId, null, '') ?: __('emails.common.fallback_someone'); // E-122: first name
 
                 $message = __('notifications.ideation_idea_voted', [
                     'name' => $voterName,
-                    'title' => strlen($ideaTitle) > 50 ? substr($ideaTitle, 0, 50) . '...' : $ideaTitle,
+                    'title' => Str::limit($ideaTitle, 50),
                 ]);
-                $link = '/ideation/' . $challengeId;
+                $link = '/ideation/' . $challengeId . '/ideas/' . $ideaId;
 
                 Notification::createNotification($ideaAuthorId, $message, $link, 'ideation_idea_voted');
                 \App\Services\NotificationDispatcher::fanOutPush((int) ($ideaAuthorId), 'ideation_idea_voted', $message, $link);
@@ -2140,12 +2191,12 @@ class IdeationChallengeService
             LocaleContext::withLocale($owner, function () use ($owner, $commenter, $commenterId, $idea, $ideaAuthorId, $commentText, $challengeId, $tenantId, $ideaId) {
                 $commenterName = \App\Support\Names\RecipientName::of((int) $commenterId, null, '') ?: __('emails.common.fallback_someone'); // E-122: first name
 
-                $shortComment = strlen($commentText) > 50 ? substr($commentText, 0, 50) . '...' : $commentText;
+                $shortComment = Str::limit($commentText, 50);
                 $message = __('notifications.ideation_idea_commented', [
                     'name' => $commenterName,
                     'comment' => $shortComment,
                 ]);
-                $link = '/ideation/' . $challengeId;
+                $link = '/ideation/' . $challengeId . '/ideas/' . $ideaId;
 
                 Notification::createNotification($ideaAuthorId, $message, $link, 'ideation_idea_commented');
                 \App\Services\NotificationDispatcher::fanOutPush((int) ($ideaAuthorId), 'ideation_idea_commented', $message, $link);
@@ -2217,19 +2268,20 @@ class IdeationChallengeService
             }
             $challengeId = $idea->challenge_id ?? 0;
 
-            LocaleContext::withLocale($owner, function () use ($owner, $ideaAuthorId, $newStatus, $ideaTitle, $challengeId, $tenantId) {
+            LocaleContext::withLocale($owner, function () use ($owner, $ideaId, $ideaAuthorId, $newStatus, $ideaTitle, $challengeId, $tenantId) {
                 $statusLabel = match ($newStatus) {
                     'shortlisted' => __('notifications.ideation_status_shortlisted'),
                     'winner' => __('notifications.ideation_status_winner'),
                     'withdrawn' => __('notifications.ideation_status_withdrawn'),
+                    'submitted' => __('notifications.ideation_status_submitted'),
                     default => $newStatus,
                 };
 
                 $message = __('notifications.ideation_idea_status_changed', [
-                    'title' => strlen($ideaTitle) > 50 ? substr($ideaTitle, 0, 50) . '...' : $ideaTitle,
+                    'title' => Str::limit($ideaTitle, 50),
                     'status' => $statusLabel,
                 ]);
-                $link = '/ideation/' . $challengeId;
+                $link = '/ideation/' . $challengeId . '/ideas/' . $ideaId;
 
                 $type = $newStatus === 'winner' ? 'ideation_idea_won' : 'ideation_idea_status';
                 Notification::createNotification($ideaAuthorId, $message, $link, $type);

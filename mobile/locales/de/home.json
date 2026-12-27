@@ -35,7 +35,7 @@
     "polls": "Umfragen",
     "goals": "Ziele",
     "jobs": "Stellen",
-    "challenges": "Herausforderungen",
+    "challenges": "Wettbewerbe",
     "volunteering": "Freiwilligenarbeit",
     "blogs": "Blogs",
     "discussions": "Diskussionen",
@@ -143,7 +143,7 @@
     "poll": "Umfrage",
     "goal": "Ziel",
     "job": "Stelle",
-    "challenge": "Herausforderung",
+    "challenge": "Wettbewerb",
     "volunteer": "Freiwilligenarbeit",
     "review": "Bewertung",
     "blog": "Blog",
@@ -307,7 +307,8 @@
     "blog": "Beitrag lesen",
     "podcastShow": "Podcast ansehen",
     "podcastEpisode": "Folge anhören",
-    "course": "Kurs ansehen"
+    "course": "Kurs ansehen",
+    "challenge": "Wettbewerb ansehen"
   },
   "stats": {
     "reactions": "{{count}} Reaktion",

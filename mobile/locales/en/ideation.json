@@ -1,7 +1,7 @@
 {
-  "page_title": "Ideation Challenges",
-  "title": "Ideas",
-  "subtitle": "Browse challenges, submit ideas, and vote on proposals.",
+  "page_title": "Community ideas",
+  "title": "Community ideas",
+  "subtitle": "Share ideas, vote, and help shape your community",
   "page_description": "Browse community challenges, submit ideas, and vote on solutions. Help shape the future of your community.",
   "loading": "Loading...",
   "tabs_filter_aria": "Filter challenges",
@@ -12,16 +12,16 @@
     "all": "All",
     "open": "Open",
     "voting": "Voting",
-    "evaluating": "Evaluating",
+    "evaluating": "Being reviewed",
     "closed": "Closed",
     "archived": "Archived",
-    "favorites": "My Favorites"
+    "favorites": "Saved"
   },
   "status": {
     "draft": "Draft",
     "open": "Open",
     "voting": "Voting",
-    "evaluating": "Evaluating",
+    "evaluating": "Being reviewed",
     "closed": "Closed",
     "archived": "Archived"
   },
@@ -42,12 +42,14 @@
     "max_ideas": "Max {{count}} ideas per person",
     "created_by": "Created by {{name}}",
     "no_deadline": "No deadline",
-    "evaluation_criteria": "Evaluation Criteria",
+    "evaluation_criteria": "How ideas are chosen",
     "outcome": "Outcome",
     "team_links": "Project Teams",
     "ideas_count_other": "{{count}} ideas",
-    "max_ideas_one": "Max {{count}} ideas per person",
-    "max_ideas_other": "Max {{count}} ideas per person"
+    "max_ideas_one": "Max {{count}} idea per person",
+    "max_ideas_other": "Max {{count}} ideas per person",
+    "days_left_ideas_one": "{{count}} day left to share an idea",
+    "days_left_ideas_other": "{{count}} days left to share an idea"
   },
   "challenges": {
     "title": "Challenges",
@@ -55,7 +57,7 @@
     "empty_description": "There are no ideation challenges at the moment. Check back soon!",
     "empty_filtered": "No challenges match the selected filter.",
     "create": "Create Challenge",
-    "load_error": "Unable to load challenges",
+    "load_error": "We couldn't load the challenges.",
     "load_more": "Load More",
     "loading": "Loading challenge..."
   },
@@ -63,9 +65,9 @@
     "title": "Ideas",
     "empty_title": "No Ideas Yet",
     "empty_description": "Be the first to share your idea for this challenge!",
-    "submit": "Submit Idea",
-    "submit_title": "Submit Your Idea",
-    "sort_votes": "Top Voted",
+    "submit": "Share your idea",
+    "submit_title": "Share your idea",
+    "sort_votes": "Most supported",
     "sort_newest": "Newest",
     "vote": "Vote",
     "unvote": "Unvote",
@@ -73,13 +75,13 @@
     "votes_one": "{{count}} vote",
     "comments": "{{count}} comments",
     "comments_one": "{{count}} comment",
-    "load_more": "Load More Ideas",
+    "load_more": "Show more ideas",
     "back_to_challenge": "Back to Challenge",
     "your_ideas": "Your ideas: {{count}}/{{max}}",
     "edit": "Edit Idea",
     "delete": "Delete Idea",
     "delete_confirm": "Are you sure you want to delete this idea? This action cannot be undone.",
-    "load_error": "Unable to load ideas",
+    "load_error": "We couldn't load the ideas.",
     "save_draft": "Save Draft",
     "publish_draft": "Publish Idea",
     "draft_saved": "Draft saved",
@@ -93,7 +95,17 @@
     "loading": "Loading ideas...",
     "your_ideas_one": "Your ideas: {{count}}/{{max}}",
     "your_ideas_other": "Your ideas: {{count}}/{{max}}",
-    "comments_other": "{{count}} comments"
+    "comments_other": "{{count}} comments",
+    "discard_title": "Leave without saving?",
+    "discard_message": "What you wrote will be lost.",
+    "photo_label": "Photo (optional)",
+    "photo_add": "Add a photo",
+    "photo_change": "Change the photo",
+    "photo_remove": "Remove the photo",
+    "photo_chosen": "The photo you chose",
+    "photo_failed": "The photo could not be added.",
+    "extras_failed": "Your idea is saved, but the photo or link is not. Open your idea to add it again.",
+    "draft_private": "Other members don’t see your drafts."
   },
   "idea_detail": {
     "page_title": "Idea Details",
@@ -105,7 +117,14 @@
     "withdraw_title": "Withdraw this idea?",
     "withdraw_message": "It will be removed from the challenge along with its votes and comments. This cannot be undone.",
     "withdrawn": "Idea withdrawn",
-    "withdraw_failed": "Could not withdraw the idea. Please try again."
+    "withdraw_failed": "Could not withdraw the idea. Please try again.",
+    "more_from_challenge": "More from this challenge",
+    "load_error": "We couldn’t open this idea.",
+    "open_menu": "More for this idea",
+    "share": "Share this idea",
+    "all_ideas": "See all ideas",
+    "withdrawn_note": "This idea was withdrawn. Other members don’t see it.",
+    "draft_note": "This is a draft. Other members don’t see it until you share it."
   },
   "comments": {
     "title": "Comments",
@@ -117,11 +136,15 @@
     "delete": "Delete",
     "delete_confirm": "Are you sure you want to delete this comment?",
     "load_more": "Load More Comments",
-    "load_error": "Unable to load comments",
+    "load_error": "We couldn't load the comments.",
     "loading": "Loading comments...",
     "delete_title": "Delete this comment?",
     "delete_message": "Your comment will be removed from this idea.",
-    "delete_failed": "Could not delete the comment. Please try again."
+    "delete_failed": "Could not delete the comment. Please try again.",
+    "posting": "Posting…",
+    "post_failed": "We couldn’t post your comment. Please try again.",
+    "delete_spoken": "Delete the comment by {{name}}",
+    "delete_any_message": "The comment will be removed from this idea."
   },
   "form": {
     "title_label": "Title",
@@ -142,8 +165,8 @@
     "max_ideas_placeholder": "Leave empty for unlimited",
     "max_ideas_helper": "Limiting ideas per person encourages higher quality submissions",
     "status_label": "Initial Status",
-    "evaluation_criteria_label": "Evaluation Criteria",
-    "evaluation_criteria_placeholder": "Add a criterion (press Enter)",
+    "evaluation_criteria_label": "How ideas are chosen",
+    "evaluation_criteria_placeholder": "One reason per line",
     "evaluation_criteria_helper": "Define how ideas will be judged",
     "template_label": "Start from Template",
     "template_placeholder": "Select a template (optional)",
@@ -153,7 +176,9 @@
     "creating": "Creating...",
     "update": "Update Challenge",
     "updating": "Updating...",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "deadline_time_label": "Time (optional)",
+    "deadline_time_helper": "Your community's time ({{timezone}}). Leave empty to close at the end of that day."
   },
   "create_page": {
     "page_title": "Create Challenge",
@@ -183,7 +208,15 @@
     "delete_campaign": "Delete Campaign",
     "delete_campaign_confirm": "Are you sure you want to delete this campaign? Linked challenges will remain available.",
     "status_updated": "Challenge status updated",
-    "idea_status_updated": "Idea status updated"
+    "idea_status_updated": "Idea status updated",
+    "section": "For organisers",
+    "status_message": "Members see this change straight away.",
+    "add_to_campaign": "Add to a campaign",
+    "added_to_campaign": "Added to the campaign",
+    "no_campaigns": "There are no campaigns yet. You can make one on the website.",
+    "record_result": "Record the result",
+    "delete_idea_title": "Delete this idea?",
+    "delete_challenge_title": "Delete this challenge?"
   },
   "toast": {
     "challenge_created": "Challenge created successfully",
@@ -192,8 +225,8 @@
     "idea_submitted": "Idea submitted successfully",
     "idea_updated": "Idea updated successfully",
     "idea_deleted": "Idea deleted successfully",
-    "vote_added": "Vote recorded",
-    "vote_removed": "Vote removed",
+    "vote_added": "You support this idea",
+    "vote_removed": "You no longer support this idea",
     "comment_added": "Comment posted",
     "comment_deleted": "Comment deleted",
     "media_added": "Media added",
@@ -219,14 +252,14 @@
     "chatroom_deleted": "Channel deleted",
     "message_posted": "Message posted",
     "template_applied": "Template applied successfully",
-    "error_generic": "Something went wrong. Please try again."
+    "error_generic": "That didn't work. Please try again."
   },
   "favorites": {
-    "add": "Add to favorites",
-    "remove": "Remove from favorites",
-    "my_favorites": "My Favorites",
-    "empty_title": "No Favorites Yet",
-    "empty_description": "Heart a challenge to add it to your favorites."
+    "add": "Save this challenge",
+    "remove": "Remove from saved",
+    "my_favorites": "Saved",
+    "empty_title": "Nothing saved yet",
+    "empty_description": "Save a challenge to find it here."
   },
   "views": "views",
   "featured": "Featured",
@@ -246,7 +279,7 @@
     "general": "General Tags"
   },
   "cover_image": {
-    "label": "Cover Image URL",
+    "label": "Photo",
     "placeholder": "https://example.com/image.jpg",
     "helper": "Banner image for the challenge (recommended 600x400)"
   },
@@ -285,7 +318,7 @@
   "duplicate": {
     "button": "Duplicate Challenge",
     "success": "Challenge duplicated successfully",
-    "error": "Failed to duplicate challenge"
+    "error": "We couldn't copy that challenge. Please try again."
   },
   "idea_image": "Idea image",
   "media": {
@@ -303,7 +336,12 @@
     "type_document": "Document",
     "type_link": "Link",
     "delete_confirm": "Remove this attachment?",
-    "empty": "No attachments"
+    "empty": "No attachments",
+    "link_label": "Web link (optional)",
+    "link_name_label": "What the link shows",
+    "link_invalid": "Use an address that starts with https://",
+    "open": "Open: {{name}}",
+    "remove_named": "Remove: {{name}}"
   },
   "convert_to_group": {
     "button": "Create Team",
@@ -317,8 +355,11 @@
     "confirm": "Create Team",
     "creating": "Creating...",
     "success": "Project team created successfully! Redirecting...",
-    "error": "Failed to create team",
-    "already_converted": "This idea has already been converted to a team"
+    "error": "We couldn't create the team. Please try again.",
+    "already_converted": "This idea has already been converted to a team",
+    "phone_description": "A team is a group that carries the idea out. The person who had the idea joins it too.",
+    "created": "The team is ready",
+    "open": "Open the team: {{name}}"
   },
   "campaigns": {
     "title": "Campaigns",
@@ -336,7 +377,15 @@
     "feature_not_available": "Ideation Not Available",
     "feature_not_available_desc": "The ideation feature is not enabled for this community. Contact your timebank administrator to learn more.",
     "retry": "Retry",
-    "challenges_count_other": "{{count}} challenges"
+    "challenges_count_other": "{{count}} challenges",
+    "load_error": "We couldn’t load the campaigns.",
+    "empty_member": "When the organisers put challenges together in a campaign, it shows here.",
+    "status": {
+      "draft": "Draft",
+      "active": "Active",
+      "completed": "Completed",
+      "archived": "Archived"
+    }
   },
   "templates": {
     "title": "Challenge Templates",
@@ -348,8 +397,8 @@
     "start_from_template": "Start from Template"
   },
   "outcomes": {
-    "title": "Impact Tracking",
-    "page_title": "Impact Dashboard",
+    "title": "Results",
+    "page_title": "Results",
     "empty_title": "No outcomes yet",
     "status_label": "Status",
     "implementation_status_label": "Implementation Status",
@@ -362,11 +411,15 @@
     "impact_placeholder": "Describe the impact and results...",
     "save": "Save Outcome",
     "saving": "Saving...",
-    "dashboard": "Impact Dashboard",
+    "dashboard": "Results",
     "total_challenges": "Total Tracked",
     "implemented_count": "Implemented",
     "in_progress_count": "In Progress",
-    "edit": "Edit outcomes"
+    "edit": "Edit outcomes",
+    "load_error": "We couldn’t load the results.",
+    "empty_member": "When a challenge has finished, what came of it shows here.",
+    "no_winner": "No winning idea",
+    "open_idea": "Open the winning idea: {{title}}"
   },
   "tasks": {
     "title": "Tasks",
@@ -421,12 +474,13 @@
     "delete_confirm": "Delete this category?"
   },
   "validation": {
-    "title_required": "Title is required",
-    "description_required": "Description is required",
+    "title_required": "Give it a title",
+    "description_required": "Add a description",
     "comment_required": "Comment cannot be empty",
-    "url_required": "URL is required",
-    "name_required": "Name is required",
-    "file_required": "File is required"
+    "url_required": "Add a web address",
+    "name_required": "Add a name",
+    "file_required": "Choose a file",
+    "deadline_incomplete": "Enter the whole date. If you add a time, enter the hours and the minutes."
   },
   "page_meta": {
     "outcomes": {
@@ -440,34 +494,20 @@
     }
   },
   "challenge_detail": {
-    "actions": "Challenge actions"
+    "actions": "Challenge actions",
+    "talk": "Talk about this challenge"
   },
   "confirm": {
     "delete_task": "Delete this task? This cannot be undone.",
     "delete_message": "Delete this message? This cannot be undone."
   },
   "challengeTitle": "Challenge",
-  "disabledTitle": "Ideas are not enabled",
-  "disabledSubtitle": "This workspace has not enabled ideation challenges.",
-  "searchLabel": "Search",
-  "searchPlaceholder": "Search challenges",
-  "allCategories": "All",
-  "categoryCount": "{{count}} challenges",
-  "categoryCount_one": "{{count}} challenge",
-  "emptyTitle": "No challenges found",
-  "emptySubtitle": "Try another search, category, or status.",
-  "errorTitle": "Could not load ideas",
   "ideasCount": "{{count}} ideas",
   "ideasCount_one": "{{count}} idea",
-  "votesCount": "{{count}} votes",
-  "votesCount_one": "{{count}} vote",
-  "viewChallenge": "View challenge",
-  "submitIdea": "Submit idea",
   "ideaTitleLabel": "Idea title",
   "ideaTitlePlaceholder": "Name your idea",
   "ideaDescriptionLabel": "Idea description",
   "ideaDescriptionPlaceholder": "Describe what should happen and why it helps",
-  "submitting": "Submitting...",
   "submitSuccess": "Idea submitted.",
   "submitFailed": "Could not submit the idea.",
   "submissionUnavailable": {
@@ -476,18 +516,8 @@
     "limit": "You have reached the idea limit for this challenge.",
     "authentication": "Sign in to submit an idea."
   },
-  "vote": "Vote",
-  "voted": "Voted",
   "voteFailed": "Could not update the vote.",
   "noIdeasTitle": "No ideas yet",
-  "noIdeasSubtitle": "Be the first to submit a proposal.",
-  "filters": {
-    "all": "All",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed"
-  },
   "ideaStatus": {
     "draft": "Draft",
     "submitted": "Submitted",
@@ -495,12 +525,7 @@
     "winner": "Winner",
     "withdrawn": "Withdrawn"
   },
-  "sort": {
-    "votes": "Top voted",
-    "newest": "Newest"
-  },
   "create": {
-    "eyebrow": "New challenge",
     "title": "New challenge",
     "subtitle": "Invite members to submit ideas for a focused community question.",
     "titleLabel": "Challenge title",
@@ -508,7 +533,6 @@
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Describe the problem, criteria, and useful context",
     "categoryLabel": "Category",
-    "categoryPlaceholder": "Technology, safety, environment...",
     "statusLabel": "Publishing mode",
     "status": {
       "open": "Open now",
@@ -516,30 +540,93 @@
     },
     "submissionDeadlineLabel": "Submission deadline",
     "votingDeadlineLabel": "Voting deadline",
-    "deadlinePlaceholder": "2026-06-30 17:00",
-    "deadlineHelper": "Your community’s time ({{timezone}}). Leave out the time to close at the end of that day.",
     "maxIdeasLabel": "Max ideas per member",
     "maxIdeasPlaceholder": "Optional",
     "prizeLabel": "Prize or recognition",
     "prizePlaceholder": "Optional",
-    "reviewTitle": "Ready to publish?",
     "reviewSubtitle": "Members can submit ideas once the challenge is open.",
-    "footerTitle": "Ready",
-    "footerSubtitle": "Open for ideas.",
     "submit": "Create challenge",
     "saving": "Creating...",
-    "validationTitle": "Check challenge details",
-    "validationRequired": "Add a title and description before continuing.",
-    "validationDates": "Use a date such as 2026-06-30, or a date and time such as 2026-06-30 17:00.",
     "validationMaxIdeas": "Use a whole number between 1 and 50.",
     "failedTitle": "Could not create challenge",
     "failedDescription": "Try again in a moment.",
     "unsavedTitle": "Discard this challenge?",
     "unsavedMessage": "You have unsaved details. Leaving now will lose them.",
     "discard": "Discard",
-    "footerIncomplete": "Not ready yet",
-    "footerMissingTitle": "Add a challenge title to continue.",
-    "footerMissingDescription": "Add a description to continue.",
-    "loadFailedTitle": "Couldn't open this challenge"
+    "loadFailedTitle": "Couldn't open this challenge",
+    "organisersTitle": "Only organisers can start a challenge",
+    "organisersSubtitle": "Open a challenge and share your idea there.",
+    "noCategory": "No category",
+    "tagsHelper": "Put a comma between tags.",
+    "timeLabel": "Time",
+    "addTime": "Add a time",
+    "clearDate": "Remove the date",
+    "endOfDay": "Closes at the end of that day.",
+    "communityTime": "Your community’s time ({{timezone}}).",
+    "deadlinePast": "That time has already passed. Choose a later one.",
+    "votingBeforeIdeas": "Voting can’t close before ideas do.",
+    "photoFailed": "The challenge is saved, but the photo is not. Edit the challenge to add it again.",
+    "draftHint": "Only organisers see a draft. Publish it from its own page.",
+    "saveFailedTitle": "Could not save the challenge"
+  },
+  "save": {
+    "save": "Save",
+    "saved": "Saved"
+  },
+  "support": {
+    "button": "Support this idea",
+    "short": "Support",
+    "supported": "Supported",
+    "remove": "Stop supporting this idea",
+    "own_idea": "This is your idea, so you can't support it yourself.",
+    "open": "You can change your mind while voting is open.",
+    "finished": "Voting has finished.",
+    "members_label_one": "member supports this idea",
+    "members_label_other": "members support this idea",
+    "supporters_label_one": "supporter",
+    "supporters_label_other": "supporters",
+    "days_left_one": "{{count}} day left to vote. You can change your mind until then.",
+    "days_left_short_one": "{{count}} day left to vote",
+    "days_left_other": "{{count}} days left to vote. You can change your mind until then.",
+    "days_left_short_other": "{{count}} days left to vote",
+    "spoken_add": "Support “{{title}}”",
+    "spoken_remove": "Stop supporting “{{title}}”"
+  },
+  "progress": {
+    "done": "done",
+    "current": "now",
+    "step_until": "{{step}} (until {{date}})",
+    "challenge_title": "Where this challenge is",
+    "challenge_share": "Share ideas",
+    "challenge_vote": "Final votes",
+    "challenge_review": "Review",
+    "challenge_decision": "Decision",
+    "challenge_results": "Results",
+    "idea_title": "What happens to this idea",
+    "idea_shared": "Shared",
+    "idea_support": "Collecting support",
+    "idea_review": "Being reviewed",
+    "idea_decision": "Decision",
+    "idea_happen": "Making it happen",
+    "note_voting_until": "Voting ends on {{date}}. The organisers then review the ideas.",
+    "note_voting": "When voting ends, the organisers review the ideas.",
+    "note_review": "Voting has finished. The organisers are reviewing the ideas.",
+    "note_chosen": "This idea was chosen. The next step is to make it happen.",
+    "note_closed": "This challenge has closed. Any result is shown on the challenge page."
+  },
+  "list": {
+    "show_all": "Show all challenges",
+    "none": "No challenges yet",
+    "none_hint": "When the organisers ask the community for ideas, the challenge shows here.",
+    "no_match": "Nothing matches",
+    "no_match_hint": "Try another word, or show all challenges.",
+    "stage_label": "Stage"
+  },
+  "detail": {
+    "load_error": "We couldn’t open this challenge.",
+    "ideas_close": "Ideas close",
+    "voting_closes": "Voting closes",
+    "open_menu": "More for this challenge",
+    "share": "Share this challenge"
   }
 }

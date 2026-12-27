@@ -22,12 +22,12 @@ Verified against: `docs/generated/laravel-api-route-inventory.json (2427 distinc
 | Measure | Count |
 | --- | --- |
 | API modules read | 71 |
-| Call sites | 820 |
-| Distinct method + endpoint pairs | 658 |
-| Verified against openapi.json | 658 |
+| Call sites | 843 |
+| Distinct method + endpoint pairs | 678 |
+| Verified against openapi.json | 678 |
 | **Missing from Laravel routes** | **0** |
 | **Method mismatch** | **0** |
-| Dynamic, not verifiable | 104 |
+| Dynamic, not verifiable | 107 |
 | Inline `fetch()` bypassing the client | 0 |
 
 ## Not verifiable (endpoint assembled at runtime)
@@ -131,12 +131,15 @@ and the places a contract test earns the most.
 | events.ts:1513 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | events.ts:1567 | POST | endpoint literal nests a template inside an interpolation and could not be resolved statically |
 | feed.ts:349 | GET | variable "path" is not a literal endpoint in this module |
-| ideation.ts:211 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| ideation.ts:212 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| ideation.ts:229 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| ideation.ts:230 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| ideation.ts:255 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| ideation.ts:256 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:250 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:251 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:281 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:282 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:299 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:300 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:413 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:414 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| ideation.ts:488 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | marketplace.ts:768 | GET | variable "endpoint" is assigned more than one endpoint in this module |
 | marketplace.ts:769 | GET | variable "endpoint" is assigned more than one endpoint in this module |
 | marketplace.ts:1096 | GET | variable "endpoint" is assigned more than one endpoint in this module |
@@ -178,12 +181,13 @@ and the places a contract test earns the most.
 | PUT | `/api/v2/comments/{param}` | comments.ts:99 |
 | POST | `/api/v2/comments/{param}/reactions` | comments.ts:114 |
 | GET | `/api/v2/community/this-month` | community.ts:26 |
-| GET | `/api/v2/connections` | connections.ts:54 |
-| DELETE | `/api/v2/connections/{param}` | connections.ts:79 |
-| POST | `/api/v2/connections/{param}/accept` | connections.ts:69 |
-| POST | `/api/v2/connections/{param}/decline` | connections.ts:74 |
-| POST | `/api/v2/connections/request` | connections.ts:64 |
-| GET | `/api/v2/connections/status/{param}` | connections.ts:59 |
+| GET | `/api/v2/connections` | connections.ts:65 |
+| DELETE | `/api/v2/connections/{param}` | connections.ts:95 |
+| POST | `/api/v2/connections/{param}/accept` | connections.ts:85 |
+| POST | `/api/v2/connections/{param}/decline` | connections.ts:90 |
+| GET | `/api/v2/connections/pending` | connections.ts:70 |
+| POST | `/api/v2/connections/request` | connections.ts:80 |
+| GET | `/api/v2/connections/status/{param}` | connections.ts:75 |
 | POST | `/api/v2/contact` | staticPages.ts:134 |
 | GET | `/api/v2/coupons` | marketplace.ts:1453 |
 | GET | `/api/v2/coupons/{param}` | marketplace.ts:1457 |
@@ -255,7 +259,7 @@ and the places a contract test earns the most.
 | GET | `/api/v2/exchanges/check` | exchanges.ts:263 |
 | GET | `/api/v2/exchanges/config` | exchanges.ts:258 |
 | GET | `/api/v2/exchanges/needs-attention-count` | exchangeRequests.ts:134 |
-| GET | `/api/v2/explore` | explore.ts:182 |
+| GET | `/api/v2/explore` | explore.ts:189 |
 | GET | `/api/v2/federation/activity` | federation.ts:277 |
 | GET | `/api/v2/federation/connections` | federation.ts:395 |
 | POST | `/api/v2/federation/connections` | federation.ts:415 |
@@ -407,57 +411,75 @@ and the places a contract test earns the most.
 | GET | `/api/v2/groups/invite/{param}` | groups.ts:1583 |
 | POST | `/api/v2/groups/invite/{param}/accept` | groups.ts:1588 |
 | GET | `/api/v2/help/faqs` | help.ts:49 |
-| GET | `/api/v2/ideation-campaigns` | ideation.ts:283 |
-| GET | `/api/v2/ideation-campaigns/{param}` | ideation.ts:287 |
-| GET | `/api/v2/ideation-categories` | ideation.ts:171 |
-| GET | `/api/v2/ideation-challenges` | ideation.ts:166 |
-| POST | `/api/v2/ideation-challenges` | ideation.ts:184 |
-| GET | `/api/v2/ideation-challenges/{param}` | ideation.ts:176 |
-| PUT | `/api/v2/ideation-challenges/{param}` | ideation.ts:192 |
-| GET | `/api/v2/ideation-challenges/{param}/ideas` | ideation.ts:196 |
-| DELETE | `/api/v2/ideation-comments/{param}` | ideation.ts:277 |
-| DELETE | `/api/v2/ideation-ideas/{param}` | ideation.ts:272 |
-| GET | `/api/v2/ideation-ideas/{param}` | ideation.ts:238 |
-| PUT | `/api/v2/ideation-ideas/{param}` | ideation.ts:242 |
-| GET | `/api/v2/ideation-ideas/{param}/comments` | ideation.ts:248 |
-| GET | `/api/v2/ideation-outcomes/dashboard` | ideation.ts:291 |
+| GET | `/api/v2/ideation-campaigns` | ideation.ts:448 |
+| GET | `/api/v2/ideation-campaigns/{param}` | ideation.ts:453 |
+| POST | `/api/v2/ideation-campaigns/{param}/challenges` | ideation.ts:379 |
+| GET | `/api/v2/ideation-categories` | ideation.ts:235 |
+| GET | `/api/v2/ideation-challenges` | ideation.ts:230 |
+| DELETE | `/api/v2/ideation-challenges/{param}` | ideation.ts:375 |
+| GET | `/api/v2/ideation-challenges/{param}` | ideation.ts:240 |
+| PUT | `/api/v2/ideation-challenges/{param}` | ideation.ts:259 |
+| POST | `/api/v2/ideation-challenges/{param}/duplicate` | ideation.ts:371 |
+| POST | `/api/v2/ideation-challenges/{param}/favorite` | ideation.ts:363 |
+| GET | `/api/v2/ideation-challenges/{param}/ideas` | ideation.ts:270 |
+| GET | `/api/v2/ideation-challenges/{param}/ideas/drafts` | ideation.ts:317 |
+| GET | `/api/v2/ideation-challenges/{param}/outcome` | ideation.ts:384 |
+| PUT | `/api/v2/ideation-challenges/{param}/outcome` | ideation.ts:392 |
+| PUT | `/api/v2/ideation-challenges/{param}/status` | ideation.ts:367 |
+| GET | `/api/v2/ideation-challenges/{param}/team-links` | ideation.ts:358 |
+| DELETE | `/api/v2/ideation-comments/{param}` | ideation.ts:435 |
+| DELETE | `/api/v2/ideation-ideas/{param}` | ideation.ts:430 |
+| GET | `/api/v2/ideation-ideas/{param}` | ideation.ts:308 |
+| PUT | `/api/v2/ideation-ideas/{param}` | ideation.ts:312 |
+| GET | `/api/v2/ideation-ideas/{param}/comments` | ideation.ts:406 |
+| POST | `/api/v2/ideation-ideas/{param}/convert-to-group` | ideation.ts:354 |
+| PUT | `/api/v2/ideation-ideas/{param}/draft` | ideation.ts:321 |
+| DELETE | `/api/v2/ideation-ideas/{param}/image` | ideation.ts:334 |
+| POST | `/api/v2/ideation-ideas/{param}/media` | ideation.ts:342 |
+| PUT | `/api/v2/ideation-ideas/{param}/status` | ideation.ts:326 |
+| DELETE | `/api/v2/ideation-media/{param}` | ideation.ts:346 |
+| GET | `/api/v2/ideation-outcomes/dashboard` | ideation.ts:467 |
+| GET | `/api/v2/ideation-tags/popular` | ideation.ts:396 |
+| GET | `/api/v2/ideation-templates` | ideation.ts:400 |
 | POST | `/api/v2/identity/create-payment` | verification.ts:112 |
 | POST | `/api/v2/identity/save-dob` | verification.ts:102 |
 | POST | `/api/v2/identity/start` | verification.ts:108 |
 | GET | `/api/v2/identity/status` | verification.ts:98 |
-| GET | `/api/v2/jobs` | jobs.ts:270 |
-| POST | `/api/v2/jobs` | jobs.ts:275, jobs.ts:279 |
-| GET | `/api/v2/jobs/{param}` | jobs.ts:310 |
-| PUT | `/api/v2/jobs/{param}` | jobs.ts:283, jobs.ts:287 |
-| GET | `/api/v2/jobs/{param}/analytics` | jobs.ts:318 |
-| GET | `/api/v2/jobs/{param}/applications` | jobs.ts:314 |
-| POST | `/api/v2/jobs/{param}/apply` | jobs.ts:380, jobs.ts:401 |
-| GET | `/api/v2/jobs/{param}/match` | jobs.ts:490 |
-| GET | `/api/v2/jobs/{param}/predictions` | jobs.ts:322 |
-| DELETE | `/api/v2/jobs/{param}/save` | jobs.ts:417 |
-| POST | `/api/v2/jobs/{param}/save` | jobs.ts:410 |
-| GET | `/api/v2/jobs/alerts` | jobs.ts:448 |
-| POST | `/api/v2/jobs/alerts` | jobs.ts:456, jobs.ts:460 |
-| DELETE | `/api/v2/jobs/alerts/{param}` | jobs.ts:467 |
-| PUT | `/api/v2/jobs/alerts/{param}/resubscribe` | jobs.ts:481 |
-| PUT | `/api/v2/jobs/alerts/{param}/unsubscribe` | jobs.ts:474 |
-| PUT | `/api/v2/jobs/applications/{param}` | jobs.ts:329, jobs.ts:365 |
-| GET | `/api/v2/jobs/applications/{param}/history` | jobs.ts:361 |
-| POST | `/api/v2/jobs/applications/{param}/interview` | jobs.ts:339 |
-| POST | `/api/v2/jobs/applications/{param}/offer` | jobs.ts:353 |
-| POST | `/api/v2/jobs/generate-description` | jobs.ts:296 |
-| DELETE | `/api/v2/jobs/interviews/{param}` | jobs.ts:343 |
-| PUT | `/api/v2/jobs/interviews/{param}/accept` | jobs.ts:509 |
-| PUT | `/api/v2/jobs/interviews/{param}/decline` | jobs.ts:520 |
-| GET | `/api/v2/jobs/my-applications` | jobs.ts:430 |
-| GET | `/api/v2/jobs/my-interviews` | jobs.ts:497 |
-| GET | `/api/v2/jobs/my-offers` | jobs.ts:527 |
-| GET | `/api/v2/jobs/my-postings` | jobs.ts:441 |
-| DELETE | `/api/v2/jobs/offers/{param}` | jobs.ts:357 |
-| PUT | `/api/v2/jobs/offers/{param}/accept` | jobs.ts:539 |
-| PUT | `/api/v2/jobs/offers/{param}/reject` | jobs.ts:550 |
-| GET | `/api/v2/jobs/recommended` | jobs.ts:303 |
-| GET | `/api/v2/jobs/saved-profile` | jobs.ts:557 |
+| GET | `/api/v2/jobs` | jobs.ts:297 |
+| POST | `/api/v2/jobs` | jobs.ts:308, jobs.ts:312 |
+| DELETE | `/api/v2/jobs/{param}` | jobs.ts:339 |
+| GET | `/api/v2/jobs/{param}` | jobs.ts:346 |
+| PUT | `/api/v2/jobs/{param}` | jobs.ts:316, jobs.ts:320 |
+| GET | `/api/v2/jobs/{param}/analytics` | jobs.ts:354 |
+| GET | `/api/v2/jobs/{param}/applications` | jobs.ts:350 |
+| POST | `/api/v2/jobs/{param}/apply` | jobs.ts:416, jobs.ts:437 |
+| GET | `/api/v2/jobs/{param}/predictions` | jobs.ts:358 |
+| POST | `/api/v2/jobs/{param}/renew` | jobs.ts:334 |
+| DELETE | `/api/v2/jobs/{param}/save` | jobs.ts:453 |
+| POST | `/api/v2/jobs/{param}/save` | jobs.ts:446 |
+| GET | `/api/v2/jobs/alerts` | jobs.ts:500 |
+| POST | `/api/v2/jobs/alerts` | jobs.ts:508, jobs.ts:512 |
+| DELETE | `/api/v2/jobs/alerts/{param}` | jobs.ts:519 |
+| PUT | `/api/v2/jobs/alerts/{param}/resubscribe` | jobs.ts:533 |
+| PUT | `/api/v2/jobs/alerts/{param}/unsubscribe` | jobs.ts:526 |
+| PUT | `/api/v2/jobs/applications/{param}` | jobs.ts:365, jobs.ts:401 |
+| GET | `/api/v2/jobs/applications/{param}/history` | jobs.ts:397 |
+| POST | `/api/v2/jobs/applications/{param}/interview` | jobs.ts:375 |
+| POST | `/api/v2/jobs/applications/{param}/offer` | jobs.ts:389 |
+| POST | `/api/v2/jobs/generate-description` | jobs.ts:329 |
+| DELETE | `/api/v2/jobs/interviews/{param}` | jobs.ts:379 |
+| PUT | `/api/v2/jobs/interviews/{param}/accept` | jobs.ts:561 |
+| GET | `/api/v2/jobs/interviews/{param}/calendar-links` | jobs.ts:549 |
+| PUT | `/api/v2/jobs/interviews/{param}/decline` | jobs.ts:572 |
+| GET | `/api/v2/jobs/my-applications` | jobs.ts:474 |
+| GET | `/api/v2/jobs/my-interviews` | jobs.ts:540 |
+| GET | `/api/v2/jobs/my-offers` | jobs.ts:579 |
+| GET | `/api/v2/jobs/my-postings` | jobs.ts:493 |
+| DELETE | `/api/v2/jobs/offers/{param}` | jobs.ts:393 |
+| PUT | `/api/v2/jobs/offers/{param}/accept` | jobs.ts:591 |
+| PUT | `/api/v2/jobs/offers/{param}/reject` | jobs.ts:602 |
+| GET | `/api/v2/jobs/saved` | jobs.ts:458 |
+| GET | `/api/v2/jobs/saved-profile` | jobs.ts:609 |
 | GET | `/api/v2/kb` | resources.ts:106 |
 | GET | `/api/v2/kb/{param}` | resources.ts:123 |
 | POST | `/api/v2/kb/{param}/feedback` | resources.ts:132 |
@@ -576,9 +598,9 @@ and the places a contract test earns the most.
 | GET | `/api/v2/me/courses` | courses.ts:263 |
 | GET | `/api/v2/me/data-export/history` | settings.ts:88 |
 | DELETE | `/api/v2/me/saved-items/{param}` | savedCollections.ts:74 |
-| DELETE | `/api/v2/members/{param}/endorse` | endorsements.ts:232 |
-| POST | `/api/v2/members/{param}/endorse` | endorsements.ts:214 |
-| GET | `/api/v2/members/{param}/endorsements` | endorsements.ts:169 |
+| DELETE | `/api/v2/members/{param}/endorse` | endorsements.ts:255 |
+| POST | `/api/v2/members/{param}/endorse` | endorsements.ts:237 |
+| GET | `/api/v2/members/{param}/endorsements` | endorsements.ts:200 |
 | GET | `/api/v2/members/nearby` | members.ts:113 |
 | POST | `/api/v2/merchant-onboarding/complete` | marketplace.ts:1162 |
 | POST | `/api/v2/merchant-onboarding/image` | marketplace.ts:1158 |
@@ -669,16 +691,16 @@ and the places a contract test earns the most.
 | POST | `/api/v2/search/saved` | search.ts:162 |
 | DELETE | `/api/v2/search/saved/{param}` | search.ts:169 |
 | POST | `/api/v2/search/saved/{param}/run` | search.ts:173 |
-| GET | `/api/v2/skills/categories` | endorsements.ts:272 |
-| GET | `/api/v2/skills/categories/{param}` | endorsements.ts:276 |
-| GET | `/api/v2/skills/members` | endorsements.ts:280 |
-| GET | `/api/v2/skills/search` | endorsements.ts:267 |
+| GET | `/api/v2/skills/categories` | endorsements.ts:316 |
+| GET | `/api/v2/skills/categories/{param}` | endorsements.ts:320 |
+| GET | `/api/v2/skills/members` | endorsements.ts:327 |
+| GET | `/api/v2/skills/search` | endorsements.ts:299 |
 | POST | `/api/v2/support/reports` | support.ts:188, support.ts:189 |
 | DELETE | `/api/v2/team-tasks/{param}` | groups.ts:1363 |
 | GET | `/api/v2/team-tasks/{param}` | groups.ts:1331 |
 | PUT | `/api/v2/team-tasks/{param}` | groups.ts:1359 |
-| GET | `/api/v2/tenant/bootstrap` | tenant.ts:135, tenant.ts:155 |
-| GET | `/api/v2/tenants` | tenant.ts:170 |
+| GET | `/api/v2/tenant/bootstrap` | tenant.ts:154, tenant.ts:174 |
+| GET | `/api/v2/tenants` | tenant.ts:189 |
 | GET | `/api/v2/users` | client.ts:828, eventPeople.ts:92, members.ts:92 |
 | GET | `/api/v2/users/{param}` | members.ts:120 |
 | GET | `/api/v2/users/{param}/appreciations` | appreciations.ts:46 |
@@ -701,9 +723,10 @@ and the places a contract test earns the most.
 | POST | `/api/v2/users/me/password` | profile.ts:44 |
 | GET | `/api/v2/users/me/preferences` | settings.ts:162 |
 | PUT | `/api/v2/users/me/preferences` | settings.ts:167 |
-| GET | `/api/v2/users/me/skills` | endorsements.ts:188 |
-| POST | `/api/v2/users/me/skills` | endorsements.ts:242 |
-| DELETE | `/api/v2/users/me/skills/{param}` | endorsements.ts:255 |
+| GET | `/api/v2/users/me/skills` | endorsements.ts:217 |
+| POST | `/api/v2/users/me/skills` | endorsements.ts:263 |
+| DELETE | `/api/v2/users/me/skills/{param}` | endorsements.ts:287 |
+| PUT | `/api/v2/users/me/skills/{param}` | endorsements.ts:274 |
 | GET | `/api/v2/users/me/sub-accounts` | settings.ts:171 |
 | POST | `/api/v2/users/me/sub-accounts` | settings.ts:181 |
 | DELETE | `/api/v2/users/me/sub-accounts/{param}` | settings.ts:248 |

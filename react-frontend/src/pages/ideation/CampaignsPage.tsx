@@ -29,6 +29,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Textarea } from '@/components/ui/Textarea';
 import { useDisclosure } from '@/components/ui/useDisclosure';
 import { EmptyState } from '@/components/feedback';
+import { isAdminTierUser } from '@/lib/access';
 import { useAuth, useToast, useTenant } from '@/contexts';
 import { usePageTitle } from '@/hooks';
 import { PageMeta } from '@/components/seo';
@@ -81,7 +82,7 @@ export function CampaignsPage() {
   const [newCampaign, setNewCampaign] = useState({ name: '', description: '' });
   const [isCreating, setIsCreating] = useState(false);
 
-  const isAdmin = user?.role && ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin'].includes(user.role);
+  const isAdmin = isAdminTierUser(user);
 
   // AbortController ref to cancel stale requests
   const abortRef = useRef<AbortController | null>(null);

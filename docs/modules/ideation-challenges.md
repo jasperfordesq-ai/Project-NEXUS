@@ -2,7 +2,7 @@
 
 Audience: maintainers and contributors working on community idea management, challenge lifecycles, voting, outcomes, or campaign organisation.
 
-Last reviewed: 2026-12-24
+Last reviewed: 2026-12-27
 
 ---
 
@@ -47,7 +47,7 @@ archived   → closed
 
 Allowed transitions are enforced by `IdeationChallengeService::updateChallengeStatus()`. Attempting an invalid transition returns HTTP 409.
 
-`POST /v2/ideation-challenges` currently accepts any valid challenge status at creation (default `open`), so the transition graph only governs later status changes. **Idea statuses** are admin-controlled via `updateIdeaStatus()`, but are a set rather than a transition chain: an admin may directly assign any of `submitted`, `shortlisted`, `winner`, or `withdrawn`.
+`POST /v2/ideation-challenges` lets a member start with `open` (the default) or `draft`; only an admin may start at a later status. A draft enters the feed when it is published, not when it is created. **Idea statuses** are admin-controlled via `updateIdeaStatus()`, but are a set rather than a transition chain: an admin may directly assign any of `submitted`, `shortlisted`, `winner`, or `withdrawn`.
 
 ### Closing times
 
@@ -131,8 +131,8 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | `/v2/ideation-challenges` | required | Cursor-paginated; non-admins see `open`, `voting`, `evaluating`, and `closed`; admins may also query `draft`/`archived` |
-| POST | `/v2/ideation-challenges` | required | Any authenticated member may create; fires feed activity; rate-limited 10 req/min |
-| GET | `/v2/ideation-challenges/{id}` | required | Detail with `ideas_count` and caller-relative `is_favorited`; draft/archived restricted to creator/admin |
+| POST | `/v2/ideation-challenges` | required | Any authenticated member may create (the clients offer it to admins only); fires feed activity unless a draft; an `Idempotency-Key` makes a repeat return the same challenge; rate-limited 10 req/min |
+| GET | `/v2/ideation-challenges/{id}` | required | Detail with `ideas_count` and caller-relative `is_favorited` and `can_manage`; draft/archived restricted to creator/admin |
 | PUT | `/v2/ideation-challenges/{id}` | admin | Update challenge fields |
 | DELETE | `/v2/ideation-challenges/{id}` | admin | Hard delete |
 | PUT | `/v2/ideation-challenges/{id}/status` | admin | Status transition (validates allowed paths) |
@@ -147,7 +147,7 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | GET | `/v2/ideation-challenges/{id}/ideas` | `?sort=votes` (default) or `newest`; cursor-paginated |
 | POST | `/v2/ideation-challenges/{id}/ideas` | Submit idea; notifies challenge creator. `is_draft: true` stores a private draft and notifies nobody |
 | GET | `/v2/ideation-challenges/{id}/ideas/drafts` | User's own drafts for a challenge |
-| GET | `/v2/ideation-ideas/{id}` | Single idea; includes `media`, a `challenge` summary (title, status, deadlines) and caller-relative `has_voted`, `can_vote` and `can_edit` |
+| GET | `/v2/ideation-ideas/{id}` | Single idea; includes `media`, a `challenge` summary (title, status, deadlines) and caller-relative `has_voted`, `can_vote`, `can_edit` and `can_manage` |
 | PUT | `/v2/ideation-ideas/{id}` | Edit own idea while challenge is `open` |
 | PUT | `/v2/ideation-ideas/{id}/draft` | Save a draft, or publish it with `publish: true`, which applies the same phase, deadline, limit and contact rules as a submission and notifies the challenge creator |
 | DELETE | `/v2/ideation-ideas/{id}` | Owner or admin |
@@ -181,7 +181,7 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 
 | Method | Path |
 |---|---|
-| GET/PUT | `/v2/ideation-challenges/{id}/outcome` (read: authenticated; write: admin enforced in the service) |
+| GET/PUT | `/v2/ideation-challenges/{id}/outcome` (read: authenticated; write: admin enforced in the service). The status is read and written as `status` or `implementation_status` |
 | GET | `/v2/ideation-outcomes/dashboard` |
 | GET/POST/PUT/DELETE | `/v2/ideation-campaigns`, `/v2/ideation-campaigns/{id}` |
 | POST/DELETE | `/v2/ideation-campaigns/{id}/challenges` |
@@ -214,6 +214,8 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | `admin/modules/ideation/IdeationAdmin.tsx` | `/admin/ideation` |
 | `components/ideation/` | `TeamChatrooms`, `TeamTasks` (the only two symbols exported from `components/ideation/index.ts`) — rendered inside the group/team detail view |
 
+**Phone app** (`mobile/`): screens `app/(modals)/ideation*.tsx` and `new-challenge.tsx`, parts in `components/ideation/`, rules and list handling in `lib/ideation/`, API calls in `lib/api/ideation.ts`. Pages tell each other what changed through `lib/ideation/ideationChanges.ts`, so going back shows the new state without counting another view.
+
 **Accessible (GOV.UK) frontend**: routes in `web-uk/src/routes/ideation.js`, views in `web-uk/src/views/ideation/`. Its wording comes from `lang/*/govuk_alpha_ideation.php`.
 
 ---
@@ -222,6 +224,8 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 
 - Challenge CRUD and idea, comment, and media reads scope through `ideation_challenges.tenant_id`. Collection routes validate the named parent challenge before querying children and retain the tenant join in the child query. Hidden challenge states are creator/admin-only; standard member lists exclude draft and withdrawn ideas, while direct reads of those idea states are limited to the idea author and tenant administrators.
 - Voting: users cannot vote on their own ideas; votes are rejected if the challenge is not in `open` or `voting` status or its `voting_deadline` has passed; a duplicate vote toggles the existing vote off (idempotent toggle).
+- "Admin" here is `AdminTier::allows()`: the role word or an account flag, never a broker. Clients should use `can_manage` from the server rather than the role word.
+- Members of whom one blocked the other do not see each other's ideas or comments; admins see all. Names follow `UserDisplayName` (first name only except for staff).
 - Challenge update and delete are admin-only. Idea edit is owner-only and blocked once the challenge leaves `open` status.
 - Draft ideas are owner-private: `getUserDrafts()` always filters by both `challenge_id` and `user_id`.
 - Outcome upsert (including selecting a winning idea) is admin-only. The winning idea's membership in the challenge is validated before the FK is written.
@@ -276,7 +280,8 @@ Key coverage:
 - `IdeationDeadlineTest` — closing times: typed, stored, sent back, enforced, and saved again without a change.
 - `IdeationMemberJourneyTest` — drafts, voting deadline, paging by votes, live counts, attachments and tag filters.
 - React page/component tests: `IdeationPage.test.tsx`, `ChallengeDetailPage.test.tsx`, `IdeaDetailPage.test.tsx`, `CreateChallengePage.test.tsx`, `challengeDeadlines.test.tsx`, `IdeationAdmin.test.tsx`, and the team sub-components.
-- Accessible frontend: `web-uk/tests/ideation-closing-times.test.js`. Phone app: `mobile/app/(modals)/new-challenge-deadlines.test.tsx`.
+- `IdeationRepliesAndOrganisersTest` — what the clients read back, admins made by a flag, blocked pairs, repeated creation, notice links.
+- Accessible frontend: `web-uk/tests/ideation-closing-times.test.js`. Phone app: `mobile/app/(modals)/ideation*.test.tsx`, `new-challenge.test.tsx`, `mobile/components/ideation/` and `mobile/lib/ideation/`.
 
 ---
 

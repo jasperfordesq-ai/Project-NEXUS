@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\CommunityRecord;
 use App\Support\UserDisplayName;
+use App\Support\Authorization\AdminTier;
 
 /**
  * ChallengeTemplateService — Eloquent-based service for reusable challenge templates.
@@ -264,12 +265,10 @@ class ChallengeTemplateService
 
     private function isAdmin(int $userId): bool
     {
-        $tenantId = TenantContext::getId();
-        $user = DB::table('users')
-            ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->first(['role']);
-
-        return $user && in_array($user->role ?? '', ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin']);
+        // Most administrators are made by a flag, not by the role word: see AdminTier.
+        return AdminTier::allows(
+            DB::table('users')->where('id', $userId)->where('tenant_id', TenantContext::getId())
+                ->first(['role', 'is_admin', 'is_super_admin', 'is_tenant_super_admin', 'is_god'])
+        );
     }
 }

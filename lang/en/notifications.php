@@ -59,6 +59,7 @@ return [
     'ideation_idea_voted'               => ':name voted on your idea ":title"',
     'ideation_idea_commented'           => ':name commented on your idea: ":comment"',
     'ideation_idea_status_changed'      => 'Your idea ":title" has been marked as :status',
+    'ideation_status_submitted'         => 'submitted',
     'ideation_status_shortlisted'       => 'shortlisted',
     'ideation_status_winner'            => 'a winner',
     'ideation_status_withdrawn'         => 'withdrawn',

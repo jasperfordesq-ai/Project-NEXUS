@@ -46,6 +46,7 @@ import { Helmet } from 'react-helmet-async';
 import { MemberPlainText } from '@/components/ui/MemberPlainText';
 import { TranslateButton } from '@/components/i18n/TranslateButton';
 import { EmptyState } from '@/components/feedback';
+import { isAdminTierUser } from '@/lib/access';
 import { useAuth, useToast, useTenant } from '@/contexts';
 import { usePageTitle } from '@/hooks';
 import { PageMeta } from '@/components/seo/PageMeta';
@@ -67,6 +68,8 @@ interface IdeaMedia {
 }
 
 interface Idea {
+  /** The server's answer to "may this viewer run it?", which also counts access given by a flag. */
+  can_manage?: boolean;
   id: number;
   challenge_id: number;
   user_id: number;
@@ -172,7 +175,7 @@ export function IdeaDetailPage() {
   const onTranslatedText = useCallback((text: string, isTranslated: boolean) => setTranslatedDesc(isTranslated ? text : null), []);
   const onTranslatedFields = useCallback((fields: Record<string, string> | null) => setTranslatedTitle(fields?.title ?? null), []);
 
-  const isAdmin = user?.role && ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin'].includes(user.role);
+  const isAdmin = idea?.can_manage ?? isAdminTierUser(user);
   const isOwner = user?.id === idea?.user_id;
 
   // AbortController ref to cancel stale requests
@@ -444,7 +447,7 @@ export function IdeaDetailPage() {
   const handleConvertToGroup = async () => {
     setIsConverting(true);
     try {
-      const response = await api.post<{ id: number }>(`/v2/ideation-ideas/${id}/convert-to-group`, {
+      const response = await api.post<{ group_id: number }>(`/v2/ideation-ideas/${id}/convert-to-group`, {
         name: groupForm.name,
         description: groupForm.description,
         visibility: groupForm.visibility,
@@ -453,7 +456,8 @@ export function IdeaDetailPage() {
       if (response.success && response.data) {
         toastRef.current.success(tRef.current('convert_to_group.success'));
         setIsConvertOpen(false);
-        navigate(tenantPath(`/groups/${response.data.id}`));
+        // `id` is the number of the link between idea and group, not of the group.
+        navigate(tenantPath(`/groups/${response.data.group_id}`));
       } else {
         // A failed convert (4xx/5xx resolves to { success: false } without throwing)
         // previously fell through silently — no navigation, no feedback. Surface it.

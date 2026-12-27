@@ -37,11 +37,13 @@ type Props = {
    */
   companionFields?: Record<string, string | null | undefined>;
   disabled?: boolean;
+  /** Where the button stands; `start` is for a page whose text and actions keep to the left. */
+  align?: 'center' | 'start';
 };
 type Result = { key: string; fields: Record<string, string>; partial: boolean };
 
 /** Translated plain text appears beneath the original; no provider calls on automatic cache misses. */
-export default function ContentTranslation({ contentType, contentId, fields, companionFields, disabled = false }: Props) {
+export default function ContentTranslation({ contentType, contentId, fields, companionFields, disabled = false, align = 'center' }: Props) {
   const { t, i18n } = useTranslation('common');
   const theme = useTheme();
   const tenant = useOptionalTenantContext()?.tenant ?? null;
@@ -115,7 +117,7 @@ export default function ContentTranslation({ contentType, contentId, fields, com
     return () => { generation.current++; };
   }, [enabled, preferences.automatic, translate]);
   if (!enabled) return null;
-  return <View className="gap-2">
+  return <View className={align === 'start' ? 'items-start gap-2' : 'gap-2'}>
     {visible ? <View accessibilityLiveRegion="polite" className="gap-2">
       <Text style={{ color: theme.textMuted }}>{t('ugcTranslation.originalAbove')}</Text>
       {Object.entries(current.fields).map(([field, text]) => <Text key={field} style={{ color: theme.text, writingDirection: locale === 'ar' ? 'rtl' : 'auto' }} accessibilityLanguage={locale}>{text}</Text>)}

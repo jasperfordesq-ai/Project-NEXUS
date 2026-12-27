@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\UserDisplayName;
+use App\Support\Authorization\AdminTier;
 
 /**
  * CampaignService — Eloquent-based service for campaigns that group multiple challenges.
@@ -136,6 +137,8 @@ class CampaignService
                 'name' => UserDisplayName::resolve($item),
             ];
             $item['challenge_count'] = (int) ($item['challenge_count'] ?? 0);
+            // The name phones up to 1.14 read; without it they say "0 challenges".
+            $item['challenges_count'] = $item['challenge_count'];
             unset($item['first_name'], $item['last_name']);
         }
 
@@ -192,7 +195,7 @@ class CampaignService
             });
         }
         $result['challenges'] = $challengeQuery
-            ->select(['ic.id', 'ic.title', 'ic.status', 'ic.ideas_count', 'ic.cover_image', 'cc.sort_order'])
+            ->select(['ic.id', 'ic.title', 'ic.description', 'ic.status', 'ic.ideas_count', 'ic.cover_image', 'cc.sort_order'])
             ->orderBy('cc.sort_order')
             ->orderBy('ic.title')
             ->get()
@@ -205,6 +208,7 @@ class CampaignService
             $linked['ideas_count'] = $ideaCounts[(int) $linked['id']] ?? 0;
         }
         unset($linked);
+        $result['challenge_count'] = $result['challenges_count'] = count($result['challenges']);
 
         return $result;
     }
@@ -441,12 +445,10 @@ class CampaignService
 
     private function isAdmin(int $userId): bool
     {
-        $tenantId = TenantContext::getId();
-        $user = DB::table('users')
-            ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->first(['role']);
-
-        return $user && in_array($user->role ?? '', ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin']);
+        // Most administrators are made by a flag, not by the role word: see AdminTier.
+        return AdminTier::allows(
+            DB::table('users')->where('id', $userId)->where('tenant_id', TenantContext::getId())
+                ->first(['role', 'is_admin', 'is_super_admin', 'is_tenant_super_admin', 'is_god'])
+        );
     }
 }

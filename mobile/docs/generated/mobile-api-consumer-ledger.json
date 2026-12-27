@@ -5,13 +5,13 @@
   "route_inventory_changed_files": [],
   "summary": {
     "api_modules": 71,
-    "call_sites": 820,
-    "distinct_endpoints": 658,
-    "verified": 658,
+    "call_sites": 843,
+    "distinct_endpoints": 678,
+    "verified": 678,
     "unverified": 0,
     "missing_from_routes": 0,
     "method_mismatch": 0,
-    "dynamic_unverifiable": 104,
+    "dynamic_unverifiable": 107,
     "inline_fetch_offenders": 0
   },
   "missing_from_routes": [],
@@ -488,32 +488,47 @@
       "reason": "variable \"path\" is not a literal endpoint in this module"
     },
     {
-      "at": "ideation.ts:211",
+      "at": "ideation.ts:250",
       "http": "POST",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "ideation.ts:212",
+      "at": "ideation.ts:251",
       "http": "POST",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "ideation.ts:229",
+      "at": "ideation.ts:281",
       "http": "POST",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "ideation.ts:230",
+      "at": "ideation.ts:282",
       "http": "POST",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "ideation.ts:255",
+      "at": "ideation.ts:299",
       "http": "POST",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "ideation.ts:256",
+      "at": "ideation.ts:300",
+      "http": "POST",
+      "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
+    },
+    {
+      "at": "ideation.ts:413",
+      "http": "POST",
+      "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
+    },
+    {
+      "at": "ideation.ts:414",
+      "http": "POST",
+      "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
+    },
+    {
+      "at": "ideation.ts:488",
       "http": "POST",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
@@ -838,7 +853,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "connections.ts:54"
+        "connections.ts:65"
       ]
     },
     {
@@ -847,7 +862,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "connections.ts:79"
+        "connections.ts:95"
       ]
     },
     {
@@ -856,7 +871,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "connections.ts:69"
+        "connections.ts:85"
       ]
     },
     {
@@ -865,7 +880,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "connections.ts:74"
+        "connections.ts:90"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/connections/pending",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "connections.ts:70"
       ]
     },
     {
@@ -874,7 +898,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "connections.ts:64"
+        "connections.ts:80"
       ]
     },
     {
@@ -883,7 +907,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "connections.ts:59"
+        "connections.ts:75"
       ]
     },
     {
@@ -1539,7 +1563,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "explore.ts:182"
+        "explore.ts:189"
       ]
     },
     {
@@ -2926,7 +2950,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:283"
+        "ideation.ts:448"
       ]
     },
     {
@@ -2935,7 +2959,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:287"
+        "ideation.ts:453"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/ideation-campaigns/{param}/challenges",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:379"
       ]
     },
     {
@@ -2944,7 +2977,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:171"
+        "ideation.ts:235"
       ]
     },
     {
@@ -2953,16 +2986,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:166"
+        "ideation.ts:230"
       ]
     },
     {
-      "http": "POST",
-      "endpoint": "/api/v2/ideation-challenges",
+      "http": "DELETE",
+      "endpoint": "/api/v2/ideation-challenges/{param}",
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:184"
+        "ideation.ts:375"
       ]
     },
     {
@@ -2971,7 +3004,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:176"
+        "ideation.ts:240"
       ]
     },
     {
@@ -2980,7 +3013,25 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:192"
+        "ideation.ts:259"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/ideation-challenges/{param}/duplicate",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:371"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/ideation-challenges/{param}/favorite",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:363"
       ]
     },
     {
@@ -2989,7 +3040,52 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:196"
+        "ideation.ts:270"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/ideation-challenges/{param}/ideas/drafts",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:317"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/ideation-challenges/{param}/outcome",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:384"
+      ]
+    },
+    {
+      "http": "PUT",
+      "endpoint": "/api/v2/ideation-challenges/{param}/outcome",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:392"
+      ]
+    },
+    {
+      "http": "PUT",
+      "endpoint": "/api/v2/ideation-challenges/{param}/status",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:367"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/ideation-challenges/{param}/team-links",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:358"
       ]
     },
     {
@@ -2998,7 +3094,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:277"
+        "ideation.ts:435"
       ]
     },
     {
@@ -3007,7 +3103,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:272"
+        "ideation.ts:430"
       ]
     },
     {
@@ -3016,7 +3112,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:238"
+        "ideation.ts:308"
       ]
     },
     {
@@ -3025,7 +3121,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:242"
+        "ideation.ts:312"
       ]
     },
     {
@@ -3034,7 +3130,61 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:248"
+        "ideation.ts:406"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/ideation-ideas/{param}/convert-to-group",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:354"
+      ]
+    },
+    {
+      "http": "PUT",
+      "endpoint": "/api/v2/ideation-ideas/{param}/draft",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:321"
+      ]
+    },
+    {
+      "http": "DELETE",
+      "endpoint": "/api/v2/ideation-ideas/{param}/image",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:334"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/ideation-ideas/{param}/media",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:342"
+      ]
+    },
+    {
+      "http": "PUT",
+      "endpoint": "/api/v2/ideation-ideas/{param}/status",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:326"
+      ]
+    },
+    {
+      "http": "DELETE",
+      "endpoint": "/api/v2/ideation-media/{param}",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:346"
       ]
     },
     {
@@ -3043,7 +3193,25 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "ideation.ts:291"
+        "ideation.ts:467"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/ideation-tags/popular",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:396"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/ideation-templates",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "ideation.ts:400"
       ]
     },
     {
@@ -3088,7 +3256,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:270"
+        "jobs.ts:297"
       ]
     },
     {
@@ -3097,8 +3265,17 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:275",
-        "jobs.ts:279"
+        "jobs.ts:308",
+        "jobs.ts:312"
+      ]
+    },
+    {
+      "http": "DELETE",
+      "endpoint": "/api/v2/jobs/{param}",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "jobs.ts:339"
       ]
     },
     {
@@ -3107,7 +3284,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:310"
+        "jobs.ts:346"
       ]
     },
     {
@@ -3116,8 +3293,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:283",
-        "jobs.ts:287"
+        "jobs.ts:316",
+        "jobs.ts:320"
       ]
     },
     {
@@ -3126,7 +3303,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:318"
+        "jobs.ts:354"
       ]
     },
     {
@@ -3135,7 +3312,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:314"
+        "jobs.ts:350"
       ]
     },
     {
@@ -3144,17 +3321,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:380",
-        "jobs.ts:401"
-      ]
-    },
-    {
-      "http": "GET",
-      "endpoint": "/api/v2/jobs/{param}/match",
-      "status": "verified",
-      "matched_via": "exact",
-      "sites": [
-        "jobs.ts:490"
+        "jobs.ts:416",
+        "jobs.ts:437"
       ]
     },
     {
@@ -3163,7 +3331,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:322"
+        "jobs.ts:358"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/jobs/{param}/renew",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "jobs.ts:334"
       ]
     },
     {
@@ -3172,7 +3349,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:417"
+        "jobs.ts:453"
       ]
     },
     {
@@ -3181,7 +3358,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:410"
+        "jobs.ts:446"
       ]
     },
     {
@@ -3190,7 +3367,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:448"
+        "jobs.ts:500"
       ]
     },
     {
@@ -3199,8 +3376,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:456",
-        "jobs.ts:460"
+        "jobs.ts:508",
+        "jobs.ts:512"
       ]
     },
     {
@@ -3209,7 +3386,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:467"
+        "jobs.ts:519"
       ]
     },
     {
@@ -3218,7 +3395,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:481"
+        "jobs.ts:533"
       ]
     },
     {
@@ -3227,7 +3404,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:474"
+        "jobs.ts:526"
       ]
     },
     {
@@ -3236,8 +3413,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:329",
-        "jobs.ts:365"
+        "jobs.ts:365",
+        "jobs.ts:401"
       ]
     },
     {
@@ -3246,7 +3423,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:361"
+        "jobs.ts:397"
       ]
     },
     {
@@ -3255,7 +3432,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:339"
+        "jobs.ts:375"
       ]
     },
     {
@@ -3264,7 +3441,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:353"
+        "jobs.ts:389"
       ]
     },
     {
@@ -3273,7 +3450,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:296"
+        "jobs.ts:329"
       ]
     },
     {
@@ -3282,7 +3459,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:343"
+        "jobs.ts:379"
       ]
     },
     {
@@ -3291,7 +3468,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:509"
+        "jobs.ts:561"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/jobs/interviews/{param}/calendar-links",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "jobs.ts:549"
       ]
     },
     {
@@ -3300,7 +3486,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:520"
+        "jobs.ts:572"
       ]
     },
     {
@@ -3309,7 +3495,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:430"
+        "jobs.ts:474"
       ]
     },
     {
@@ -3318,7 +3504,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:497"
+        "jobs.ts:540"
       ]
     },
     {
@@ -3327,7 +3513,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:527"
+        "jobs.ts:579"
       ]
     },
     {
@@ -3336,7 +3522,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:441"
+        "jobs.ts:493"
       ]
     },
     {
@@ -3345,7 +3531,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:357"
+        "jobs.ts:393"
       ]
     },
     {
@@ -3354,7 +3540,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:539"
+        "jobs.ts:591"
       ]
     },
     {
@@ -3363,16 +3549,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:550"
+        "jobs.ts:602"
       ]
     },
     {
       "http": "GET",
-      "endpoint": "/api/v2/jobs/recommended",
+      "endpoint": "/api/v2/jobs/saved",
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:303"
+        "jobs.ts:458"
       ]
     },
     {
@@ -3381,7 +3567,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "jobs.ts:557"
+        "jobs.ts:609"
       ]
     },
     {
@@ -4456,7 +4642,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:232"
+        "endorsements.ts:255"
       ]
     },
     {
@@ -4465,7 +4651,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:214"
+        "endorsements.ts:237"
       ]
     },
     {
@@ -4474,7 +4660,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:169"
+        "endorsements.ts:200"
       ]
     },
     {
@@ -5300,7 +5486,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:272"
+        "endorsements.ts:316"
       ]
     },
     {
@@ -5309,7 +5495,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:276"
+        "endorsements.ts:320"
       ]
     },
     {
@@ -5318,7 +5504,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:280"
+        "endorsements.ts:327"
       ]
     },
     {
@@ -5327,7 +5513,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:267"
+        "endorsements.ts:299"
       ]
     },
     {
@@ -5373,8 +5559,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "tenant.ts:135",
-        "tenant.ts:155"
+        "tenant.ts:154",
+        "tenant.ts:174"
       ]
     },
     {
@@ -5383,7 +5569,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "tenant.ts:170"
+        "tenant.ts:189"
       ]
     },
     {
@@ -5592,7 +5778,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:188"
+        "endorsements.ts:217"
       ]
     },
     {
@@ -5601,7 +5787,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:242"
+        "endorsements.ts:263"
       ]
     },
     {
@@ -5610,7 +5796,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "endorsements.ts:255"
+        "endorsements.ts:287"
+      ]
+    },
+    {
+      "http": "PUT",
+      "endpoint": "/api/v2/users/me/skills/{param}",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "endorsements.ts:274"
       ]
     },
     {

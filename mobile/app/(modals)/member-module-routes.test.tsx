@@ -12,7 +12,7 @@ const routeContracts: Record<string, string[]> = {
   'group-invite.tsx': ['getGroupInvitePreview', 'acceptGroupInvite', 'ModalErrorBoundary'],
   'ideation-campaign-detail.tsx': ['getIdeationCampaign', 'ModalErrorBoundary', 'SafeAreaView'],
   'ideation-campaigns.tsx': ['getIdeationCampaigns', 'ModalErrorBoundary', 'SafeAreaView'],
-  'ideation-idea.tsx': ['getIdeationIdea', 'getIdeationComments', 'ModalErrorBoundary'],
+  'ideation-idea.tsx': ['getIdeationIdea', 'IdeaComments', 'ModalErrorBoundary'],
   'ideation-outcomes.tsx': ['getIdeationOutcomes', 'ModalErrorBoundary', 'SafeAreaView'],
   'venue-checkin.tsx': ['recordPartnerVenueVisit', 'ModalErrorBoundary', 'SafeAreaView'],
   'venue-pass.tsx': ['getPartnerVenuePass', 'rotatePartnerVenuePass', 'ModalErrorBoundary'],

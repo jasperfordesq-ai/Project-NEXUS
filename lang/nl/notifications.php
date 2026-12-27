@@ -36,6 +36,7 @@ return [
     'ideation_idea_voted' => ':name heeft op jouw idee ":title" gestemd',
     'ideation_idea_commented' => ':name heeft gereageerd op jouw idee: ":comment"',
     'ideation_idea_status_changed' => 'Je idee \':title\' is gemarkeerd als :status',
+    'ideation_status_submitted' => 'ingediend',
     'ideation_status_shortlisted' => 'op de shortlist',
     'ideation_status_winner' => 'een winnaar',
     'ideation_status_withdrawn' => 'teruggetrokken',

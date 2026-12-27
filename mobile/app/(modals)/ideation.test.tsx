@@ -3,188 +3,193 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
+
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-const mockUseApi = jest.fn();
-const mockPush = jest.fn();
-
+let mockParams: Record<string, string> = {};
+let mockCanGoBack = true;
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
-  router: { push: (...args: unknown[]) => mockPush(...args) },
+  useLocalSearchParams: () => mockParams,
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => mockCanGoBack },
 }));
-
-const mockUsePaginatedApi = jest.fn();
-jest.mock('@/lib/hooks/usePaginatedApi', () => ({
-  usePaginatedApi: (...args: unknown[]) => mockUsePaginatedApi(...args),
-}));
-jest.mock('@/lib/hooks/useApi', () => ({
-  useApi: (...args: unknown[]) => mockUseApi(...args),
-}));
-
+jest.mock('react-i18next', () => require('@/lib/ideation/testMocks').englishWords());
+let mockUser: Record<string, unknown> = { id: 7 };
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ hasFeature: () => true }),
+  useTenant: () => ({ tenant: { id: 2, slug: 'hour-timebank', settings: { timezone: 'Asia/Tokyo' } }, hasFeature: () => true }),
 }));
-
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    text: '#111827',
-    textSecondary: '#4b5563',
-    textMuted: '#6b7280',
-    info: '#2563eb',
-    borderSubtle: '#e5e7eb',
-  }),
+jest.mock('@/lib/hooks/useTheme', () => require('@/lib/ideation/testMocks').theme());
+jest.mock('@/lib/hooks/useDebounce', () => ({ useDebounce: (value: string) => value }));
+const mockGuard = jest.fn();
+jest.mock('@/lib/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: (...args: unknown[]) => mockGuard(...args) }));
+/*
+  🔴 Records the question, does not answer it. A confirm mock that runs `onConfirm` itself makes
+  every confirmation on the page invisible: these cases would pass with the question deleted.
+*/
+const mockConfirm = jest.fn();
+jest.mock('@/components/ui/useConfirm', () => ({ useConfirm: () => ({ confirm: (...args: unknown[]) => mockConfirm(...args), confirmDialog: null }) }));
+const mockToast = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockToast, hide: jest.fn(), isToastVisible: false }) }));
+jest.mock('@/components/ui/AppTopBar', () => require('@/lib/ideation/testMocks').topBar());
+jest.mock('@/components/ui/ActionSheet', () => require('@/lib/ideation/testMocks').actionSheet());
+jest.mock('@/components/ui/BottomSheet', () => require('@/lib/ideation/testMocks').bottomSheet());
+jest.mock('@/components/ui/Avatar', () => 'View');
+jest.mock('@/components/ContentTranslation', () => () => null);
+jest.mock('@/lib/haptics', () => ({
+  impactAsync: jest.fn(), notificationAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' }, NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
+jest.mock('@/lib/api/ideation', () => ({ getIdeationChallenges: jest.fn(), getIdeationCategories: jest.fn(), getIdeationTags: jest.fn() }));
 
-jest.mock('@expo/vector-icons', () => ({
-  Ionicons: 'View',
-}));
+import { FlatList, RefreshControl } from 'react-native';
+import { router } from 'expo-router';
 
-jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
-jest.mock('@/components/ui/AppTopBar', () => {
-  const { Text } = require('react-native');
-  return function MockAppTopBar({ title }: { title: string }) {
-    return <Text>{title}</Text>;
-  };
-});
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'common:back': 'Back',
-        'common:buttons.retry': 'Retry',
-        'ideation:title': 'Ideas',
-        'ideation:subtitle': 'Browse challenges, submit ideas, and vote on proposals.',
-        'ideation:searchLabel': 'Search',
-        'ideation:searchPlaceholder': 'Search challenges',
-        'ideation:allCategories': 'All',
-        'ideation:categoryCount': opts ? `${String(opts.count)} challenges` : 'challenges',
-        'ideation:filters.all': 'All',
-        'ideation:filters.open': 'Open',
-        'ideation:filters.voting': 'Voting',
-        'ideation:filters.evaluating': 'Evaluating',
-        'ideation:filters.closed': 'Closed',
-        'ideation:status.open': 'Open',
-        'ideation:ideasCount': opts ? `${String(opts.count)} ideas` : 'ideas',
-        'ideation:viewChallenge': 'View challenge',
-      };
-      return map[key] ?? key;
-    },
-  }),
-}));
-
+import { ApiResponseError } from '@/lib/api/client';
+import * as api from '@/lib/api/ideation';
+import { announceIdeationChange } from '@/lib/ideation/ideationChanges';
+import { page } from '@/lib/ideation/testMocks';
 import IdeationScreen from './ideation';
 
-describe('IdeationScreen', () => {
+const challenges = jest.mocked(api.getIdeationChallenges);
+const park = { id: 12, title: 'Improve the park', description: '<p>Safer   paths.</p>', status: 'open', category: 'Environment', ideas_count: 3 } as api.IdeationChallenge;
+const hall = { id: 13, title: 'A warmer hall', description: '', status: 'closed', ideas_count: 1 } as api.IdeationChallenge;
+
+describe('the list of challenges', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUsePaginatedApi.mockReturnValue({
-      items: [
-        {
-          id: 12,
-          title: 'Improve the park',
-          description: 'Collect ideas for safer paths.',
-          status: 'open',
-          category: 'Environment',
-          ideas_count: 3,
-        },
-      ],
-      isLoading: false,
-      isLoadingMore: false,
-      error: null,
-      errorStatus: null,
-      errorCode: null,
-      hasMore: false,
-      loadMore: jest.fn(),
-      refresh: jest.fn(),
-    });
-    // useApi is left with the category strip only — no more odd/even call counting.
-    mockUseApi.mockReturnValue({
-      data: [{ id: 5, name: 'Environment', challenges_count: 1 }],
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
+    mockParams = {};
+    mockUser = { id: 7 };
+    challenges.mockResolvedValue(page([park, hall]));
+    jest.mocked(api.getIdeationCategories).mockResolvedValue([{ id: 5, name: 'Environment' }]);
+    jest.mocked(api.getIdeationTags).mockResolvedValue([{ tag: 'parks', count: 2 }]);
   });
 
-  it('keeps the native ideation list frame full height with an explicit background', () => {
-    const { getByTestId } = render(<IdeationScreen />);
-    const screen = getByTestId('ideation-screen');
-    const scroll = getByTestId('ideation-scroll');
-
-    expect(screen.props.style).toEqual(expect.objectContaining({
-      flex: 1,
-      backgroundColor: '#ffffff',
-    }));
-    expect(scroll.props.style).toEqual(expect.objectContaining({
-      flex: 1,
-      backgroundColor: '#ffffff',
-    }));
-    expect(scroll.props.contentContainerStyle).toEqual(expect.objectContaining({
-      flexGrow: 1,
-      backgroundColor: '#ffffff',
-      paddingBottom: 40,
-    }));
+  it('says what each challenge is in one breath, and opens it', async () => {
+    render(<IdeationScreen />);
+    fireEvent.press(await screen.findByLabelText('Improve the park. Open. 3 ideas. Environment. Safer paths.'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-detail', params: { id: '12' } });
+    expect(screen.getByLabelText('A warmer hall. Closed. 1 idea')).toBeTruthy();
   });
 
-  it('renders challenges and opens detail', () => {
-    const { getAllByText, getByLabelText } = render(<IdeationScreen />);
+  it('asks the server for the stage, the saved ones, the category, the tag and the words chosen', async () => {
+    render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    fireEvent.press(screen.getByTestId('ideation-stage-voting'));
+    await waitFor(() => expect(challenges).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'voting', saved: false, cursor: null })));
+    fireEvent.press(screen.getByTestId('ideation-stage-saved'));
+    await waitFor(() => expect(challenges).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'all', saved: true })));
+    fireEvent.press(await screen.findByTestId('ideation-category-5'));
+    await waitFor(() => expect(challenges).toHaveBeenLastCalledWith(expect.objectContaining({ categoryId: 5, tag: null })));
+    fireEvent.press(screen.getByTestId('ideation-tag-parks'));
+    await waitFor(() => expect(challenges).toHaveBeenLastCalledWith(expect.objectContaining({ categoryId: null, tag: 'parks' })));
+    fireEvent.changeText(screen.getByTestId('ideation-search'), ' paths ');
+    await waitFor(() => expect(challenges).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'paths' })));
+  });
 
-    expect(getAllByText('Ideas').length).toBeGreaterThan(0);
-    expect(getAllByText('Environment').length).toBeGreaterThan(0);
-    const challenge = getByLabelText(
-      'Improve the park, Open, Environment, 3 ideas',
-    );
-    expect(challenge).toBeTruthy();
+  it('starts from what the link asked for', async () => {
+    mockParams = { tag: 'benches', status: 'closed' };
+    render(<IdeationScreen />);
+    await waitFor(() => expect(challenges).toHaveBeenCalledWith(expect.objectContaining({ status: 'closed', tag: 'benches' })));
+    expect((await screen.findByTestId('ideation-tag-benches')).props.accessibilityState).toMatchObject({ selected: true });
+  });
 
-    fireEvent.press(challenge);
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-detail', params: { id: '12' } });
+  it('opens campaigns and results', async () => {
+    render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    fireEvent.press(screen.getByTestId('ideation-campaigns'));
+    fireEvent.press(screen.getByTestId('ideation-results'));
+    expect(jest.mocked(router.push).mock.calls.map(([href]) => href)).toEqual(['/(modals)/ideation-campaigns', '/(modals)/ideation-outcomes']);
   });
 
   /*
-    🔴 The challenge list asked for one page and stopped: a community running more
-    challenges than fit a page had the rest invisible, with no button and no hint.
-    The endpoint has always returned a cursor and `hasMore`. Audit F-6, fixed 2026-09-09.
+    🔴 The list asked for one page and stopped: a community with more challenges than fit a page
+    had the rest invisible, with no hint. Audit F-6, 2026-09-09.
   */
-  describe('paging', () => {
-    it('offers to load more only when the server says there is more', () => {
-      const screen = render(<IdeationScreen />);
-      expect(screen.queryByTestId('ideation-load-more')).toBeNull();
+  it('loads the next page as the member reaches the end, and says when there is no more', async () => {
+    challenges.mockImplementation(async ({ cursor } = {}) => (cursor ? page([hall]) : page([park], true)));
+    render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    expect(screen.queryByText("You've reached the end")).toBeNull();
+    act(() => { screen.UNSAFE_getByType(FlatList).props.onEndReached(); });
+    expect(await screen.findByTestId('challenge-card-13')).toBeTruthy();
+    expect(challenges).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: 'next' }));
+  });
+
+  it('keeps the rows when only the next page fails, and lets the member ask for it again', async () => {
+    let fails = true;
+    challenges.mockImplementation(async ({ cursor } = {}) => {
+      if (!cursor) return page([park], true);
+      if (fails) throw new ApiResponseError(422, 'Out of order');
+      return page([hall]);
     });
+    render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    act(() => { screen.UNSAFE_getByType(FlatList).props.onEndReached(); });
+    expect(await screen.findByText('Out of order')).toBeTruthy();
+    expect(screen.getByTestId('challenge-card-12')).toBeTruthy();
+    fails = false;
+    fireEvent.press(screen.getByText('Retry'));
+    expect(await screen.findByTestId('challenge-card-13')).toBeTruthy();
+  });
 
-    it('asks for the next page when the member presses it', () => {
-      const loadMore = jest.fn();
-      mockUsePaginatedApi.mockReturnValue({
-        items: [{ id: 12, title: 'Improve the park', description: 'x', status: 'open', category: 'Environment', ideas_count: 3 }],
-        isLoading: false,
-        isLoadingMore: false,
-        error: null,
-        errorStatus: null,
-        errorCode: null,
-        hasMore: true,
-        loadMore,
-        refresh: jest.fn(),
-      });
+  it('offers a way out when nothing matches', async () => {
+    challenges.mockImplementation(async ({ status } = {}) => page(status === 'voting' ? [] : [park]));
+    render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    fireEvent.press(screen.getByTestId('ideation-stage-voting'));
+    fireEvent.press(await screen.findByTestId('ideation-show-all'));
+    expect(await screen.findByTestId('challenge-card-12')).toBeTruthy();
+  });
 
-      const screen = render(<IdeationScreen />);
-      fireEvent.press(screen.getByTestId('ideation-load-more'));
+  it('tells a failure from an empty community, and tries again', async () => {
+    challenges.mockRejectedValueOnce(new ApiResponseError(422, 'Broken')).mockResolvedValue(page([]));
+    render(<IdeationScreen />);
+    expect(await screen.findByText("We couldn't load the challenges.")).toBeTruthy();
+    expect(screen.queryByText('No challenges yet')).toBeNull();
+    fireEvent.press(screen.getByText('Retry'));
+    expect(await screen.findByText('No challenges yet')).toBeTruthy();
+  });
 
-      expect(loadMore).toHaveBeenCalled();
+  it('gives organisers the way to a new challenge, and the stages only they are sent', async () => {
+    const { unmount } = render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    expect(screen.queryByTestId('top-bar-action')).toBeNull();
+    expect(screen.queryByTestId('ideation-stage-draft')).toBeNull();
+    unmount();
+    mockUser = { id: 7, is_admin: true };
+    render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    expect(screen.getByTestId('ideation-stage-draft')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('top-bar-action'));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/new-challenge');
+  });
+
+  it('shows what was done on another page without loading the list again', async () => {
+    render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    const asked = challenges.mock.calls.length;
+    act(() => {
+      announceIdeationChange({ type: 'challenge', id: 12, fields: { ideas_count: 4 } });
+      announceIdeationChange({ type: 'challenge-deleted', id: 13 });
     });
+    expect(screen.getByText('4 ideas')).toBeTruthy();
+    expect(screen.queryByTestId('challenge-card-13')).toBeNull();
+    expect(challenges).toHaveBeenCalledTimes(asked);
+  });
 
-    it('starts the list over when a filter changes', () => {
-      // The hook is keyed on status, search and category, so changing one resets to
-      // page one. Appending page two of a filtered list under page one of an
-      // unfiltered one would be worse than not paging at all.
-      render(<IdeationScreen />);
-
-      const deps = mockUsePaginatedApi.mock.calls[0][2] as unknown[];
-      expect(deps).toHaveLength(3);
-    });
+  it('turns the pull wheel only for a pull', async () => {
+    render(<IdeationScreen />);
+    await screen.findByTestId('challenge-card-12');
+    const wheel = () => screen.UNSAFE_getByType(FlatList).props.refreshControl as React.ReactElement<React.ComponentProps<typeof RefreshControl>>;
+    expect(wheel().props.refreshing).toBe(false);
+    act(() => { wheel().props.onRefresh?.(); });
+    expect(wheel().props.refreshing).toBe(true);
+    await waitFor(() => expect(wheel().props.refreshing).toBe(false));
   });
 });

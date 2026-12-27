@@ -41,6 +41,7 @@ const NO_KEYBOARD_AVOIDANCE: Record<string, string> = {
   chat: 'Wraps its composer in KeyboardAvoidingView already; the match below is on the inverted list, not a form.',
   messages: 'One search field, pinned at the top of the screen above every list row. The keyboard opens below it.',
   search: 'Same: a single search field at the top of the screen.',
+  ideation: 'Same: a single search field at the top of the screen.',
   'marketplace-search': 'Same: a single search field at the top of the screen.',
   'marketplace-category': 'Same: a single search field at the top of the screen.',
   'marketplace-collections': 'Same: a single search field at the top of the screen.',

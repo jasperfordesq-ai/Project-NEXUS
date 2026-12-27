@@ -232,6 +232,16 @@ describe('ChallengeDetailPage', () => {
     expect(screen.getByRole('button', { name: 'challenge_detail.actions' })).toBeInTheDocument();
   });
 
+  it('shows the organiser actions to an administrator made by a flag, whose role word is still "member"', async () => {
+    authState.current = {
+      user: { id: 1, first_name: 'Admin', name: 'Admin User', role: 'member', is_tenant_super_admin: true } as typeof authState.current.user,
+      isAuthenticated: true,
+    };
+    setupMocks();
+    render(<ChallengeDetailPage />);
+    expect(await screen.findByRole('button', { name: 'challenge_detail.actions' })).toBeInTheDocument();
+  });
+
   it('shows prize description when set', async () => {
     setupMocks();
     render(<ChallengeDetailPage />);

@@ -1,7 +1,7 @@
 {
-  "page_title": "Défis d'idéation",
-  "title": "Idées",
-  "subtitle": "Parcourez les défis, proposez des idées et votez pour les propositions.",
+  "page_title": "Idées de la communauté",
+  "title": "Idées de la communauté",
+  "subtitle": "Partagez des idées, votez et contribuez à façonner votre communauté",
   "page_description": "Parcourez les défis de la communauté, soumettez des idées et votez pour des solutions. Aidez à façonner l'avenir de votre communauté.",
   "loading": "Chargement...",
   "tabs_filter_aria": "Filtrer les défis",
@@ -12,16 +12,16 @@
     "all": "Tout",
     "open": "Ouvert",
     "voting": "Vote",
-    "evaluating": "Évaluation",
+    "evaluating": "En cours d'examen",
     "closed": "Fermé",
     "archived": "Archivé",
-    "favorites": "Mes favoris"
+    "favorites": "Enregistrés"
   },
   "status": {
     "draft": "Brouillon",
     "open": "Ouvert",
     "voting": "Vote",
-    "evaluating": "Évaluation",
+    "evaluating": "En cours d'examen",
     "closed": "Fermé",
     "archived": "Archivé"
   },
@@ -42,14 +42,17 @@
     "max_ideas": "Max. {{count}} idées par personne",
     "created_by": "Créé par {{name}}",
     "no_deadline": "Pas de date limite",
-    "evaluation_criteria": "Critères d'évaluation",
+    "evaluation_criteria": "Comment les idées sont choisies",
     "outcome": "Résultat",
     "team_links": "Équipes de projet",
     "ideas_count_many": "{{count}} idées",
     "ideas_count_other": "{{count}} idées",
     "max_ideas_many": "Max. {{count}} idées par personne",
-    "max_ideas_one": "Max. {{count}} idées par personne",
-    "max_ideas_other": "Max. {{count}} idées par personne"
+    "max_ideas_one": "Max. {{count}} idée par personne",
+    "max_ideas_other": "Max. {{count}} idées par personne",
+    "days_left_ideas_one": "Encore {{count}} jour pour partager une idée",
+    "days_left_ideas_many": "Encore {{count}} jours pour partager une idée",
+    "days_left_ideas_other": "Encore {{count}} jours pour partager une idée"
   },
   "challenges": {
     "title": "Défis",
@@ -57,7 +60,7 @@
     "empty_description": "Il n'y a pas de défis d'idéation pour le moment. Revenez bientôt !",
     "empty_filtered": "Aucun défi ne correspond au filtre sélectionné.",
     "create": "Créer un défi",
-    "load_error": "Impossible de charger les défis",
+    "load_error": "Nous n’avons pas pu charger les défis.",
     "load_more": "Charger plus",
     "loading": "Chargement du défi..."
   },
@@ -65,9 +68,9 @@
     "title": "Idées",
     "empty_title": "Aucune idée pour le moment",
     "empty_description": "Soyez le premier à partager votre idée pour ce défi !",
-    "submit": "Soumettre une idée",
-    "submit_title": "Soumettez votre idée",
-    "sort_votes": "Les plus votées",
+    "submit": "Partager votre idée",
+    "submit_title": "Partager votre idée",
+    "sort_votes": "Les plus soutenues",
     "sort_newest": "Les plus récentes",
     "vote": "Voter",
     "unvote": "Retirer le vote",
@@ -75,13 +78,13 @@
     "votes_one": "{{count}} vote",
     "comments": "{{count}} commentaires",
     "comments_one": "{{count}} commentaire",
-    "load_more": "Charger plus d'idées",
+    "load_more": "Afficher plus d'idées",
     "back_to_challenge": "Retour au défi",
     "your_ideas": "Vos idées : {{count}}/{{max}}",
     "edit": "Modifier l'idée",
     "delete": "Supprimer l'idée",
     "delete_confirm": "Êtes-vous sûr de vouloir supprimer cette idée ? Cette action est irréversible.",
-    "load_error": "Impossible de charger les idées",
+    "load_error": "Nous n’avons pas pu charger les idées.",
     "save_draft": "Enregistrer le brouillon",
     "publish_draft": "Publier l'idée",
     "draft_saved": "Brouillon enregistré",
@@ -97,7 +100,17 @@
     "your_ideas_one": "Vos idées : {{count}}/{{max}}",
     "your_ideas_other": "Vos idées : {{count}}/{{max}}",
     "comments_many": "{{count}} commentaires",
-    "comments_other": "{{count}} commentaires"
+    "comments_other": "{{count}} commentaires",
+    "discard_title": "Quitter sans enregistrer ?",
+    "discard_message": "Ce que vous avez écrit sera perdu.",
+    "photo_label": "Photo (facultatif)",
+    "photo_add": "Ajouter une photo",
+    "photo_change": "Changer la photo",
+    "photo_remove": "Retirer la photo",
+    "photo_chosen": "La photo choisie",
+    "photo_failed": "Impossible d’ajouter la photo.",
+    "extras_failed": "Votre idée est enregistrée, mais pas la photo ou le lien. Ouvrez votre idée pour l’ajouter à nouveau.",
+    "draft_private": "Les autres membres ne voient pas vos brouillons."
   },
   "idea_detail": {
     "page_title": "Détails de l'idée",
@@ -109,7 +122,14 @@
     "withdraw_title": "Retirer cette idée ?",
     "withdraw_message": "Elle sera supprimée du défi avec ses votes et ses commentaires. Cette action est irréversible.",
     "withdrawn": "Idée retirée",
-    "withdraw_failed": "Impossible de retirer l'idée. Veuillez réessayer."
+    "withdraw_failed": "Impossible de retirer l'idée. Veuillez réessayer.",
+    "more_from_challenge": "Autres idées de ce défi",
+    "load_error": "Impossible d’ouvrir cette idée.",
+    "open_menu": "Plus pour cette idée",
+    "share": "Partager cette idée",
+    "all_ideas": "Voir toutes les idées",
+    "withdrawn_note": "Cette idée a été retirée. Les autres membres ne la voient pas.",
+    "draft_note": "Ceci est un brouillon. Les autres membres ne le voient pas tant que vous ne l’avez pas partagé."
   },
   "comments": {
     "title": "Commentaires",
@@ -121,11 +141,15 @@
     "delete": "Supprimer",
     "delete_confirm": "Êtes-vous sûr de vouloir supprimer ce commentaire ?",
     "load_more": "Charger plus de commentaires",
-    "load_error": "Impossible de charger les commentaires",
+    "load_error": "Nous n’avons pas pu charger les commentaires.",
     "loading": "Chargement des commentaires...",
     "delete_title": "Supprimer ce commentaire ?",
     "delete_message": "Votre commentaire sera supprimé de cette idée.",
-    "delete_failed": "Impossible de supprimer le commentaire. Veuillez réessayer."
+    "delete_failed": "Impossible de supprimer le commentaire. Veuillez réessayer.",
+    "posting": "Envoi…",
+    "post_failed": "Impossible d’envoyer votre commentaire. Veuillez réessayer.",
+    "delete_spoken": "Supprimer le commentaire de {{name}}",
+    "delete_any_message": "Le commentaire sera retiré de cette idée."
   },
   "form": {
     "title_label": "Titre",
@@ -146,8 +170,8 @@
     "max_ideas_placeholder": "Laisser vide pour illimité",
     "max_ideas_helper": "Limiter le nombre d'idées par personne encourage des soumissions de meilleure qualité",
     "status_label": "Statut initial",
-    "evaluation_criteria_label": "Critères d'évaluation",
-    "evaluation_criteria_placeholder": "Ajouter un critère (appuyez sur Entrée)",
+    "evaluation_criteria_label": "Comment les idées sont choisies",
+    "evaluation_criteria_placeholder": "Un critère par ligne",
     "evaluation_criteria_helper": "Définissez comment les idées seront évaluées",
     "template_label": "Partir d'un modèle",
     "template_placeholder": "Sélectionnez un modèle (optionnel)",
@@ -157,7 +181,9 @@
     "creating": "Création...",
     "update": "Mettre à jour le défi",
     "updating": "Mise à jour...",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "deadline_time_label": "Heure (optionnel)",
+    "deadline_time_helper": "À l'heure de votre communauté ({{timezone}}). Laissez vide pour fermer à la fin de cette journée."
   },
   "create_page": {
     "page_title": "Créer un défi",
@@ -187,7 +213,15 @@
     "delete_campaign": "Supprimer la campagne",
     "delete_campaign_confirm": "Voulez-vous vraiment supprimer cette campagne ? Les défis liés resteront disponibles.",
     "status_updated": "Statut du défi mis à jour",
-    "idea_status_updated": "Statut de l'idée mis à jour"
+    "idea_status_updated": "Statut de l'idée mis à jour",
+    "section": "Pour les organisateurs",
+    "status_message": "Les membres voient ce changement immédiatement.",
+    "add_to_campaign": "Ajouter à une campagne",
+    "added_to_campaign": "Ajouté à la campagne",
+    "no_campaigns": "Il n’y a pas encore de campagne. Vous pouvez en créer une sur le site web.",
+    "record_result": "Enregistrer le résultat",
+    "delete_idea_title": "Supprimer cette idée ?",
+    "delete_challenge_title": "Supprimer ce défi ?"
   },
   "toast": {
     "challenge_created": "Défi créé avec succès",
@@ -196,8 +230,8 @@
     "idea_submitted": "Idée soumise avec succès",
     "idea_updated": "Idée mise à jour avec succès",
     "idea_deleted": "Idée supprimée avec succès",
-    "vote_added": "Vote enregistré",
-    "vote_removed": "Vote retiré",
+    "vote_added": "Vous soutenez cette idée",
+    "vote_removed": "Vous ne soutenez plus cette idée",
     "comment_added": "Commentaire publié",
     "comment_deleted": "Commentaire supprimé",
     "media_added": "Média ajouté",
@@ -223,14 +257,14 @@
     "chatroom_deleted": "Canal supprimé",
     "message_posted": "Message publié",
     "template_applied": "Modèle appliqué avec succès",
-    "error_generic": "Une erreur s'est produite. Veuillez réessayer."
+    "error_generic": "Cela n’a pas fonctionné. Veuillez réessayer."
   },
   "favorites": {
-    "add": "Ajouter aux favoris",
-    "remove": "Retirer des favoris",
-    "my_favorites": "Mes favoris",
-    "empty_title": "Aucun favori pour le moment",
-    "empty_description": "Cliquez sur le cœur d'un défi pour l'ajouter à vos favoris."
+    "add": "Enregistrer ce défi",
+    "remove": "Retirer des enregistrés",
+    "my_favorites": "Enregistrés",
+    "empty_title": "Rien d'enregistré pour le moment",
+    "empty_description": "Enregistrez un défi pour le retrouver ici."
   },
   "views": "vues",
   "featured": "En vedette",
@@ -250,7 +284,7 @@
     "general": "Tags généraux"
   },
   "cover_image": {
-    "label": "URL de l'image de couverture",
+    "label": "Photo",
     "placeholder": "https://example.com/image.jpg",
     "helper": "Image de bannière pour le défi (recommandé 600x400)"
   },
@@ -289,7 +323,7 @@
   "duplicate": {
     "button": "Dupliquer le défi",
     "success": "Défi dupliqué avec succès",
-    "error": "Échec de la duplication du défi"
+    "error": "Nous n’avons pas pu copier ce défi. Veuillez réessayer."
   },
   "idea_image": "Image de l'idée",
   "media": {
@@ -307,7 +341,12 @@
     "type_document": "Document",
     "type_link": "Lien",
     "delete_confirm": "Supprimer cette pièce jointe ?",
-    "empty": "Aucune pièce jointe"
+    "empty": "Aucune pièce jointe",
+    "link_label": "Lien web (facultatif)",
+    "link_name_label": "Ce que montre le lien",
+    "link_invalid": "Utilisez une adresse qui commence par https://",
+    "open": "Ouvrir : {{name}}",
+    "remove_named": "Retirer : {{name}}"
   },
   "convert_to_group": {
     "button": "Créer une équipe",
@@ -321,8 +360,11 @@
     "confirm": "Créer l'équipe",
     "creating": "Création...",
     "success": "Équipe de projet créée avec succès ! Redirection...",
-    "error": "Échec de la création de l'équipe",
-    "already_converted": "Cette idée a déjà été convertie en équipe"
+    "error": "Nous n’avons pas pu créer l’équipe. Veuillez réessayer.",
+    "already_converted": "Cette idée a déjà été convertie en équipe",
+    "phone_description": "Une équipe est un groupe qui met l’idée en œuvre. La personne à l’origine de l’idée en fait aussi partie.",
+    "created": "L’équipe est prête",
+    "open": "Ouvrir l’équipe : {{name}}"
   },
   "campaigns": {
     "title": "Campagnes",
@@ -341,7 +383,15 @@
     "feature_not_available_desc": "La fonctionnalité d'idéation n'est pas activée pour cette communauté. Contactez votre administrateur de banque de temps pour en savoir plus.",
     "retry": "Réessayer",
     "challenges_count_many": "{{count}} défis",
-    "challenges_count_other": "{{count}} défis"
+    "challenges_count_other": "{{count}} défis",
+    "load_error": "Impossible de charger les campagnes.",
+    "empty_member": "Quand les organisateurs regroupent des défis dans une campagne, elle s’affiche ici.",
+    "status": {
+      "draft": "Brouillon",
+      "active": "En cours",
+      "completed": "Terminée",
+      "archived": "Archivée"
+    }
   },
   "templates": {
     "title": "Modèles de défis",
@@ -353,8 +403,8 @@
     "start_from_template": "Partir d'un modèle"
   },
   "outcomes": {
-    "title": "Suivi de l'impact",
-    "page_title": "Tableau de bord de l'impact",
+    "title": "Résultats",
+    "page_title": "Résultats",
     "empty_title": "Aucun résultat pour le moment",
     "status_label": "Statut",
     "implementation_status_label": "Statut de mise en œuvre",
@@ -367,11 +417,15 @@
     "impact_placeholder": "Décrivez l'impact et les résultats...",
     "save": "Enregistrer le résultat",
     "saving": "Enregistrement...",
-    "dashboard": "Tableau de bord de l'impact",
+    "dashboard": "Résultats",
     "total_challenges": "Total suivi",
     "implemented_count": "Mis en œuvre",
     "in_progress_count": "En cours",
-    "edit": "Modifier les résultats"
+    "edit": "Modifier les résultats",
+    "load_error": "Impossible de charger les résultats.",
+    "empty_member": "Quand un défi est terminé, vous voyez ici ce qu’il a donné.",
+    "no_winner": "Aucune idée gagnante",
+    "open_idea": "Ouvrir l’idée gagnante : {{title}}"
   },
   "tasks": {
     "title": "Tâches",
@@ -426,12 +480,13 @@
     "delete_confirm": "Supprimer cette catégorie ?"
   },
   "validation": {
-    "title_required": "Le titre est requis",
-    "description_required": "La description est requise",
+    "title_required": "Donnez-lui un titre",
+    "description_required": "Ajoutez une description",
     "comment_required": "Le commentaire ne peut pas être vide",
-    "url_required": "L'URL est requise",
-    "name_required": "Le nom est requis",
-    "file_required": "Le fichier est requis"
+    "url_required": "Ajoutez une adresse web",
+    "name_required": "Ajoutez un nom",
+    "file_required": "Choisissez un fichier",
+    "deadline_incomplete": "Saisissez la date complète. Si vous ajoutez une heure, saisissez les heures et les minutes."
   },
   "page_meta": {
     "outcomes": {
@@ -445,34 +500,20 @@
     }
   },
   "challenge_detail": {
-    "actions": "Actions du défi"
+    "actions": "Actions du défi",
+    "talk": "Discuter de ce défi"
   },
   "confirm": {
     "delete_task": "Supprimer cette tâche ? Cela ne peut pas être annulé.",
     "delete_message": "Supprimer ce message ? Cela ne peut pas être annulé."
   },
   "challengeTitle": "Défi",
-  "disabledTitle": "Les idées ne sont pas activées",
-  "disabledSubtitle": "Cet espace communautaire n’a pas activé les défis d’idées.",
-  "searchLabel": "Rechercher",
-  "searchPlaceholder": "Rechercher des défis",
-  "allCategories": "Toutes",
-  "categoryCount": "{{count}} défis",
-  "categoryCount_one": "{{count}} défi",
-  "emptyTitle": "Aucun défi trouvé",
-  "emptySubtitle": "Essayez une autre recherche, catégorie ou statut.",
-  "errorTitle": "Impossible de charger les idées",
   "ideasCount": "{{count}} idées proposées",
   "ideasCount_one": "{{count}} idée",
-  "votesCount": "{{count}} votes exprimés",
-  "votesCount_one": "{{count}} voter",
-  "viewChallenge": "Voir le défi",
-  "submitIdea": "Proposer l’idée",
   "ideaTitleLabel": "Titre de l’idée",
   "ideaTitlePlaceholder": "Donnez un nom à votre idée",
   "ideaDescriptionLabel": "Description de l’idée",
   "ideaDescriptionPlaceholder": "Décrivez ce qui devrait se passer et en quoi cela serait utile",
-  "submitting": "Envoi en cours...",
   "submitSuccess": "Idée proposée.",
   "submitFailed": "Impossible de proposer l’idée.",
   "submissionUnavailable": {
@@ -481,18 +522,8 @@
     "limit": "Vous avez atteint la limite d’idées pour ce défi.",
     "authentication": "Connectez-vous pour proposer une idée."
   },
-  "vote": "Voter",
-  "voted": "Voté",
   "voteFailed": "Impossible de mettre à jour le vote.",
   "noIdeasTitle": "Aucune idée pour le moment",
-  "noIdeasSubtitle": "Soyez la première personne à proposer une idée.",
-  "filters": {
-    "all": "Tous",
-    "open": "Ouverts",
-    "voting": "Vote",
-    "evaluating": "Évaluation",
-    "closed": "Fermés"
-  },
   "ideaStatus": {
     "draft": "Brouillon",
     "submitted": "Proposée",
@@ -500,12 +531,7 @@
     "winner": "Gagnante",
     "withdrawn": "Retirée"
   },
-  "sort": {
-    "votes": "Les plus appréciées",
-    "newest": "Les plus récentes"
-  },
   "create": {
-    "eyebrow": "Nouveau défi",
     "title": "Nouveau défi",
     "subtitle": "Invitez les membres à soumettre des idées pour une question communautaire ciblée.",
     "titleLabel": "Titre du défi",
@@ -513,7 +539,6 @@
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Décrire le problème, les critères et le contexte utile",
     "categoryLabel": "Catégorie",
-    "categoryPlaceholder": "Technologie, sécurité, environnement...",
     "statusLabel": "Mode de publication",
     "status": {
       "open": "Ouvrir maintenant",
@@ -521,30 +546,97 @@
     },
     "submissionDeadlineLabel": "Date limite de soumission",
     "votingDeadlineLabel": "Date limite de vote",
-    "deadlinePlaceholder": "2026-06-30 17:00",
-    "deadlineHelper": "À l’heure de votre communauté ({{timezone}}). Sans heure, la clôture a lieu à la fin de cette journée.",
     "maxIdeasLabel": "Max d'idées par membre",
     "maxIdeasPlaceholder": "Facultatif",
     "prizeLabel": "Prix ou reconnaissance",
     "prizePlaceholder": "Facultatif",
-    "reviewTitle": "Prêt à publier ?",
-    "reviewSubtitle": "Les membres peuvent soumettre des idées une fois le défi relevé est ouvert.",
-    "footerTitle": "Prêt",
-    "footerSubtitle": "Ouvert aux idées.",
+    "reviewSubtitle": "Les membres peuvent proposer des idées une fois le défi ouvert.",
     "submit": "Créer un défi",
     "saving": "Création...",
-    "validationTitle": "Vérifier les détails du défi",
-    "validationRequired": "Ajoutez un titre et une description avant de continuer.",
-    "validationDates": "Utilisez une date comme 2026-06-30, ou une date et une heure comme 2026-06-30 17:00.",
     "validationMaxIdeas": "Utilisez un nombre entier compris entre 1 et 50.",
     "failedTitle": "Impossible de créer le défi",
     "failedDescription": "Réessayez dans un instant.",
     "unsavedTitle": "Abandonner ce défi ?",
     "unsavedMessage": "Vous avez des informations non enregistrées. En partant maintenant, vous les perdrez.",
     "discard": "Abandonner",
-    "footerIncomplete": "Pas encore prêt",
-    "footerMissingTitle": "Ajoutez un titre au défi pour continuer.",
-    "footerMissingDescription": "Ajoutez une description pour continuer.",
-    "loadFailedTitle": "Impossible d'ouvrir ce défi"
+    "loadFailedTitle": "Impossible d'ouvrir ce défi",
+    "organisersTitle": "Seuls les organisateurs peuvent lancer un défi",
+    "organisersSubtitle": "Ouvrez un défi et partagez-y votre idée.",
+    "noCategory": "Sans catégorie",
+    "tagsHelper": "Séparez les mots-clés par une virgule.",
+    "timeLabel": "Heure",
+    "addTime": "Ajouter une heure",
+    "clearDate": "Retirer la date",
+    "endOfDay": "Se termine à la fin de cette journée.",
+    "communityTime": "Heure de votre communauté ({{timezone}}).",
+    "deadlinePast": "Ce moment est déjà passé. Choisissez-en un plus tard.",
+    "votingBeforeIdeas": "Le vote ne peut pas se terminer avant les idées.",
+    "photoFailed": "Le défi est enregistré, mais pas la photo. Modifiez le défi pour l’ajouter à nouveau.",
+    "draftHint": "Seuls les organisateurs voient un brouillon. Publiez-le depuis sa page.",
+    "saveFailedTitle": "Impossible d’enregistrer le défi"
+  },
+  "save": {
+    "save": "Enregistrer",
+    "saved": "Enregistré"
+  },
+  "support": {
+    "button": "Soutenir cette idée",
+    "short": "Soutenir",
+    "supported": "Soutenue",
+    "remove": "Ne plus soutenir cette idée",
+    "own_idea": "C'est votre idée : vous ne pouvez pas la soutenir vous-même.",
+    "open": "Vous pouvez changer d'avis tant que le vote est ouvert.",
+    "finished": "Le vote est terminé.",
+    "members_label_one": "membre soutient cette idée",
+    "members_label_many": "membres soutiennent cette idée",
+    "members_label_other": "membres soutiennent cette idée",
+    "supporters_label_one": "soutien",
+    "supporters_label_many": "soutiens",
+    "supporters_label_other": "soutiens",
+    "days_left_one": "Encore {{count}} jour pour voter. Vous pouvez changer d'avis d'ici là.",
+    "days_left_short_one": "Encore {{count}} jour pour voter",
+    "days_left_many": "Encore {{count}} jours pour voter. Vous pouvez changer d'avis d'ici là.",
+    "days_left_short_many": "Encore {{count}} jours pour voter",
+    "days_left_other": "Encore {{count}} jours pour voter. Vous pouvez changer d'avis d'ici là.",
+    "days_left_short_other": "Encore {{count}} jours pour voter",
+    "spoken_add": "Soutenir « {{title}} »",
+    "spoken_remove": "Ne plus soutenir « {{title}} »"
+  },
+  "progress": {
+    "done": "terminé",
+    "current": "en cours",
+    "step_until": "{{step}} (jusqu'au {{date}})",
+    "challenge_title": "Où en est ce défi",
+    "challenge_share": "Partager des idées",
+    "challenge_vote": "Derniers votes",
+    "challenge_review": "Examen",
+    "challenge_decision": "Décision",
+    "challenge_results": "Résultats",
+    "idea_title": "Ce que devient cette idée",
+    "idea_shared": "Partagée",
+    "idea_support": "Recueille des soutiens",
+    "idea_review": "En cours d'examen",
+    "idea_decision": "Décision",
+    "idea_happen": "Mise en œuvre",
+    "note_voting_until": "Le vote se termine le {{date}}. Les organisateurs examinent ensuite les idées.",
+    "note_voting": "À la fin du vote, les organisateurs examineront les idées.",
+    "note_review": "Le vote est terminé. Les organisateurs examinent les idées.",
+    "note_chosen": "Cette idée a été choisie. Il reste à la mettre en œuvre.",
+    "note_closed": "Ce défi est terminé. Les résultats figurent sur la page du défi."
+  },
+  "list": {
+    "show_all": "Afficher tous les défis",
+    "none": "Aucun défi pour le moment",
+    "none_hint": "Quand les organisateurs demandent des idées à la communauté, le défi s’affiche ici.",
+    "no_match": "Aucun résultat",
+    "no_match_hint": "Essayez un autre mot ou affichez tous les défis.",
+    "stage_label": "Étape"
+  },
+  "detail": {
+    "load_error": "Impossible d’ouvrir ce défi.",
+    "ideas_close": "Fin des idées",
+    "voting_closes": "Fin du vote",
+    "open_menu": "Plus pour ce défi",
+    "share": "Partager ce défi"
   }
 }

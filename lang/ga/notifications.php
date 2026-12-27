@@ -33,6 +33,7 @@ return [
     'ideation_idea_voted' => ':name vótáil ar do smaoineamh ":title"',
     'ideation_idea_commented' => 'Rinne :name trácht ar do smaoineamh: ":comment"',
     'ideation_idea_status_changed' => 'Tá do smaoineamh ":title" marcáilte mar :status',
+    'ideation_status_submitted' => 'curtha isteach',
     'ideation_status_shortlisted' => 'ar an ngearrliosta',
     'ideation_status_winner' => 'buaiteoir',
     'ideation_status_withdrawn' => 'tarraingthe siar',

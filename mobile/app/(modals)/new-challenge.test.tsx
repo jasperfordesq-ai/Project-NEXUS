@@ -3,376 +3,310 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
+
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-const mockCreateIdeationChallenge = jest.fn().mockResolvedValue({ id: 14 });
-const mockGetIdeationChallenge = jest.fn();
-const mockUpdateIdeationChallenge = jest.fn();
-const mockPush = jest.fn();
-const mockReplace = jest.fn();
-const mockBack = jest.fn();
-const mockConfirm = jest.fn();
-const mockNavListeners: Record<string, (e: unknown) => void> = {};
-const mockNavDispatch = jest.fn();
-let mockSearchParams: Record<string, string> = {};
-
+let mockParams: Record<string, string> = {};
+let mockCanGoBack = true;
 jest.mock('expo-router', () => ({
+  useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
-  useLocalSearchParams: () => mockSearchParams,
-  router: {
-    push: (...args: unknown[]) => mockPush(...args),
-    replace: (...args: unknown[]) => mockReplace(...args),
-    back: () => mockBack(),
-  },
-  useNavigation: () => ({
-    addListener: (event: string, handler: (e: unknown) => void) => {
-      mockNavListeners[event] = handler;
-      return () => { delete mockNavListeners[event]; };
-    },
-    dispatch: (...args: unknown[]) => mockNavDispatch(...args),
-  }),
+  useLocalSearchParams: () => mockParams,
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => mockCanGoBack },
 }));
-jest.mock('@/components/ui/useConfirm', () => ({
-  useConfirm: () => ({ confirm: (...args: unknown[]) => mockConfirm(...args), confirmDialog: null }),
-}));
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-jest.mock('@/components/ui/AccentIcon', () => {
-  const React = require('react');
-  const { View } = require('react-native');
-  return () => <View testID="accent-icon" />;
-});
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => {
-      const map: Record<string, string> = {
-        'common:back': 'Back',
-        'common:buttons.cancel': 'Cancel',
-        'ideation:create.eyebrow': 'New challenge',
-        'ideation:create.title': 'New challenge',
-        'ideation:create.subtitle': 'Invite members to submit ideas for a focused community question.',
-        'ideation:create.titleLabel': 'Challenge title',
-        'ideation:create.titlePlaceholder': 'What should the community solve?',
-        'ideation:create.descriptionLabel': 'Description',
-        'ideation:create.descriptionPlaceholder': 'Describe the problem, criteria, and useful context',
-        'ideation:create.categoryLabel': 'Category',
-        'ideation:create.categoryPlaceholder': 'Technology, safety, environment...',
-        'ideation:create.statusLabel': 'Publishing mode',
-        'ideation:create.status.open': 'Open now',
-        'ideation:create.status.draft': 'Save draft',
-        'ideation:create.submissionDeadlineLabel': 'Submission deadline',
-        'ideation:create.votingDeadlineLabel': 'Voting deadline',
-        'ideation:create.deadlinePlaceholder': '2026-06-30 17:00',
-        'ideation:create.maxIdeasLabel': 'Max ideas per member',
-        'ideation:create.maxIdeasPlaceholder': 'Optional',
-        'ideation:create.prizeLabel': 'Prize or recognition',
-        'ideation:create.prizePlaceholder': 'Optional',
-        'ideation:create.reviewTitle': 'Ready to publish?',
-        'ideation:create.reviewSubtitle': 'Members can submit ideas once the challenge is open.',
-        'ideation:create.footerTitle': 'Create challenge',
-        'ideation:create.footerSubtitle': 'Post the challenge and open it for ideas.',
-        'ideation:create.submit': 'Create challenge',
-        'ideation:create.saving': 'Creating...',
-        'ideation:create.validationTitle': 'Check challenge details',
-        'ideation:create.validationRequired': 'Add a title and description before continuing.',
-        'ideation:create.validationDates': 'Use a valid date and time, such as 2026-06-30 17:00.',
-        'ideation:create.validationMaxIdeas': 'Use a whole number between 1 and 50.',
-        'ideation:create.failedTitle': 'Could not create challenge',
-        'ideation:create.failedDescription': 'Try again in a moment.',
-        'ideation:create.footerIncomplete': 'Not ready yet',
-        'ideation:create.footerMissingTitle': 'Add a challenge title to continue.',
-        'ideation:create.footerMissingDescription': 'Add a description to continue.',
-        'ideation:create.loadFailedTitle': "Couldn't open this challenge",
-        'ideation:create.unsavedTitle': 'Discard this challenge?',
-        'ideation:create.unsavedMessage': 'You have unsaved details.',
-        'ideation:create.discard': 'Discard',
-        'ideation:challenges.load_error': 'Unable to load challenges',
-        'ideation:toast.error_generic': 'Something went wrong.',
-        'ideation:edit_page.page_title': 'Edit Challenge',
-        'ideation:edit_page.title': 'Edit Ideation Challenge',
-        'ideation:form.update': 'Update Challenge',
-        'ideation:form.updating': 'Updating...',
-        'common:buttons.retry': 'Retry',
-      };
-      return map[key] ?? key;
-    },
-  }),
-}));
-
+jest.mock('react-i18next', () => require('@/lib/ideation/testMocks').englishWords());
+let mockUser: Record<string, unknown> = { id: 7 };
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ hasFeature: () => true }),
+  useTenant: () => ({ tenant: { id: 2, slug: 'hour-timebank', settings: { timezone: 'Asia/Tokyo' } }, hasFeature: () => true }),
 }));
-
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    text: '#111827',
-    textSecondary: '#4b5563',
-    textMuted: '#6b7280',
-    border: '#e5e7eb',
-    onPrimary: '#ffffff',
-  }),
-}));
-
-jest.mock('@/lib/api/ideation', () => ({
-  createIdeationChallenge: (...args: unknown[]) => mockCreateIdeationChallenge(...args),
-  getIdeationChallenge: (...args: unknown[]) => mockGetIdeationChallenge(...args),
-  updateIdeationChallenge: (...args: unknown[]) => mockUpdateIdeationChallenge(...args),
-}));
-
+jest.mock('@/lib/hooks/useTheme', () => require('@/lib/ideation/testMocks').theme());
+jest.mock('@/lib/hooks/useDebounce', () => ({ useDebounce: (value: string) => value }));
+const mockGuard = jest.fn();
+jest.mock('@/lib/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: (...args: unknown[]) => mockGuard(...args) }));
+/*
+  🔴 Records the question, does not answer it. A confirm mock that runs `onConfirm` itself makes
+  every confirmation on the page invisible: these cases would pass with the question deleted.
+*/
+const mockConfirm = jest.fn();
+jest.mock('@/components/ui/useConfirm', () => ({ useConfirm: () => ({ confirm: (...args: unknown[]) => mockConfirm(...args), confirmDialog: null }) }));
+const mockToast = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockToast, hide: jest.fn(), isToastVisible: false }) }));
+jest.mock('@/components/ui/AppTopBar', () => require('@/lib/ideation/testMocks').topBar());
+jest.mock('@/components/ui/ActionSheet', () => require('@/lib/ideation/testMocks').actionSheet());
+jest.mock('@/components/ui/BottomSheet', () => require('@/lib/ideation/testMocks').bottomSheet());
+jest.mock('@/components/ui/Avatar', () => 'View');
+jest.mock('@/components/ContentTranslation', () => () => null);
 jest.mock('@/lib/haptics', () => ({
-  notificationAsync: jest.fn().mockResolvedValue(undefined),
-  impactAsync: jest.fn().mockResolvedValue(undefined),
-  NotificationFeedbackType: { Success: 'success' },
-  ImpactFeedbackStyle: { Light: 'light' },
+  impactAsync: jest.fn(), notificationAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' }, NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
-
-// Stable AppToast mock — fns created inside the factory closure.
-jest.mock('@/components/ui/AppToast', () => {
-  const show = jest.fn();
-  const hide = jest.fn();
-  return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
-});
-
-const { show: mockShowToast } = (jest.requireMock('@/components/ui/AppToast') as {
-  useAppToast: () => { show: jest.Mock };
-}).useAppToast();
-
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
-jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
-jest.mock('@/components/ui/AppTopBar', () => 'View');
-
-jest.mock('@/components/ui/Input', () => {
-  const React = require('react');
+jest.mock('@/lib/ideation/pageActions', () => ({ leavePage: jest.fn() }));
+jest.mock('@/components/events/EventDateTimeField', () => {
   const { Text, TextInput, View } = require('react-native');
-  return function MockInput({
-    label,
-    value,
-    onChangeText,
-    placeholder,
-  }: {
-    label: string;
-    value: string;
-    onChangeText: (value: string) => void;
-    placeholder: string;
-  }) {
-    return (
-      <View>
-        <Text>{label}</Text>
-        <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} />
-      </View>
-    );
-  };
-});
-jest.mock('@/components/ui/FormActionFooter', () => {
-  const React = require('react');
-  const { Pressable, Text, View } = require('react-native');
-  return function MockFormActionFooter({
-    title,
-    subtitle,
-    submitLabel,
-    secondaryLabel,
-    isDisabled,
-    onSubmit,
-    onSecondary,
-  }: {
-    title: string;
-    subtitle: string;
-    submitLabel: string;
-    secondaryLabel?: string;
-    isDisabled?: boolean;
-    onSubmit: () => void;
-    onSecondary?: () => void;
-  }) {
-    return (
-      <View>
-        <Text testID="footer-title">{title}</Text>
-        <Text testID="footer-subtitle">{subtitle}</Text>
-        <View testID="footer-submit" accessibilityState={{ disabled: !!isDisabled }} />
-        {secondaryLabel ? (
-          <Pressable accessibilityRole="button" onPress={onSecondary}>
-            <Text>{secondaryLabel}</Text>
-          </Pressable>
-        ) : null}
-        <Pressable accessibilityRole="button" onPress={onSubmit}>
-          <Text>{submitLabel}</Text>
-        </Pressable>
-      </View>
-    );
-  };
-});
-
-jest.mock('heroui-native', () => {
-  const React = require('react');
-  const { Pressable, Text, View } = require('react-native');
-  const Button = ({ children, onPress, accessibilityLabel, accessibilityState }: { children: React.ReactNode; onPress?: () => void; accessibilityLabel?: string; accessibilityState?: Record<string, unknown> }) => (
-    <Pressable onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityState={accessibilityState}>
-      <View>{children}</View>
-    </Pressable>
+  return ({ value, onChange, error, testID }: { value: string; onChange: (value: string) => void; error?: string; testID: string }) => (
+    <View><TextInput testID={testID} value={value} onChangeText={onChange} /><Text>{error}</Text></View>
   );
-  Button.Label = ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>;
-  const Card = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
-  Card.Body = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
-  const Chip = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
-  Chip.Label = ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>;
-  return { Button, Card, Chip, Text };
 });
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn().mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///big.jpg' }] }) }));
+jest.mock('@/lib/media/prepareImageForUpload', () => ({ prepareImageForUpload: jest.fn().mockResolvedValue({ uri: 'file:///small.jpg' }) }));
+jest.mock('@/lib/api/ideation', () => Object.fromEntries([
+  'createIdeationChallenge', 'getIdeationChallenge', 'updateIdeationChallenge', 'getIdeationCategories', 'getIdeationTemplates', 'uploadIdeationChallengeImage',
+].map((name) => [name, jest.fn()])));
 
+import { router } from 'expo-router';
+
+import { ApiResponseError } from '@/lib/api/client';
+import * as api from '@/lib/api/ideation';
+import { leavePage } from '@/lib/ideation/pageActions';
+import { prepareImageForUpload } from '@/lib/media/prepareImageForUpload';
 import NewChallengeRoute from './new-challenge';
-import { firePreventedRemoval, isGuardArmed } from '@/lib/test/unsavedGuardHarness';
 
-describe('NewChallengeRoute', () => {
-  it('serializes submit events before a rerender', async () => {
-    let finish!: (value: unknown) => void;
-    mockCreateIdeationChallenge.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
-    const screen = render(<NewChallengeRoute />);
-    fireEvent.changeText(screen.getByPlaceholderText('What should the community solve?'), 'Shared challenge');
-    fireEvent.changeText(screen.getByPlaceholderText('Describe the problem, criteria, and useful context'), 'A useful shared challenge.');
-    act(() => { fireEvent.press(screen.getAllByText('Create challenge').at(-1)!); fireEvent.press(screen.getAllByText('Create challenge').at(-1)!); });
-    expect(mockCreateIdeationChallenge).toHaveBeenCalledTimes(1);
-    await act(async () => { finish({ id: 14 }); });
-  });
-  it('ignores a create response after departure', async () => {
-    let finish!: (value: unknown) => void;
-    mockCreateIdeationChallenge.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
-    const screen = render(<NewChallengeRoute />);
-    fireEvent.changeText(screen.getByPlaceholderText('What should the community solve?'), 'Shared challenge');
-    fireEvent.changeText(screen.getByPlaceholderText('Describe the problem, criteria, and useful context'), 'A useful shared challenge.');
-    fireEvent.press(screen.getAllByText('Create challenge').at(-1)!);
-    screen.unmount();
-    await act(async () => { finish({ id: 14 }); await new Promise(resolve => setTimeout(resolve, 10)); });
-    expect(mockReplace).not.toHaveBeenCalled();
-  });
+const mocked = jest.mocked(api);
+const saved = (over: Partial<api.IdeationChallenge> = {}) => ({
+  id: 14, title: 'Greener streets', description: 'More trees.', status: 'voting', category: 'Environment', category_id: 5, tags: ['trees', 'parks'],
+  evaluation_criteria: '["Cheap","Quick"]', max_ideas_per_user: 2, ...over,
+}) as api.IdeationChallenge;
+const send = () => fireEvent.press(screen.getByTestId('challenge-submit'));
+const fill = async (title = 'Greener streets', description = 'More trees.') => {
+  const view = render(<NewChallengeRoute />);
+  await act(async () => {});
+  fireEvent.changeText(screen.getByTestId('challenge-title'), title);
+  fireEvent.changeText(screen.getByTestId('challenge-description'), description);
+  return view;
+};
+const edit = async (challenge = saved()) => {
+  mockParams = { id: '14', mode: 'edit' };
+  mocked.getIdeationChallenge.mockResolvedValue(challenge);
+  render(<NewChallengeRoute />);
+  await screen.findByDisplayValue(challenge.title);
+  await act(async () => {});
+};
 
+describe('setting a challenge', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockSearchParams = {};
-    mockCreateIdeationChallenge.mockResolvedValue({ id: 14 });
-    mockGetIdeationChallenge.mockReset();
-    mockUpdateIdeationChallenge.mockReset().mockResolvedValue({ id: 14 });
-    mockShowToast.mockClear();
-    Object.keys(mockNavListeners).forEach((key) => { delete mockNavListeners[key]; });
+    mockParams = {};
+    mockUser = { id: 7, is_admin: true };
+    mocked.createIdeationChallenge.mockResolvedValue(saved());
+    mocked.updateIdeationChallenge.mockResolvedValue(saved());
+    mocked.getIdeationCategories.mockResolvedValue([{ id: 5, name: 'Environment' }]);
+    mocked.getIdeationTemplates.mockResolvedValue([]);
   });
 
-  afterEach(() => {
-    jest.restoreAllMocks();
+  it('is for organisers: a member is told so and sent to the challenges', () => {
+    mockUser = { id: 7, role: 'member' };
+    render(<NewChallengeRoute />);
+    expect(screen.queryByTestId('challenge-title')).toBeNull();
+    fireEvent.press(screen.getByText('Show all challenges'));
+    expect(router.replace).toHaveBeenCalledWith('/(modals)/ideation');
   });
 
-  it('keeps the native create challenge frame full height with an explicit background', () => {
-    const { getByTestId } = render(<NewChallengeRoute />);
-    const screen = getByTestId('new-challenge-screen');
-    const scroll = getByTestId('new-challenge-scroll');
-
-    expect(screen.props.style).toEqual(expect.objectContaining({
-      flex: 1,
-      backgroundColor: '#ffffff',
-    }));
-    expect(scroll.props.style).toEqual(expect.objectContaining({
-      flex: 1,
-      backgroundColor: '#ffffff',
-    }));
-    expect(scroll.props.contentContainerStyle).toEqual(expect.objectContaining({
-      flexGrow: 1,
-      backgroundColor: '#ffffff',
-      paddingBottom: 120,
-    }));
+  it('sends everything, then takes the place of the form with the new page', async () => {
+    await fill();
+    fireEvent.press(screen.getByText('Environment'));
+    fireEvent.changeText(screen.getByTestId('challenge-criteria'), 'Cheap\n\n Quick ');
+    fireEvent.changeText(screen.getByTestId('challenge-tags'), 'trees, parks,trees');
+    fireEvent.changeText(screen.getByTestId('challenge-max-ideas'), '3');
+    fireEvent.press(screen.getByText('Save draft'));
+    expect(screen.getByText('Only organisers see a draft. Publish it from its own page.')).toBeTruthy();
+    send();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-detail', params: { id: '14' } }));
+    expect(mocked.createIdeationChallenge).toHaveBeenCalledWith({
+      title: 'Greener streets', description: 'More trees.', category: 'Environment', category_id: 5, evaluation_criteria: ['Cheap', 'Quick'],
+      tags: ['trees', 'parks'], prize_description: null, submission_deadline: null, voting_deadline: null, max_ideas_per_user: 3, status: 'draft',
+    }, expect.any(String));
+    // Going back must never lead to a form that has been sent (S4-14).
+    expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('requires a title and description before creating a challenge', async () => {
-    const { getByText } = render(<NewChallengeRoute />);
+  it('says beside each box what is wrong, and sends nothing', async () => {
+    await fill('', '');
+    fireEvent.changeText(screen.getByTestId('challenge-max-ideas'), '51');
+    send();
+    for (const words of ['Give it a title', 'Add a description', 'Use a whole number between 1 and 50.']) expect(screen.getByText(words)).toBeTruthy();
+    expect(mocked.createIdeationChallenge).not.toHaveBeenCalled();
+  });
 
-    fireEvent.press(getByText('Create challenge'));
+  it('sends one challenge for two quick taps, and the same key after a lost answer', async () => {
+    mocked.createIdeationChallenge.mockRejectedValueOnce(new Error('Connection lost'));
+    await fill();
+    act(() => { send(); send(); });
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Could not create challenge', variant: 'danger' })));
+    expect(mocked.createIdeationChallenge).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('challenge-title').props.value).toBe('Greener streets');
+    send();
+    await waitFor(() => expect(mocked.createIdeationChallenge).toHaveBeenCalledTimes(2));
+    expect(mocked.createIdeationChallenge.mock.calls[1]).toEqual(mocked.createIdeationChallenge.mock.calls[0]);
+  });
 
-    await waitFor(() => {
-      expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Check challenge details', description: 'Add a title and description before continuing.', variant: 'warning' }));
+  it('adds the photo after the challenge, and says so when only the photo failed', async () => {
+    mocked.uploadIdeationChallengeImage.mockRejectedValueOnce(new Error('Too slow'));
+    await fill();
+    fireEvent.press(screen.getByTestId('ideation-photo-pick'));
+    await screen.findByTestId('ideation-photo-remove');
+    send();
+    await waitFor(() => expect(mocked.uploadIdeationChallengeImage).toHaveBeenCalledWith(14, 'file:///small.jpg'));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+  });
+
+  it('sends nothing while a large photo is still being made ready', async () => {
+    let ready: (value: { uri: string }) => void = () => undefined;
+    jest.mocked(prepareImageForUpload).mockImplementationOnce(() => new Promise((resolve) => { ready = resolve as typeof ready; }));
+    await fill();
+    fireEvent.press(screen.getByTestId('ideation-photo-pick'));
+    await act(async () => {});
+    send();
+    expect(mocked.createIdeationChallenge).not.toHaveBeenCalled();
+    await act(async () => { ready({ uri: 'file:///small.jpg' }); });
+    send();
+    await waitFor(() => expect(mocked.uploadIdeationChallengeImage).toHaveBeenCalledWith(14, 'file:///small.jpg'));
+  });
+
+  it('warns before typed words are lost, and stands down once they are saved', async () => {
+    await fill();
+    expect(mockGuard).toHaveBeenLastCalledWith(expect.objectContaining({ isDirty: true, hasSaved: false }));
+    send();
+    await waitFor(() => expect(mockGuard).toHaveBeenLastCalledWith(expect.objectContaining({ hasSaved: true, isSaving: false })));
+  });
+
+  it('leaves a member who walked away where they are', async () => {
+    let finish: (value: api.IdeationChallenge) => void = () => undefined;
+    mocked.createIdeationChallenge.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const { unmount } = await fill();
+    send();
+    unmount();
+    await act(async () => { finish(saved()); });
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it('fills only the empty boxes from a template', async () => {
+    mocked.getIdeationTemplates.mockResolvedValue([{ id: 2, title: 'Clean-up day', description: 'What needs cleaning?', evaluation_criteria: ['Safe'], default_category_id: 5 }]);
+    render(<NewChallengeRoute />);
+    await screen.findByText('Clean-up day');
+    fireEvent.changeText(screen.getByTestId('challenge-title'), 'My own title');
+    fireEvent.press(screen.getByText('Clean-up day'));
+    expect(screen.getByTestId('challenge-title').props.value).toBe('My own title');
+    expect(screen.getByTestId('challenge-description').props.value).toBe('What needs cleaning?');
+    expect(screen.getByTestId('challenge-criteria').props.value).toBe('Safe');
+  });
+
+  it('takes a first template’s words out again when another is chosen, and keeps what was typed', async () => {
+    mocked.getIdeationTemplates.mockResolvedValue([
+      { id: 2, title: 'Clean-up day', description: 'What needs cleaning?', prize_description: 'Cake', max_ideas_per_user: 2, default_category_id: 5 },
+      { id: 3, title: 'Street party', description: 'Who brings what?' },
+    ]);
+    render(<NewChallengeRoute />);
+    fireEvent.press(await screen.findByText('Clean-up day'));
+    fireEvent.changeText(screen.getByTestId('challenge-title'), 'My own title');
+    fireEvent.press(screen.getByText('Street party'));
+    send();
+    await waitFor(() => expect(mocked.createIdeationChallenge).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'My own title', description: 'Who brings what?', prize_description: null, max_ideas_per_user: null, category_id: null,
+    }), expect.any(String)));
+  });
+
+  describe('changing one', () => {
+    it('goes by the server’s answer for this challenge, not by the role word', async () => {
+      mockUser = { id: 7, role: 'member' };
+      await edit(saved({ can_manage: true }));
+      expect(screen.getByTestId('challenge-submit')).toBeTruthy();
+      screen.unmount();
+      mocked.getIdeationChallenge.mockResolvedValue(saved({ can_manage: false }));
+      render(<NewChallengeRoute />);
+      expect(await screen.findByTestId('new-challenge-organisers-only')).toBeTruthy();
     });
-    expect(mockCreateIdeationChallenge).not.toHaveBeenCalled();
-  });
 
-  it('creates a challenge and opens the native challenge detail page', async () => {
-    const { getAllByPlaceholderText, getAllByText, getByPlaceholderText } = render(<NewChallengeRoute />);
-
-    fireEvent.changeText(getByPlaceholderText('What should the community solve?'), 'Community welcome challenge');
-    fireEvent.changeText(
-      getByPlaceholderText('Describe the problem, criteria, and useful context'),
-      'Gather practical ideas for helping new members feel welcome.',
-    );
-    fireEvent.changeText(getByPlaceholderText('Technology, safety, environment...'), 'Community');
-    fireEvent.changeText(getAllByPlaceholderText('2026-06-30 17:00')[0], '2026-06-15 09:00');
-    fireEvent.changeText(getAllByPlaceholderText('Optional')[0], '3');
-    const submitButtons = getAllByText('Create challenge');
-    fireEvent.press(submitButtons[submitButtons.length - 1]);
-
-    await waitFor(() => {
-      expect(mockCreateIdeationChallenge).toHaveBeenCalledWith(expect.objectContaining({
-        title: 'Community welcome challenge',
-        description: 'Gather practical ideas for helping new members feel welcome.',
-        category: 'Community',
-        status: 'open',
-        // The community's own clock, exactly as typed (see new-challenge-deadlines.test.tsx).
-        submission_deadline: '2026-06-15T09:00',
-        max_ideas_per_user: 3,
-      }));
+    it('fills the form once, sends every part back, and returns to the challenge', async () => {
+      await edit();
+      expect(screen.getByTestId('challenge-tags').props.value).toBe('trees, parks');
+      expect(screen.queryByTestId('challenge-status')).toBeNull();
+      fireEvent.changeText(screen.getByTestId('challenge-title'), 'Greener roads');
+      send();
+      await waitFor(() => expect(leavePage).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-detail', params: { id: '14' } }));
+      const [id, payload] = mocked.updateIdeationChallenge.mock.calls[0];
+      expect(id).toBe(14);
+      expect(payload).toMatchObject({ title: 'Greener roads', category: 'Environment', category_id: 5, tags: ['trees', 'parks'], evaluation_criteria: ['Cheap', 'Quick'], max_ideas_per_user: 2 });
+      // Its stage is changed on its own page; sending one from here would reopen a closed challenge.
+      expect(payload).not.toHaveProperty('status');
     });
 
-    // S4-14: `replace`, so Back cannot return to a form whose contents are already posted.
-    await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-detail', params: { id: '14' } });
+    it('keeps a category an older challenge has only in words', async () => {
+      await edit(saved({ category: 'Town square', category_id: null }));
+      send();
+      await waitFor(() => expect(mocked.updateIdeationChallenge).toHaveBeenCalledWith(14, expect.objectContaining({ category: 'Town square', category_id: null })));
     });
-    expect(mockPush).not.toHaveBeenCalled();
+
+    // An empty form over a saved challenge, once saved, would wipe it (S4-03).
+    it('🔴 shows no form when the challenge could not be read, and tries again', async () => {
+      mockParams = { id: '14', mode: 'edit' };
+      mocked.getIdeationChallenge.mockRejectedValueOnce(new ApiResponseError(422, 'Broken')).mockResolvedValue(saved());
+      render(<NewChallengeRoute />);
+      await screen.findByTestId('new-challenge-load-failed');
+      expect(screen.queryByTestId('challenge-submit')).toBeNull();
+      fireEvent.press(screen.getByText('Retry'));
+      expect(await screen.findByDisplayValue('Greener streets')).toBeTruthy();
+    });
   });
 
-  /** 🔴 S4-14. The footer said "Ready" over an empty form; it now says what is missing and is disabled. */
-  it('derives the footer copy and disabled state from the required fields', () => {
-    const { getByTestId, getByPlaceholderText } = render(<NewChallengeRoute />);
-    expect(getByTestId('footer-title').props.children).toBe('Not ready yet');
-    expect(getByTestId('footer-subtitle').props.children).toBe('Add a challenge title to continue.');
-    expect(getByTestId('footer-submit').props.accessibilityState.disabled).toBe(true);
+  /*
+    🔴 Closing times are the community's own clock everywhere (24 Dec 2026). They were read and
+    written on the phone's clock, so an organiser abroad saw and saved another time.
+  */
+  describe('the closing times', () => {
+    it.each([['a day and a time', '2099-07-15T20:00'], ['a day alone', '2099-07-15']])('sends %s as it was chosen', async (_what, chosen) => {
+      await fill();
+      fireEvent.changeText(screen.getByTestId('challenge-submission-deadline'), chosen);
+      send();
+      await waitFor(() => expect(mocked.createIdeationChallenge).toHaveBeenCalledWith(expect.objectContaining({ submission_deadline: chosen, voting_deadline: null }), expect.any(String)));
+    });
 
-    fireEvent.changeText(getByPlaceholderText('What should the community solve?'), 'Community welcome challenge');
-    expect(getByTestId('footer-subtitle').props.children).toBe('Add a description to continue.');
+    it('shows the community’s clock whatever zone the phone is in, and saving again moves nothing', async () => {
+      await edit(saved({ submission_deadline: '2099-07-15T20:00:00+09:00', voting_deadline: '2099-07-31T23:59:59+09:00' }));
+      expect(screen.getByTestId('challenge-submission-deadline').props.value).toBe('2099-07-15T20:00');
+      expect(screen.getByTestId('challenge-voting-deadline').props.value).toBe('2099-07-31');
+      expect(screen.getByText('Your community’s time (Asia/Tokyo).')).toBeTruthy();
+      expect(screen.getByText('Closes at the end of that day.')).toBeTruthy();
+      send();
+      await waitFor(() => expect(mocked.updateIdeationChallenge).toHaveBeenCalledWith(14, expect.objectContaining({ submission_deadline: '2099-07-15T20:00', voting_deadline: '2099-07-31' })));
+    });
 
-    fireEvent.changeText(getByPlaceholderText('Describe the problem, criteria, and useful context'), 'Gather practical ideas.');
-    expect(getByTestId('footer-title').props.children).toBe('Ready to publish?');
-    expect(getByTestId('footer-subtitle').props.children).toBe('Members can submit ideas once the challenge is open.');
-    expect(getByTestId('footer-submit').props.accessibilityState.disabled).toBe(false);
-  });
+    it('takes one away', async () => {
+      await edit(saved({ submission_deadline: '2099-07-15T20:00:00+09:00' }));
+      fireEvent.press(screen.getByTestId('challenge-submission-deadline-clear'));
+      send();
+      await waitFor(() => expect(mocked.updateIdeationChallenge).toHaveBeenCalledWith(14, expect.objectContaining({ submission_deadline: null })));
+    });
 
-  /** 🔴 S4-03. A failed hydration must not leave a live "Update" button over blank fields. */
-  it('withholds the form when the challenge cannot be loaded and offers a retry', async () => {
-    mockSearchParams = { id: '14', mode: 'edit' };
-    mockGetIdeationChallenge.mockRejectedValueOnce(new Error('offline'));
+    // The time field starts at 17:00, so "today" in the evening made a challenge that was already over.
+    it('refuses a time that has passed, but leaves an old challenge the dates it had', async () => {
+      await fill();
+      fireEvent.changeText(screen.getByTestId('challenge-submission-deadline'), '2020-07-15T17:00');
+      send();
+      expect(screen.getByText('That time has already passed. Choose a later one.')).toBeTruthy();
+      expect(mocked.createIdeationChallenge).not.toHaveBeenCalled();
+      screen.unmount();
+      await edit(saved({ submission_deadline: '2020-07-15T17:00:00+09:00' }));
+      send();
+      await waitFor(() => expect(mocked.updateIdeationChallenge).toHaveBeenCalledWith(14, expect.objectContaining({ submission_deadline: '2020-07-15T17:00' })));
+    });
 
-    const { getByText, queryByText, getByDisplayValue } = render(<NewChallengeRoute />);
-    await waitFor(() => expect(getByText("Couldn't open this challenge")).toBeTruthy());
-    expect(queryByText('Update Challenge')).toBeNull();
-
-    mockGetIdeationChallenge.mockResolvedValueOnce({ id: 14, title: 'Loaded title', description: 'Loaded description', category: null, prize_description: null, submission_deadline: null, voting_deadline: null, max_ideas_per_user: null });
-    fireEvent.press(getByText('Retry'));
-    await waitFor(() => expect(getByDisplayValue('Loaded title')).toBeTruthy());
-    expect(mockUpdateIdeationChallenge).not.toHaveBeenCalled();
-  });
-
-  /** S4-04. Dirty input is guarded on Back / Cancel / gestures. */
-  it('asks before discarding unsaved input', () => {
-    const { getByPlaceholderText } = render(<NewChallengeRoute />);
-    expect(isGuardArmed()).toBe(false);
-    fireEvent.changeText(getByPlaceholderText('What should the community solve?'), 'Half-typed');
-    expect(isGuardArmed()).toBe(true);
-
-    firePreventedRemoval();
-    expect(mockNavDispatch).not.toHaveBeenCalled();
-    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Discard this challenge?' }));
-  });
-
-  /** S4-22. The selected publishing mode paints its icon with the accent foreground and announces its state. */
-  it('uses the accent foreground for the selected publishing mode', () => {
-    const { getByLabelText, getAllByTestId } = render(<NewChallengeRoute />);
-    expect(getByLabelText('Open now').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
-    expect(getAllByTestId('accent-icon')).toHaveLength(1);
-    fireEvent.press(getByLabelText('Save draft'));
-    expect(getByLabelText('Save draft').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+    it('refuses votes that close before ideas do; the same day is fine when it lasts longer', async () => {
+      await fill();
+      fireEvent.changeText(screen.getByTestId('challenge-submission-deadline'), '2099-07-15');
+      fireEvent.changeText(screen.getByTestId('challenge-voting-deadline'), '2099-07-15T20:00');
+      send();
+      expect(screen.getByText('Voting can’t close before ideas do.')).toBeTruthy();
+      expect(mocked.createIdeationChallenge).not.toHaveBeenCalled();
+      fireEvent.changeText(screen.getByTestId('challenge-submission-deadline'), '2099-07-15T19:00');
+      send();
+      await waitFor(() => expect(mocked.createIdeationChallenge).toHaveBeenCalled());
+    });
   });
 });

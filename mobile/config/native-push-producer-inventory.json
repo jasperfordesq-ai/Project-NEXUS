@@ -1980,9 +1980,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeaTeamConversionService.php:196:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeaTeamConversionService.php:197:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeaTeamConversionService.php",
-            "line": 196,
+            "line": 197,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $idea->user_id",
@@ -1993,9 +1993,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeationChallengeService.php:1997:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeationChallengeService.php:2048:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeationChallengeService.php",
-            "line": 1997,
+            "line": 2048,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $challenge->user_id",
@@ -2006,9 +2006,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeationChallengeService.php:2086:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeationChallengeService.php:2137:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeationChallengeService.php",
-            "line": 2086,
+            "line": 2137,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $ideaAuthorId",
@@ -2019,9 +2019,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeationChallengeService.php:2151:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeationChallengeService.php:2202:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeationChallengeService.php",
-            "line": 2151,
+            "line": 2202,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $ideaAuthorId",
@@ -2032,9 +2032,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeationChallengeService.php:2236:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeationChallengeService.php:2288:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeationChallengeService.php",
-            "line": 2236,
+            "line": 2288,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $ideaAuthorId",

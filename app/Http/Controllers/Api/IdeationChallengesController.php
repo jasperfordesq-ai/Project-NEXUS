@@ -184,6 +184,7 @@ class IdeationChallengesController extends BaseApiController
         $this->rateLimit('ideation_create', 10, 60);
 
         $data = $this->getAllInput();
+        $data['idempotency_key'] = request()->header('Idempotency-Key') ?? ($data['idempotency_key'] ?? null);
         try {
             $challengeId = $this->challengeService->create($userId, $data);
         } catch (\InvalidArgumentException $e) {
@@ -197,23 +198,25 @@ class IdeationChallengesController extends BaseApiController
 
         $challenge = $this->challengeService->getById($challengeId, $userId);
 
-        // Record feed activity
+        $this->announceChallenge($userId, $challengeId, $data['title'] ?? null, $data['description'] ?? null);
+
+        return $this->respondWithData($challenge, null, 201);
+    }
+
+    /** Put the challenge in the feed. The feed itself leaves drafts out. */
+    private function announceChallenge(int $authorId, int $challengeId, ?string $title, ?string $description): void
+    {
         try {
             app(\App\Services\FeedActivityService::class)->recordActivity(
                 TenantContext::getId(),
-                $userId,
+                $authorId,
                 'challenge',
                 $challengeId,
-                [
-                    'title'   => $data['title'] ?? null,
-                    'content' => $data['description'] ?? null,
-                ]
+                ['title' => $title, 'content' => $description],
             );
         } catch (\Throwable $e) {
             \Log::warning('Feed activity recording failed', ['type' => 'challenge', 'id' => $challengeId, 'error' => $e->getMessage()]);
         }
-
-        return $this->respondWithData($challenge, null, 201);
     }
 
     /** GET /api/v2/ideation-challenges/{id}/ideas — list ideas for a challenge */
@@ -330,6 +333,7 @@ class IdeationChallengesController extends BaseApiController
             return $this->respondWithError('VALIDATION_REQUIRED_FIELD', __('api.status_required'), 'status', 400);
         }
 
+        $wasDraft = ($this->challengeService->getChallengeById((int) $id, $userId)['status'] ?? null) === 'draft';
         $success = $this->challengeService->updateChallengeStatus((int) $id, $userId, $newStatus);
 
         if (!$success) {
@@ -338,6 +342,10 @@ class IdeationChallengesController extends BaseApiController
         }
 
         $challenge = $this->challengeService->getChallengeById((int) $id, $userId);
+        if ($wasDraft && $newStatus === 'open' && $challenge !== null) {
+            // News on the day it is published, not on the day the draft was begun.
+            $this->announceChallenge((int) $challenge['user_id'], (int) $id, $challenge['title'], $challenge['description']);
+        }
         return $this->respondWithData($challenge);
     }
 

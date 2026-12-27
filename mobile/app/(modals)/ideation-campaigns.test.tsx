@@ -3,90 +3,83 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
+
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-const mockPush = jest.fn();
-let mockFeatures: Record<string, boolean> = { ideation_challenges: true };
-
+let mockParams: Record<string, string> = {};
+let mockCanGoBack = true;
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
-  router: { push: (...args: unknown[]) => mockPush(...args), back: jest.fn() },
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => mockCanGoBack },
 }));
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, values?: Record<string, unknown>) => ({
-      'ideation:campaigns.title': 'Campaigns',
-      'ideation:campaigns.empty_title': 'No campaigns yet.',
-      'ideation:campaigns.empty_description': 'Campaigns group challenges together.',
-      'ideation:campaigns.feature_not_available': 'Ideation is not enabled for your community.',
-      'ideation:campaigns.feature_not_available_desc': 'Ask a coordinator to turn it on.',
-      'ideation:campaigns.challenges_count': `${String(values?.count ?? 0)} challenges`,
-      'ideation:campaigns.retry': 'Retry',
-      'ideation:challenges.load_error': 'Campaigns could not be loaded.',
-      'common:back': 'Back',
-    } as Record<string, string>)[key] ?? key,
-  }),
-}));
+jest.mock('react-i18next', () => require('@/lib/ideation/testMocks').englishWords());
+let mockUser: Record<string, unknown> = { id: 7 };
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('@/lib/hooks/useTenant', () => ({
-  usePrimaryColor: () => '#006FEE',
-  useTenant: () => ({ hasFeature: (name: string) => Boolean(mockFeatures[name]) }),
+  usePrimaryColor: () => '#6366f1',
+  useTenant: () => ({ tenant: { id: 2, slug: 'hour-timebank', settings: { timezone: 'Asia/Tokyo' } }, hasFeature: () => true }),
 }));
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({ bg: '#fff', text: '#111', textSecondary: '#555', textMuted: '#777' }),
+jest.mock('@/lib/hooks/useTheme', () => require('@/lib/ideation/testMocks').theme());
+jest.mock('@/lib/hooks/useDebounce', () => ({ useDebounce: (value: string) => value }));
+const mockGuard = jest.fn();
+jest.mock('@/lib/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: (...args: unknown[]) => mockGuard(...args) }));
+/*
+  🔴 Records the question, does not answer it. A confirm mock that runs `onConfirm` itself makes
+  every confirmation on the page invisible: these cases would pass with the question deleted.
+*/
+const mockConfirm = jest.fn();
+jest.mock('@/components/ui/useConfirm', () => ({ useConfirm: () => ({ confirm: (...args: unknown[]) => mockConfirm(...args), confirmDialog: null }) }));
+const mockToast = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockToast, hide: jest.fn(), isToastVisible: false }) }));
+jest.mock('@/components/ui/AppTopBar', () => require('@/lib/ideation/testMocks').topBar());
+jest.mock('@/components/ui/ActionSheet', () => require('@/lib/ideation/testMocks').actionSheet());
+jest.mock('@/components/ui/BottomSheet', () => require('@/lib/ideation/testMocks').bottomSheet());
+jest.mock('@/components/ui/Avatar', () => 'View');
+jest.mock('@/components/ContentTranslation', () => () => null);
+jest.mock('@/lib/haptics', () => ({
+  impactAsync: jest.fn(), notificationAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' }, NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
-jest.mock('@/components/ui/AppTopBar', () => 'View');
-jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
 jest.mock('@/lib/api/ideation', () => ({ getIdeationCampaigns: jest.fn() }));
 
-import IdeationCampaignsScreen from './ideation-campaigns';
-import { getIdeationCampaigns } from '@/lib/api/ideation';
+import { FlatList } from 'react-native';
+import { router } from 'expo-router';
+
 import { ApiResponseError } from '@/lib/api/client';
+import { getIdeationCampaigns } from '@/lib/api/ideation';
+import { page } from '@/lib/ideation/testMocks';
+import IdeationCampaignsScreen from './ideation-campaigns';
 
-describe('IdeationCampaignsScreen', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockFeatures = { ideation_challenges: true };
-    jest.mocked(getIdeationCampaigns).mockResolvedValue({
-      items: [
-        { id: 5, title: 'Greener streets', description: 'Ideas for the high street.', challenges_count: 3, status: 'open' },
-      ],
-      nextCursor: null,
-      hasMore: false,
-    } as never);
+const campaigns = jest.mocked(getIdeationCampaigns);
+const streets = { id: 5, title: 'Greener streets', description: 'For the high street.', challenges_count: 3, status: 'active' as const };
+
+describe('the campaigns', () => {
+  beforeEach(() => { jest.clearAllMocks(); campaigns.mockResolvedValue(page([streets])); });
+
+  it('says what each one is, with its stage in words, and opens it', async () => {
+    render(<IdeationCampaignsScreen />);
+    fireEvent.press(await screen.findByLabelText('Greener streets. Active. 3 challenges. For the high street.'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-campaign-detail', params: { id: '5' } });
   });
 
-  it('lists campaigns and opens one', async () => {
-    const { getByText } = render(<IdeationCampaignsScreen />);
-    await waitFor(() => expect(getByText('Greener streets')).toBeTruthy());
-    expect(getByText('3 challenges')).toBeTruthy();
-    expect(getByText('open')).toBeTruthy();
-
-    fireEvent.press(getByText('Greener streets'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-campaign-detail', params: { id: '5' } });
+  it('loads the next page at the end', async () => {
+    campaigns.mockImplementation(async (cursor) => (cursor ? page([{ ...streets, id: 6 }]) : page([streets], true)));
+    render(<IdeationCampaignsScreen />);
+    await screen.findByTestId('campaign-card-5');
+    act(() => { screen.UNSAFE_getByType(FlatList).props.onEndReached(); });
+    expect(await screen.findByTestId('campaign-card-6')).toBeTruthy();
   });
 
-  it('says so when there are no campaigns', async () => {
-    jest.mocked(getIdeationCampaigns).mockResolvedValue({ items: [], nextCursor: null, hasMore: false } as never);
-    const { getByText } = render(<IdeationCampaignsScreen />);
-    await waitFor(() => expect(getByText('No campaigns yet.')).toBeTruthy());
-  });
-
-  it('says so, and calls nothing, when the community has no ideation module', async () => {
-    mockFeatures = { ideation_challenges: false };
-    const { getByText } = render(<IdeationCampaignsScreen />);
-    await waitFor(() => expect(getByText('Ideation is not enabled for your community.')).toBeTruthy());
-    expect(getIdeationCampaigns).not.toHaveBeenCalled();
-  });
-
-  it('offers a retry when the list cannot be loaded', async () => {
-    jest.mocked(getIdeationCampaigns).mockRejectedValue(new ApiResponseError(403, 'Campaigns unavailable'));
-    const { getByText } = render(<IdeationCampaignsScreen />);
-    await waitFor(() => expect(getByText('Campaigns could not be loaded.')).toBeTruthy());
-    fireEvent.press(getByText('Retry'));
-    await waitFor(() => expect(getIdeationCampaigns).toHaveBeenCalledTimes(2));
+  it('tells an empty list from a failed one', async () => {
+    campaigns.mockRejectedValueOnce(new ApiResponseError(422, 'Broken')).mockResolvedValue(page([]));
+    render(<IdeationCampaignsScreen />);
+    expect(await screen.findByText('We couldn’t load the campaigns.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Retry'));
+    expect(await screen.findByText('No Campaigns Yet')).toBeTruthy();
   });
 });

@@ -33,6 +33,7 @@ return [
     'ideation_idea_voted' => ':name ha votato la tua idea ":title"',
     'ideation_idea_commented' => ':name ha commentato la tua idea: ":comment"',
     'ideation_idea_status_changed' => 'La tua idea ":title" è stata contrassegnata come :status',
+    'ideation_status_submitted' => 'inviata',
     'ideation_status_shortlisted' => 'selezionato',
     'ideation_status_winner' => 'un vincitore',
     'ideation_status_withdrawn' => 'ritirato',

@@ -307,7 +307,8 @@
     "blog": "Read post",
     "podcastShow": "View podcast show",
     "podcastEpisode": "Listen to episode",
-    "course": "View course"
+    "course": "View course",
+    "challenge": "View challenge"
   },
   "stats": {
     "reactions": "{{count}} reaction",

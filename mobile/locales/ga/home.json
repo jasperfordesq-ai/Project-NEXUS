@@ -316,7 +316,8 @@
     "blog": "Léigh postáil",
     "podcastShow": "Féach ar an gclár podchraolta",
     "podcastEpisode": "Éist leis an eipeasóid",
-    "course": "Féach ar an gcúrsa"
+    "course": "Féach ar an gcúrsa",
+    "challenge": "Féach ar an dúshlán"
   },
   "stats": {
     "reactions": "{{count}} freagairt",

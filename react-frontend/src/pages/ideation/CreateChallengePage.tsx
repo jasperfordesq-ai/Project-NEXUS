@@ -36,6 +36,7 @@ import FileText from 'lucide-react/icons/file-text';
 import Eye from 'lucide-react/icons/eye';
 import HelpCircle from 'lucide-react/icons/circle-help';
 import { useTranslation } from 'react-i18next';
+import { isAdminTierUser } from '@/lib/access';
 import { useAuth, useToast, useTenant } from '@/contexts';
 import { PageMeta } from '@/components/seo';
 import { usePageTitle } from '@/hooks';
@@ -155,7 +156,7 @@ export function CreateChallengePage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
   const [isApplyingTemplate, setIsApplyingTemplate] = useState(false);
 
-  const isAdmin = user?.role && ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin'].includes(user.role);
+  const isAdmin = isAdminTierUser(user);
 
   // Redirect non-admins
   useEffect(() => {

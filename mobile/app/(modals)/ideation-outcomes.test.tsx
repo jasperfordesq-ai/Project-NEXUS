@@ -3,112 +3,101 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
+
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-const mockPush = jest.fn();
-let mockFeatures: Record<string, boolean> = { ideation_challenges: true };
-
+let mockParams: Record<string, string> = {};
+let mockCanGoBack = true;
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
-  router: { push: (...args: unknown[]) => mockPush(...args), back: jest.fn() },
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => mockCanGoBack },
 }));
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => ({
-      'ideation:outcomes.dashboard': 'What happened next',
-      'ideation:outcomes.total_challenges': 'Challenges',
-      'ideation:outcomes.implemented_count': 'Implemented',
-      'ideation:outcomes.in_progress_count': 'In progress',
-      'ideation:outcomes.status_not_started': 'Not started',
-      'ideation:outcomes.status_implemented': 'Implemented',
-      'ideation:outcomes.empty_title': 'No outcomes recorded yet.',
-      'ideation:outcomes.winning_idea': 'Winning idea',
-      'ideation:challenges.load_error': 'Outcomes could not be loaded.',
-      'ideation:actions.retry': 'Retry',
-      'common:back': 'Back',
-    } as Record<string, string>)[key] ?? key,
-  }),
-}));
+jest.mock('react-i18next', () => require('@/lib/ideation/testMocks').englishWords());
+let mockUser: Record<string, unknown> = { id: 7 };
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('@/lib/hooks/useTenant', () => ({
-  usePrimaryColor: () => '#006FEE',
-  useTenant: () => ({ hasFeature: (name: string) => Boolean(mockFeatures[name]) }),
+  usePrimaryColor: () => '#6366f1',
+  useTenant: () => ({ tenant: { id: 2, slug: 'hour-timebank', settings: { timezone: 'Asia/Tokyo' } }, hasFeature: () => true }),
 }));
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({ bg: '#fff', text: '#111', textSecondary: '#555', textMuted: '#777' }),
+jest.mock('@/lib/hooks/useTheme', () => require('@/lib/ideation/testMocks').theme());
+jest.mock('@/lib/hooks/useDebounce', () => ({ useDebounce: (value: string) => value }));
+const mockGuard = jest.fn();
+jest.mock('@/lib/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: (...args: unknown[]) => mockGuard(...args) }));
+/*
+  🔴 Records the question, does not answer it. A confirm mock that runs `onConfirm` itself makes
+  every confirmation on the page invisible: these cases would pass with the question deleted.
+*/
+const mockConfirm = jest.fn();
+jest.mock('@/components/ui/useConfirm', () => ({ useConfirm: () => ({ confirm: (...args: unknown[]) => mockConfirm(...args), confirmDialog: null }) }));
+const mockToast = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockToast, hide: jest.fn(), isToastVisible: false }) }));
+jest.mock('@/components/ui/AppTopBar', () => require('@/lib/ideation/testMocks').topBar());
+jest.mock('@/components/ui/ActionSheet', () => require('@/lib/ideation/testMocks').actionSheet());
+jest.mock('@/components/ui/BottomSheet', () => require('@/lib/ideation/testMocks').bottomSheet());
+jest.mock('@/components/ui/Avatar', () => 'View');
+jest.mock('@/components/ContentTranslation', () => () => null);
+jest.mock('@/lib/haptics', () => ({
+  impactAsync: jest.fn(), notificationAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' }, NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
-jest.mock('@/components/ui/AppTopBar', () => 'View');
-jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
 jest.mock('@/lib/api/ideation', () => ({ getIdeationOutcomes: jest.fn() }));
 
-import IdeationOutcomesScreen from './ideation-outcomes';
-import { getIdeationOutcomes } from '@/lib/api/ideation';
-import { ApiResponseError } from '@/lib/api/client';
+import { router } from 'expo-router';
 
-describe('IdeationOutcomesScreen', () => {
+import { ApiResponseError } from '@/lib/api/client';
+import { getIdeationOutcomes } from '@/lib/api/ideation';
+import { announceIdeationChange } from '@/lib/ideation/ideationChanges';
+import IdeationOutcomesScreen from './ideation-outcomes';
+
+const outcomes = jest.mocked(getIdeationOutcomes);
+
+describe('the results', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockFeatures = { ideation_challenges: true };
-    jest.mocked(getIdeationOutcomes).mockResolvedValue({
-      total: 9,
-      implemented: 4,
-      in_progress: 3,
-      not_started: 2,
-      abandoned: 0,
+    outcomes.mockResolvedValue({
+      total: 10, implemented: 4, in_progress: 3, not_started: 2, abandoned: 1,
       outcomes: [
-        {
-          challenge_id: 21,
-          challenge_title: 'Plant more trees',
-          winning_idea_title: 'Orchard on the green',
-          implementation_status: 'implemented',
-          impact_description: 'Twelve trees planted.',
-          updated_at: '2026-08-01T00:00:00Z',
-        },
+        { challenge_id: 21, challenge_title: 'Plant more trees', winning_idea_id: 31, winning_idea_title: 'Orchard', status: 'implemented', impact_description: 'Twelve trees.', updated_at: null },
+        { challenge_id: 22, challenge_title: 'Quieter roads', winning_idea_id: null, winning_idea_title: null, status: 'not_started', impact_description: null, updated_at: null },
       ],
-    } as never);
+    });
   });
 
-  it('shows the headline counts and each recorded outcome', async () => {
-    const { getByText } = render(<IdeationOutcomesScreen />);
-    await waitFor(() => expect(getByText('Plant more trees')).toBeTruthy());
-    expect(getByText('9')).toBeTruthy();
-    expect(getByText('4')).toBeTruthy();
-    expect(getByText('3')).toBeTruthy();
-    expect(getByText('2')).toBeTruthy();
-    expect(getByText('Winning idea: Orchard on the green')).toBeTruthy();
-    expect(getByText('Twelve trees planted.')).toBeTruthy();
+  it('reads itself again when a result was recorded further on', async () => {
+    render(<IdeationOutcomesScreen />);
+    await screen.findByTestId('outcome-21');
+    act(() => announceIdeationChange({ type: 'outcome', challengeId: 21 }));
+    await waitFor(() => expect(outcomes).toHaveBeenCalledTimes(2));
   });
 
-  it('opens the challenge behind an outcome', async () => {
-    const { getByText } = render(<IdeationOutcomesScreen />);
-    await waitFor(() => expect(getByText('Plant more trees')).toBeTruthy());
-    fireEvent.press(getByText('Plant more trees'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-detail', params: { id: '21' } });
+  it('counts every stage, the abandoned ones too', async () => {
+    render(<IdeationOutcomesScreen />);
+    for (const words of ['Implemented: 4', 'In Progress: 3', 'Not Started: 2', 'Abandoned: 1']) expect(await screen.findByLabelText(words)).toBeTruthy();
+    expect(screen.getByText('Twelve trees.')).toBeTruthy();
   });
 
-  it('says so when nothing has been recorded yet', async () => {
-    jest.mocked(getIdeationOutcomes).mockResolvedValue({
-      total: 0, implemented: 0, in_progress: 0, not_started: 0, abandoned: 0, outcomes: [],
-    } as never);
-    const { getByText } = render(<IdeationOutcomesScreen />);
-    await waitFor(() => expect(getByText('No outcomes recorded yet.')).toBeTruthy());
+  it('opens the challenge, and the winning idea where there is one', async () => {
+    render(<IdeationOutcomesScreen />);
+    fireEvent.press(await screen.findByTestId('outcome-challenge-21'));
+    fireEvent.press(screen.getByLabelText('Open the winning idea: Orchard'));
+    expect(jest.mocked(router.push).mock.calls.map(([href]) => href)).toEqual([
+      { pathname: '/(modals)/ideation-detail', params: { id: '21' } },
+      { pathname: '/(modals)/ideation-idea', params: { id: '31', challengeId: '21' } },
+    ]);
+    expect(screen.queryByTestId('outcome-winner-22')).toBeNull();
   });
 
-  it('says so, and calls nothing, when the community has no ideation module', async () => {
-    mockFeatures = { ideation_challenges: false };
-    const { getByText } = render(<IdeationOutcomesScreen />);
-    await waitFor(() => expect(getByText('Outcomes could not be loaded.')).toBeTruthy());
-    expect(getIdeationOutcomes).not.toHaveBeenCalled();
-  });
-
-  it('offers a retry when the dashboard cannot be loaded', async () => {
-    jest.mocked(getIdeationOutcomes).mockRejectedValue(new ApiResponseError(403, 'Outcomes unavailable'));
-    const { getByText } = render(<IdeationOutcomesScreen />);
-    await waitFor(() => expect(getByText('Outcomes unavailable')).toBeTruthy());
-    fireEvent.press(getByText('Retry'));
-    await waitFor(() => expect(getIdeationOutcomes).toHaveBeenCalledTimes(2));
+  it('tells "nothing yet" from a failure', async () => {
+    outcomes.mockRejectedValueOnce(new ApiResponseError(422, 'Broken'))
+      .mockResolvedValue({ total: 0, implemented: 0, in_progress: 0, not_started: 0, abandoned: 0, outcomes: [] });
+    render(<IdeationOutcomesScreen />);
+    expect(await screen.findByText('We couldn’t load the results.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Retry'));
+    expect(await screen.findByText('No outcomes yet')).toBeTruthy();
   });
 });

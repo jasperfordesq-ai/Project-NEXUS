@@ -12,6 +12,7 @@ use App\I18n\LocaleContext;
 use App\Models\IdeaTeamLink;
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\Authorization\AdminTier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -343,12 +344,10 @@ class IdeaTeamConversionService
 
     private function isAdmin(int $userId): bool
     {
-        $tenantId = TenantContext::getId();
-        $user = DB::table('users')
-            ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->first(['role']);
-
-        return $user && in_array($user->role ?? '', ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin']);
+        // Most administrators are made by a flag, not by the role word: see AdminTier.
+        return AdminTier::allows(
+            DB::table('users')->where('id', $userId)->where('tenant_id', TenantContext::getId())
+                ->first(['role', 'is_admin', 'is_super_admin', 'is_tenant_super_admin', 'is_god'])
+        );
     }
 }

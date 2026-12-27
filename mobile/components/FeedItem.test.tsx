@@ -1261,6 +1261,14 @@ describe('what a card remembers, says and offers (home screen review, 25 Dec 202
     expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/course-detail', params: { id: '12' } });
   });
 
+  // It opened a bare copy of the post, with no ideas, no votes and no way on to the challenge.
+  it('opens a challenge itself, not a copy of its post', () => {
+    const { router } = require('expo-router');
+    const { getByText } = render(<FeedItem item={card({ type: 'challenge', id: 17 })} />);
+    fireEvent.press(getByText('detail.challenge'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-detail', params: { id: '17' } });
+  });
+
   it('shows the number of comments once', () => {
     const { getAllByLabelText, getByText } = render(<FeedItem item={card({ comments_count: 4 })} />);
     expect(getAllByLabelText('stats.comments')).toHaveLength(1);

@@ -35,6 +35,7 @@ const NO_PULL_TO_REFRESH: Record<string, string> = {
   'edit-exchange': 'A form. Refetching would overwrite half-finished edits with the server copy.',
   'group-invite': 'One card and one button, vertically centred. There is nothing to bring up to date.',
   'match-preferences': 'A form of toggles and sliders; a pull would discard unsaved choices.',
+  'new-challenge': 'A form. Refetching would overwrite half-finished edits with the server copy.',
   'new-exchange': 'A form. Nothing on it comes from the server after the first load.',
   'new-volunteering': 'A form. Same reason.',
   settings: 'A form of toggles bound to unsaved local state; a pull would revert them.',

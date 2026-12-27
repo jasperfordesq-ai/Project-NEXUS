@@ -3,406 +3,360 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
+
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
-const mockToast = jest.fn();
-const mockUnsavedGuard = jest.fn();
 let mockParams: Record<string, string> = {};
-let mockFeatures: Record<string, boolean> = { ideation_challenges: true };
-let mockUser: { id: number } | null = { id: 7 };
-
+let mockCanGoBack = true;
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: () => mockParams,
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => mockCanGoBack },
 }));
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, values?: Record<string, unknown>) => ({
-      'ideation:idea_detail.page_title': 'Idea',
-      'ideation:idea_detail.submitted_by': `Submitted by ${String(values?.name ?? '')}`,
-      'ideation:ideaStatus.submitted': 'Submitted',
-      'ideation:votesCount': `${String(values?.count ?? 0)} votes`,
-      'ideation:vote': 'Vote',
-      'ideation:voted': 'Voted',
-      'ideation:voteFailed': 'Your vote could not be saved',
-      'ideation:ideas.edit': 'Edit idea',
-      'ideation:ideas.load_error': 'The idea could not be loaded.',
-      'ideation:actions.retry': 'Retry',
-      'ideation:disabledTitle': 'Ideation is not enabled for your community.',
-      'ideation:disabledSubtitle': 'Ask a coordinator to turn it on.',
-      'ideation:form.title_label': 'Title',
-      'ideation:form.description_label': 'Description',
-      'ideation:form.cancel': 'Cancel',
-      'ideation:form.save': 'Save',
-      'ideation:form.saving': 'Saving…',
-      'ideation:comments.title': 'Comments',
-      'ideation:comments.add_label': 'Add a comment',
-      'ideation:comments.add_placeholder': 'Share your thoughts',
-      'ideation:comments.add_button': 'Post comment',
-      'ideation:comments.empty_title': 'No comments yet.',
-      'ideation:comments.empty_description': 'Be the first to reply.',
-      'ideation:comments.load_error': 'Comments could not be loaded.',
-      'ideation:toast.vote_added': 'Vote added',
-      'ideation:toast.vote_removed': 'Vote removed',
-      'ideation:toast.comment_added': 'Comment added',
-      'ideation:toast.idea_updated': 'Idea updated',
-      'ideation:toast.error_generic': 'Something went wrong',
-      'common:back': 'Back',
-      'common:unknown': 'Unknown',
-    } as Record<string, string>)[key] ?? key,
-  }),
-}));
-jest.mock('@/lib/hooks/useTenant', () => ({
-  usePrimaryColor: () => '#006FEE',
-  useTenant: () => ({ hasFeature: (name: string) => Boolean(mockFeatures[name]) }),
-}));
+jest.mock('react-i18next', () => require('@/lib/ideation/testMocks').englishWords());
+let mockUser: Record<string, unknown> = { id: 7 };
 jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock('@/lib/hooks/useUnsavedChangesGuard', () => ({
-  useUnsavedChangesGuard: (...args: unknown[]) => mockUnsavedGuard(...args),
+jest.mock('@/lib/hooks/useTenant', () => ({
+  usePrimaryColor: () => '#6366f1',
+  useTenant: () => ({ tenant: { id: 2, slug: 'hour-timebank', settings: { timezone: 'Asia/Tokyo' } }, hasFeature: () => true }),
 }));
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({ bg: '#fff', text: '#111', textSecondary: '#555', textMuted: '#777' }),
-}));
-jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: (...args: unknown[]) => mockToast(...args) }) }));
-jest.mock('@/components/ui/AppTopBar', () => 'View');
-jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-jest.mock('@/lib/api/ideation', () => ({
-  getIdeationIdea: jest.fn(),
-  getIdeationComments: jest.fn(),
-  addIdeationComment: jest.fn(),
-  voteIdeationIdea: jest.fn(),
-  updateIdeationIdea: jest.fn(),
-  deleteIdeationIdea: jest.fn(),
-  deleteIdeationComment: jest.fn(),
-}));
-
+jest.mock('@/lib/hooks/useTheme', () => require('@/lib/ideation/testMocks').theme());
+jest.mock('@/lib/hooks/useDebounce', () => ({ useDebounce: (value: string) => value }));
+const mockGuard = jest.fn();
+jest.mock('@/lib/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: (...args: unknown[]) => mockGuard(...args) }));
 /*
-  🔴 Records the question, does not answer it. A confirm mock that runs `onConfirm`
-  itself makes every confirmation on the screen invisible — the cases below would pass
-  with the dialog deleted, which is the shape that hid a one-tap cross-community
-  transfer on member-profile.
+  🔴 Records the question, does not answer it. A confirm mock that runs `onConfirm` itself makes
+  every confirmation on the page invisible: these cases would pass with the question deleted.
 */
-const mockConfirm = jest.fn<void, [{ title: string; message?: string; variant?: string; onConfirm: () => void | Promise<void> }]>();
-jest.mock('@/components/ui/useConfirm', () => ({
-  useConfirm: () => ({ confirm: (...args: unknown[]) => mockConfirm(...(args as [never])), confirmDialog: null }),
+const mockConfirm = jest.fn();
+jest.mock('@/components/ui/useConfirm', () => ({ useConfirm: () => ({ confirm: (...args: unknown[]) => mockConfirm(...args), confirmDialog: null }) }));
+const mockToast = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockToast, hide: jest.fn(), isToastVisible: false }) }));
+jest.mock('@/components/ui/AppTopBar', () => require('@/lib/ideation/testMocks').topBar());
+jest.mock('@/components/ui/ActionSheet', () => require('@/lib/ideation/testMocks').actionSheet());
+jest.mock('@/components/ui/BottomSheet', () => require('@/lib/ideation/testMocks').bottomSheet());
+jest.mock('@/components/ui/Avatar', () => 'View');
+jest.mock('@/components/ContentTranslation', () => () => null);
+jest.mock('@/lib/haptics', () => ({
+  impactAsync: jest.fn(), notificationAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' }, NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
+jest.mock('@/lib/ideation/pageActions', () => ({ sharePage: jest.fn(), leavePage: jest.fn() }));
+jest.mock('@/lib/groups/listVersion', () => ({ markGroupsChanged: jest.fn() }));
+const mockOpenUrl = jest.fn();
+jest.mock('@/components/ui/useOpenExternalUrl', () => ({ useOpenExternalUrl: () => mockOpenUrl }));
+jest.mock('@/lib/api/ideation', () => Object.fromEntries([
+  'getIdeationIdea', 'getIdeationIdeas', 'getIdeationTeams', 'getIdeationComments', 'addIdeationComment', 'deleteIdeationComment',
+  'voteIdeationIdea', 'updateIdeationIdea', 'deleteIdeationIdea', 'setIdeationIdeaStatus', 'createIdeationTeam', 'saveIdeationDraft',
+  'submitIdeationIdea', 'uploadIdeationIdeaImage', 'removeIdeationIdeaImage', 'addIdeationLink', 'deleteIdeationMedia',
+].map((name) => [name, jest.fn()])));
 
-import IdeationIdeaScreen from './ideation-idea';
-import {
-  addIdeationComment,
-  getIdeationComments,
-  getIdeationIdea,
-  updateIdeationIdea,
-  voteIdeationIdea,
-} from '@/lib/api/ideation';
+import { router } from 'expo-router';
+
 import { ApiResponseError } from '@/lib/api/client';
+import * as api from '@/lib/api/ideation';
+import { announceIdeationChange, onIdeationChange } from '@/lib/ideation/ideationChanges';
+import { leavePage } from '@/lib/ideation/pageActions';
+import { page } from '@/lib/ideation/testMocks';
+import IdeationIdeaScreen from './ideation-idea';
 
-const idea = (overrides: Record<string, unknown> = {}) => ({
-  id: 31,
-  challenge_id: 21,
-  user_id: 7,
-  title: 'Orchard on the green',
-  description: '<p>Plant fruit trees   on the green.</p>',
-  votes_count: 5,
-  status: 'submitted',
-  has_voted: false,
-  creator: { id: 7, name: 'Ada Member' },
-  ...overrides,
-});
+const mocked = jest.mocked(api);
+const idea = (over: Partial<api.IdeationIdea> = {}) => ({
+  id: 31, challenge_id: 21, user_id: 9, title: 'Orchard on the green', description: '<p>Plant fruit trees.</p>', votes_count: 5, comments_count: 1,
+  status: 'submitted', has_voted: false, can_vote: true, can_edit: false, can_manage: false, creator: { id: 9, name: 'Ada' },
+  challenge: { id: 21, title: 'Greener town', status: 'open', voting_deadline: null }, ...over,
+}) as api.IdeationIdea;
+const mine = (over: Partial<api.IdeationIdea> = {}) => idea({ user_id: 7, can_vote: false, can_edit: true, ...over });
+const comment = { id: 1, idea_id: 31, user_id: 8, body: 'Love this', author: { id: 8, name: 'Bram' } };
 
-describe('IdeationIdeaScreen', () => {
+const open = async () => {
+  const view = render(<IdeationIdeaScreen />);
+  await screen.findByTestId('idea-about');
+  await act(async () => {});
+  return view;
+};
+const answer = async () => { await act(async () => { await mockConfirm.mock.calls.at(-1)?.[0].onConfirm(); }); };
+const menu = (label: string) => { fireEvent.press(screen.getByTestId('top-bar-action')); fireEvent.press(within(screen.getByTestId('menu')).getByText(label)); };
+const pushed = () => jest.mocked(router.push).mock.calls.map(([href]) => href);
+
+describe('an idea', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParams = { id: '31' };
-    mockFeatures = { ideation_challenges: true };
     mockUser = { id: 7 };
-    jest.mocked(getIdeationIdea).mockResolvedValue(idea() as never);
-    jest.mocked(getIdeationComments).mockResolvedValue({ items: [], nextCursor: null, hasMore: false } as never);
-    jest.mocked(voteIdeationIdea).mockResolvedValue({ voted: true, votes_count: 6 } as never);
-    jest.mocked(addIdeationComment).mockResolvedValue({ id: 1 } as never);
-    jest.mocked(updateIdeationIdea).mockResolvedValue(idea() as never);
+    mocked.getIdeationIdea.mockResolvedValue(idea());
+    mocked.getIdeationIdeas.mockResolvedValue(page([idea(), idea({ id: 32, title: 'A pond' })]));
+    mocked.getIdeationTeams.mockResolvedValue([]);
+    mocked.getIdeationComments.mockResolvedValue(page([comment]));
+    mocked.voteIdeationIdea.mockResolvedValue({ voted: true, votes_count: 6 });
+    mocked.addIdeationComment.mockResolvedValue({ id: 2, idea_id: 31, user_id: 7, body: 'Me too', author: { id: 7, name: 'Me' } });
   });
 
-  it('renders the idea with its HTML description stripped to plain text', async () => {
-    const { getByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Orchard on the green')).toBeTruthy());
-    expect(getIdeationIdea).toHaveBeenCalledWith(31);
-    expect(getByText('Plant fruit trees on the green.')).toBeTruthy();
-    expect(getByText('Submitted by Ada Member')).toBeTruthy();
-    expect(getByText('5 votes')).toBeTruthy();
-    expect(getByText('No comments yet.')).toBeTruthy();
+  it('links to its challenge, its author, whoever commented and other ideas', async () => {
+    await open();
+    expect(screen.getByText('Plant fruit trees.')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('idea-challenge'));
+    fireEvent.press(screen.getByTestId('idea-author'));
+    fireEvent.press(await screen.findByTestId('idea-comment-author-1'));
+    fireEvent.press(screen.getByTestId('idea-more-32'));
+    fireEvent.press(screen.getByTestId('idea-more-all'));
+    const challenge = { pathname: '/(modals)/ideation-detail', params: { id: '21' } };
+    expect(pushed()).toEqual([
+      challenge,
+      { pathname: '/(modals)/member-profile', params: { id: '9' } },
+      { pathname: '/(modals)/member-profile', params: { id: '8' } },
+      { pathname: '/(modals)/ideation-idea', params: { id: '32', challengeId: '21' } },
+      challenge,
+    ]);
   });
 
-  it('votes on the idea and refreshes it', async () => {
-    const { getByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Vote')).toBeTruthy());
-    fireEvent.press(getByText('Vote'));
-    await waitFor(() => expect(voteIdeationIdea).toHaveBeenCalledWith(31, true, expect.any(String)));
-    await waitFor(() => expect(mockToast).toHaveBeenCalledWith({ title: 'Vote added', variant: 'success' }));
-    await waitFor(() => expect(getIdeationIdea).toHaveBeenCalledTimes(2));
+  it('opens what was attached, and never an address that is not a web page', async () => {
+    mocked.getIdeationIdea.mockResolvedValue(idea({ media: [
+      { id: 1, media_type: 'link', url: 'https://example.org/plan', caption: 'The plan' },
+      { id: 2, media_type: 'link', url: 'javascript:alert(1)', caption: 'Bad' },
+    ] }));
+    await open();
+    fireEvent.press(screen.getByTestId('idea-media-1'));
+    expect(mockOpenUrl).toHaveBeenCalledWith('https://example.org/plan');
+    expect(screen.queryByText('Bad')).toBeNull();
   });
 
-  it('reports a vote that could not be saved', async () => {
-    jest.mocked(voteIdeationIdea).mockRejectedValue(new ApiResponseError(422, 'Voting has closed'));
-    const { getByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Vote')).toBeTruthy());
-    fireEvent.press(getByText('Vote'));
-    await waitFor(() => expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Your vote could not be saved', description: 'Voting has closed', variant: 'danger' }),
-    ));
+  it('counts the member’s support without reading the page again', async () => {
+    await open();
+    fireEvent.press(screen.getByTestId('ideation-vote-31'));
+    expect(await screen.findByText('Supported · 6')).toBeTruthy();
+    expect(mocked.getIdeationIdea).toHaveBeenCalledTimes(1);
   });
 
-  it('posts a comment, clears the field and reloads the thread', async () => {
-    const { getByText, getByPlaceholderText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Post comment')).toBeTruthy());
-    const field = getByPlaceholderText('Share your thoughts');
-    fireEvent.changeText(field, '  Great idea  ');
-    fireEvent.press(getByText('Post comment'));
-    await waitFor(() => expect(addIdeationComment).toHaveBeenCalledWith(31, 'Great idea', expect.any(String)));
-    await waitFor(() => expect(mockToast).toHaveBeenCalledWith({ title: 'Comment added', variant: 'success' }));
-    await waitFor(() => expect(getIdeationComments).toHaveBeenCalledTimes(2));
+  it('catches up when its challenge moves on, or another idea it lists goes', async () => {
+    await open();
+    mocked.getIdeationIdea.mockResolvedValue(idea({ can_vote: false, challenge: { id: 21, title: 'Greener town', status: 'closed', voting_deadline: null } }));
+    mocked.getIdeationIdeas.mockResolvedValue(page([idea()]));
+    act(() => announceIdeationChange({ type: 'challenge', id: 21, fields: { status: 'open' } }));
+    expect(mocked.getIdeationIdea).toHaveBeenCalledTimes(1);
+    act(() => announceIdeationChange({ type: 'challenge', id: 21, fields: { status: 'closed' } }));
+    expect(await screen.findByText('Voting has finished.')).toBeTruthy();
+    expect(screen.getByTestId('idea-more-32')).toBeTruthy();
+    await act(async () => announceIdeationChange({ type: 'idea-deleted', id: 32, challengeId: 21 }));
+    expect(screen.queryAllByTestId('idea-more-32')).toHaveLength(0);
   });
 
-  it('serializes same-frame comment submissions and locks the draft', async () => {
-    let finish: (() => void) | null = null;
-    jest.mocked(addIdeationComment).mockImplementationOnce(
-      () => new Promise((resolve) => { finish = () => resolve({} as never); }),
-    );
-    const { getByPlaceholderText, getByTestId, getByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Post comment')).toBeTruthy());
-    const field = getByPlaceholderText('Share your thoughts');
-    fireEvent.changeText(field, 'One comment');
-    act(() => {
-      fireEvent.press(getByTestId('ideation-comment-submit'));
-      fireEvent.press(getByTestId('ideation-comment-submit'));
-    });
-    expect(addIdeationComment).toHaveBeenCalledTimes(1);
-    expect(getByPlaceholderText('Share your thoughts')).toHaveProp('editable', false);
-    await act(async () => { finish?.(); });
+  it('says why there is nothing to press: your own idea, or voting is over', async () => {
+    mocked.getIdeationIdea.mockResolvedValue(mine());
+    const { unmount } = await open();
+    expect(screen.queryByTestId('ideation-vote-31')).toBeNull();
+    expect(screen.getByText("This is your idea, so you can't support it yourself.")).toBeTruthy();
+    unmount();
+    mocked.getIdeationIdea.mockResolvedValue(idea({ can_vote: false }));
+    await open();
+    expect(screen.getByText('Voting has finished.')).toBeTruthy();
   });
 
-  it('reuses the same comment identity when an unchanged draft is retried after response loss', async () => {
-    jest.mocked(addIdeationComment)
-      .mockRejectedValueOnce(new Error('Connection lost'))
-      .mockResolvedValueOnce({ id: 1 } as never);
-    const { getByPlaceholderText, getByTestId, getByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Post comment')).toBeTruthy());
-    fireEvent.changeText(getByPlaceholderText('Share your thoughts'), 'One comment');
-
-    fireEvent.press(getByTestId('ideation-comment-submit'));
-    await waitFor(() => expect(addIdeationComment).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(getByText('Post comment')).toBeTruthy());
-    fireEvent.press(getByTestId('ideation-comment-submit'));
-    await waitFor(() => expect(addIdeationComment).toHaveBeenCalledTimes(2));
-
-    const calls = jest.mocked(addIdeationComment).mock.calls;
-    expect(calls[1][2]).toBe(calls[0][2]);
-  });
-
-  it('protects comment and edit drafts, including while a write is pending', async () => {
-    let finish: (() => void) | null = null;
-    jest.mocked(addIdeationComment).mockImplementationOnce(
-      () => new Promise((resolve) => { finish = () => resolve({ id: 1 } as never); }),
-    );
-    const { getByDisplayValue, getByPlaceholderText, getByTestId, getByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Post comment')).toBeTruthy());
-    fireEvent.changeText(getByPlaceholderText('Share your thoughts'), 'One comment');
-    expect(mockUnsavedGuard).toHaveBeenLastCalledWith(expect.objectContaining({ isDirty: true, isSaving: false }));
-
-    fireEvent.press(getByTestId('ideation-comment-submit'));
-    await waitFor(() => expect(mockUnsavedGuard).toHaveBeenLastCalledWith(expect.objectContaining({ isDirty: true, isSaving: true })));
-    await act(async () => { finish?.(); });
-
-    fireEvent.press(getByText('Edit idea'));
-    fireEvent.changeText(getByDisplayValue('Orchard on the green'), 'Changed title');
-    expect(mockUnsavedGuard).toHaveBeenLastCalledWith(expect.objectContaining({ isDirty: true, isSaving: false }));
-  });
-
-  it('remounts for another idea and suppresses a late comment success from the old route', async () => {
-    let finish: (() => void) | null = null;
-    jest.mocked(addIdeationComment).mockImplementationOnce(
-      () => new Promise((resolve) => { finish = () => resolve({ id: 1 } as never); }),
-    );
-    const rendered = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(rendered.getByText('Post comment')).toBeTruthy());
-    fireEvent.changeText(rendered.getByPlaceholderText('Share your thoughts'), 'Old route comment');
-    fireEvent.press(rendered.getByTestId('ideation-comment-submit'));
-    await waitFor(() => expect(addIdeationComment).toHaveBeenCalledTimes(1));
-
-    mockParams = { id: '32' };
-    jest.mocked(getIdeationIdea).mockResolvedValue(idea({ id: 32, title: 'Second idea' }) as never);
-    rendered.rerender(<IdeationIdeaScreen />);
-    await waitFor(() => expect(rendered.getByPlaceholderText('Share your thoughts')).toHaveProp('value', ''));
-    await act(async () => { finish?.(); });
-
-    expect(mockToast).not.toHaveBeenCalledWith({ title: 'Comment added', variant: 'success' });
-  });
-
-  it('does not post an empty comment', async () => {
-    const { getByText, getByPlaceholderText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Post comment')).toBeTruthy());
-    fireEvent.changeText(getByPlaceholderText('Share your thoughts'), '   ');
-    fireEvent.press(getByText('Post comment'));
-    expect(addIdeationComment).not.toHaveBeenCalled();
-  });
-
-  it('lets the author edit their own idea and save it', async () => {
-    const { getByText, getByDisplayValue } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Edit idea')).toBeTruthy());
-    fireEvent.press(getByText('Edit idea'));
-    fireEvent.changeText(getByDisplayValue('Orchard on the green'), 'Community orchard');
-    fireEvent.press(getByText('Save'));
-    await waitFor(() => expect(updateIdeationIdea).toHaveBeenCalledWith(31, {
-      title: 'Community orchard',
-      description: '<p>Plant fruit trees   on the green.</p>',
-    }));
-    await waitFor(() => expect(mockToast).toHaveBeenCalledWith({ title: 'Idea updated', variant: 'success' }));
-  });
-
-  it('does not offer editing to anyone but the author', async () => {
-    mockUser = { id: 99 };
-    const { getByText, queryByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Vote')).toBeTruthy());
-    expect(queryByText('Edit idea')).toBeNull();
-  });
-
-  it('lists the comments that exist', async () => {
-    jest.mocked(getIdeationComments).mockResolvedValue({
-      items: [{ id: 1, idea_id: 31, user_id: 8, body: 'Love this', author: { id: 8, name: 'Bram' } }],
-      nextCursor: null,
-      hasMore: false,
-    } as never);
-    const { getByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Love this')).toBeTruthy());
-    expect(getByText('Bram')).toBeTruthy();
-  });
-
-  it('says so, and calls nothing, when the community has no ideation module', async () => {
-    mockFeatures = { ideation_challenges: false };
-    const { getByText } = render(<IdeationIdeaScreen />);
-    await waitFor(() => expect(getByText('Ideation is not enabled for your community.')).toBeTruthy());
-    expect(getIdeationIdea).not.toHaveBeenCalled();
-  });
-
-  it('🔴 says a withdrawn idea is not available, rather than offering an impossible Retry', async () => {
-    /*
-      This test used to assert the opposite: that a 404 rendered the error text with a
-      Retry, and that pressing it fetched again. Retry can never turn a 404 into an idea —
-      a withdrawn idea, or one in a challenge this member cannot see, is a REFUSAL. So the
-      test was pinning the fault rather than catching it (audit 2026-09-07, F/F-8).
-    */
-    jest.mocked(getIdeationIdea).mockRejectedValue(new ApiResponseError(404, 'Idea not found'));
-
-    const { getByTestId, queryByText } = render(<IdeationIdeaScreen />);
-
-    await waitFor(() => expect(getByTestId('ideation-idea-refused')).toBeTruthy());
-    expect(queryByText('Retry')).toBeNull();
-  });
-
-  it('still offers a retry when the failure really is transient', async () => {
-    jest.mocked(getIdeationIdea).mockRejectedValue(new ApiResponseError(500, 'Server error'));
-
-    const { getByTestId, getByText } = render(<IdeationIdeaScreen />);
-
-    await waitFor(() => expect(getByTestId('ideation-idea-error')).toBeTruthy(), { timeout: 6000 });
-    fireEvent.press(getByText('Retry'));
-    await waitFor(() => expect(getIdeationIdea).toHaveBeenCalled());
-  }, 12000);
-
-  /*
-    🔴 A member could post an idea to their whole community and had no way to take it
-    back — a typo in public, a duplicate, or something they thought better of, all
-    permanent from the phone. Same for their own comment. Both endpoints allow the
-    author and had no caller in the app. Audit 2026-09-07 F-19, fixed 2026-09-08.
-  */
-  describe('taking your own words back', () => {
-    it('asks before withdrawing an idea, and withdraws only on yes', async () => {
-      const { deleteIdeationIdea } = require('@/lib/api/ideation');
-      jest.mocked(deleteIdeationIdea).mockResolvedValue({});
-      const screen = render(<IdeationIdeaScreen />);
-      await waitFor(() => expect(screen.getByTestId('idea-withdraw')).toBeTruthy());
-
-      fireEvent.press(screen.getByTestId('idea-withdraw'));
-
-      expect(deleteIdeationIdea).not.toHaveBeenCalled();
-      expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
-
-      await act(async () => { await mockConfirm.mock.calls[0][0].onConfirm(); });
-      expect(deleteIdeationIdea).toHaveBeenCalledWith(31);
+  describe('comments', () => {
+    it('adds the new one on top, empties the box and counts it', async () => {
+      await open();
+      fireEvent.changeText(screen.getByTestId('ideation-comment-text'), ' Me too ');
+      expect(mockGuard).toHaveBeenLastCalledWith(expect.objectContaining({ isDirty: true, isSaving: false }));
+      fireEvent.press(screen.getByTestId('ideation-comment-submit'));
+      expect(await screen.findByText('Me too')).toBeTruthy();
+      expect(mocked.addIdeationComment).toHaveBeenCalledWith(31, 'Me too', expect.any(String));
+      expect(screen.getByText('2 comments')).toBeTruthy();
+      expect(screen.getByTestId('ideation-comment-text').props.value).toBe('');
+      expect(mockGuard).toHaveBeenLastCalledWith(expect.objectContaining({ isDirty: false, isSaving: false }));
     });
 
-    it('does not pull the member back to the list when a withdrawal finishes after they left', async () => {
-      const { deleteIdeationIdea } = require('@/lib/api/ideation');
-      const { router } = require('expo-router');
-      let finish!: (value: unknown) => void;
-      jest.mocked(deleteIdeationIdea).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-      const screen = render(<IdeationIdeaScreen />);
-      await waitFor(() => expect(screen.getByTestId('idea-withdraw')).toBeTruthy());
-      fireEvent.press(screen.getByTestId('idea-withdraw'));
-      let pending!: Promise<unknown> | void;
-      act(() => { pending = mockConfirm.mock.calls[0][0].onConfirm(); });
-      screen.unmount();
-      await act(async () => { finish({}); await pending; });
-      expect(router.replace).not.toHaveBeenCalled();
+    it('sends one comment for two quick taps, and locks the box meanwhile', async () => {
+      let finish: (value: api.IdeationComment) => void = () => undefined;
+      mocked.addIdeationComment.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      await open();
+      fireEvent.changeText(screen.getByTestId('ideation-comment-text'), 'Once');
+      act(() => { fireEvent.press(screen.getByTestId('ideation-comment-submit')); fireEvent.press(screen.getByTestId('ideation-comment-submit')); });
+      expect(mocked.addIdeationComment).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('ideation-comment-text')).toHaveProp('editable', false);
+      expect(mockGuard).toHaveBeenLastCalledWith(expect.objectContaining({ isSaving: true }));
+      await act(async () => { finish(comment); });
+    });
+
+    it('keeps the words after a lost answer, and sends them with the same key', async () => {
+      mocked.addIdeationComment.mockRejectedValueOnce(new Error('Connection lost'));
+      await open();
+      fireEvent.changeText(screen.getByTestId('ideation-comment-text'), 'Me too');
+      fireEvent.press(screen.getByTestId('ideation-comment-submit'));
+      await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })));
+      fireEvent.press(screen.getByTestId('ideation-comment-submit'));
+      await waitFor(() => expect(mocked.addIdeationComment).toHaveBeenCalledTimes(2));
+      expect(mocked.addIdeationComment.mock.calls[1]).toEqual(mocked.addIdeationComment.mock.calls[0]);
+    });
+
+    it('starts afresh for another idea, and says nothing about the old one', async () => {
+      let finish: (value: api.IdeationComment) => void = () => undefined;
+      mocked.addIdeationComment.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      const { rerender } = await open();
+      fireEvent.changeText(screen.getByTestId('ideation-comment-text'), 'For the old idea');
+      fireEvent.press(screen.getByTestId('ideation-comment-submit'));
+      mockParams = { id: '32' };
+      mocked.getIdeationIdea.mockResolvedValue(idea({ id: 32, title: 'A pond' }));
+      rerender(<IdeationIdeaScreen />);
+      await screen.findByText('A pond');
+      expect((await screen.findByTestId('ideation-comment-text')).props.value).toBe('');
+      await act(async () => { finish(comment); });
       expect(mockToast).not.toHaveBeenCalled();
     });
 
-    it('offers no withdraw button to somebody else', async () => {
-      mockUser = { id: 999 };
-      const screen = render(<IdeationIdeaScreen />);
-      await waitFor(() => expect(screen.getByText('Orchard on the green')).toBeTruthy());
-
-      // The server refuses anyone but the author; an offer that is always refused is
-      // worse than no offer.
-      expect(screen.queryByTestId('idea-withdraw')).toBeNull();
-    });
-
-    it('offers delete only on your own comment', async () => {
-      // This comment belongs to user 8; the viewer is user 7.
-      jest.mocked(getIdeationComments).mockResolvedValue({
-        items: [{ id: 1, idea_id: 31, user_id: 8, body: 'Love this', author: { id: 8, name: 'Bram' } }],
-        nextCursor: null, hasMore: false,
-      } as never);
-      const screen = render(<IdeationIdeaScreen />);
-      await waitFor(() => expect(screen.getByText('Love this')).toBeTruthy());
-
+    it('offers delete on your own only, and asks first', async () => {
+      const { unmount } = await open();
       expect(screen.queryByTestId('idea-comment-delete-1')).toBeNull();
+      unmount();
+      mockUser = { id: 8 };
+      await open();
+      fireEvent.press(await screen.findByLabelText('Delete the comment by Bram'));
+      expect(mocked.deleteIdeationComment).not.toHaveBeenCalled();
+      await answer();
+      expect(mocked.deleteIdeationComment).toHaveBeenCalledWith(1);
+      expect(screen.queryByText('Love this')).toBeNull();
     });
 
-    it('asks before deleting your own comment, and reloads the list after', async () => {
-      const { deleteIdeationComment } = require('@/lib/api/ideation');
-      jest.mocked(deleteIdeationComment).mockResolvedValue({});
-      mockUser = { id: 8 };
-      jest.mocked(getIdeationComments).mockResolvedValue({
-        items: [{ id: 1, idea_id: 31, user_id: 8, body: 'Love this', author: { id: 8, name: 'Bram' } }],
-        nextCursor: null, hasMore: false,
-      } as never);
-
-      const screen = render(<IdeationIdeaScreen />);
-      await waitFor(() => expect(screen.getByTestId('idea-comment-delete-1')).toBeTruthy());
-
-      fireEvent.press(screen.getByTestId('idea-comment-delete-1'));
-      expect(deleteIdeationComment).not.toHaveBeenCalled();
-
-      await act(async () => { await mockConfirm.mock.calls[0][0].onConfirm(); });
-      expect(deleteIdeationComment).toHaveBeenCalledWith(1);
+    it('loads older ones when asked', async () => {
+      mocked.getIdeationComments.mockImplementation(async (_id, cursor) => (cursor ? page([{ ...comment, id: 3, body: 'The first ever' }]) : page([comment], true)));
+      await open();
+      fireEvent.press(await screen.findByTestId('idea-comments-more'));
+      expect(await screen.findByText('The first ever')).toBeTruthy();
+      expect(screen.getByText('Love this')).toBeTruthy();
     });
   });
 
-  it('opens the profile of whoever sent the idea, and of whoever commented', async () => {
-    const { router } = require('expo-router');
-    jest.mocked(getIdeationComments).mockResolvedValue({
-      items: [{ id: 1, idea_id: 31, user_id: 8, body: 'Love this', author: { id: 8, name: 'Bram' } }],
-      nextCursor: null, hasMore: false,
-    } as never);
-    const screen = render(<IdeationIdeaScreen />);
-    fireEvent.press(await screen.findByTestId('idea-comment-author-1'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '8' } });
-    fireEvent.press(screen.getByTestId('idea-author'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '7' } });
+  describe('for its author', () => {
+    it('saves a change, keeping words that look like code as they were typed', async () => {
+      mocked.getIdeationIdea.mockResolvedValue(mine({ description: 'Trees <3 people' }));
+      await open();
+      menu('Edit Idea');
+      fireEvent.changeText(screen.getByTestId('idea-form-title'), 'Community orchard');
+      fireEvent.press(screen.getByTestId('idea-form-share'));
+      await waitFor(() => expect(mocked.updateIdeationIdea).toHaveBeenCalledWith(31, { title: 'Community orchard', description: 'Trees <3 people' }));
+      await waitFor(() => expect(screen.queryAllByTestId('idea-form')).toHaveLength(0));
+    });
+
+    it('offers no edit once the challenge has closed, as the server would refuse it', async () => {
+      mocked.getIdeationIdea.mockResolvedValue(mine({ can_edit: false }));
+      await open();
+      fireEvent.press(screen.getByTestId('top-bar-action'));
+      expect(within(screen.getByTestId('menu')).queryByText('Edit Idea')).toBeNull();
+      expect(within(screen.getByTestId('menu')).getByText('Withdraw this idea')).toBeTruthy();
+    });
+
+    // A member had no way to take back a typo in public. Audit 2026-09-07 F-19.
+    it('withdraws only after a yes, tells the lists, and goes back where the member came from', async () => {
+      const heard: unknown[] = [];
+      const stop = onIdeationChange((change) => heard.push(change));
+      mocked.getIdeationIdea.mockResolvedValue(mine());
+      await open();
+      menu('Withdraw this idea');
+      expect(mocked.deleteIdeationIdea).not.toHaveBeenCalled();
+      expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
+      await answer();
+      stop();
+      expect(mocked.deleteIdeationIdea).toHaveBeenCalledWith(31);
+      expect(heard).toContainEqual({ type: 'idea-deleted', id: 31, challengeId: 21 });
+      await waitFor(() => expect(leavePage).toHaveBeenCalled());
+    });
+
+    it('does not pull the member back when the withdrawal finishes after they left', async () => {
+      let finish: (value: unknown) => void = () => undefined;
+      mocked.deleteIdeationIdea.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+      mocked.getIdeationIdea.mockResolvedValue(mine());
+      const { unmount } = await open();
+      menu('Withdraw this idea');
+      let pending: Promise<void> | undefined;
+      act(() => { pending = mockConfirm.mock.calls[0][0].onConfirm(); });
+      unmount();
+      await act(async () => { finish({}); await pending; });
+      expect(leavePage).not.toHaveBeenCalled();
+      expect(mockToast).not.toHaveBeenCalled();
+    });
+
+    it('opens a draft in its form, and shares it from there', async () => {
+      mockParams = { id: '31', edit: '1' };
+      mocked.getIdeationIdea.mockResolvedValue(mine({ status: 'draft' }));
+      render(<IdeationIdeaScreen />);
+      fireEvent.press(await screen.findByTestId('idea-form-share'));
+      await waitFor(() => expect(mocked.saveIdeationDraft).toHaveBeenCalledWith(31, { title: 'Orchard on the green', description: 'Plant fruit trees.', publish: true }));
+    });
+
+    it('shows a draft with no comments and no support, and says who sees it', async () => {
+      mocked.getIdeationIdea.mockResolvedValue(mine({ status: 'draft' }));
+      await open();
+      expect(screen.getByText('This is a draft. Other members don’t see it until you share it.')).toBeTruthy();
+      expect(screen.queryByTestId('idea-comments')).toBeNull();
+      expect(mocked.getIdeationComments).not.toHaveBeenCalled();
+    });
+
+    it('says of a draft that can no longer be shared why that is', async () => {
+      mocked.getIdeationIdea.mockResolvedValue(mine({ status: 'draft', can_edit: false }));
+      await open();
+      expect(screen.getByText('This challenge is not accepting new ideas.')).toBeTruthy();
+    });
+
+    it('🔴 guards a half-typed comment while the form is open and nothing in it was changed', async () => {
+      mocked.getIdeationIdea.mockResolvedValue(mine());
+      await open();
+      fireEvent.changeText(screen.getByTestId('ideation-comment-text'), 'Half a thou');
+      menu('Edit Idea');
+      const asking = () => mockGuard.mock.calls.slice(-2).filter(([options]) => options.isDirty).length;
+      expect(asking()).toBe(1);
+      // Both changed: one question, not two on top of each other.
+      fireEvent.changeText(screen.getByTestId('idea-form-title'), 'Orchard');
+      expect(asking()).toBe(1);
+    });
+
+    it('turns a chosen idea into a team, and opens the GROUP that was made', async () => {
+      mocked.getIdeationIdea.mockResolvedValue(mine({ status: 'winner' }));
+      mocked.createIdeationTeam.mockResolvedValue({ group_id: 80 });
+      await open();
+      fireEvent.press(await screen.findByTestId('idea-team-create'));
+      fireEvent.press(screen.getByTestId('team-create'));
+      await waitFor(() => expect(mocked.createIdeationTeam).toHaveBeenCalledWith(31, { name: 'Orchard on the green', description: 'Plant fruit trees.', visibility: 'public' }));
+      await waitFor(() => expect(pushed()).toContainEqual({ pathname: '/(modals)/group-detail', params: { id: '80' } }));
+    });
+  });
+
+  it('opens the team that already carries it out, and offers no second one', async () => {
+    mocked.getIdeationIdea.mockResolvedValue(mine({ status: 'winner' }));
+    mocked.getIdeationTeams.mockResolvedValue([{ idea_id: 31, idea_title: 'Orchard', group_id: 80, group_name: 'Orchard crew' }]);
+    await open();
+    fireEvent.press(await screen.findByTestId('idea-team-open'));
+    expect(pushed()).toEqual([{ pathname: '/(modals)/group-detail', params: { id: '80' } }]);
+    expect(screen.queryByTestId('idea-team-create')).toBeNull();
+  });
+
+  it('lets an organiser choose an idea and remove a comment, and a member do neither', async () => {
+    const { unmount } = await open();
+    // A member's one action is sharing, so there is no menu to open.
+    expect(screen.getByLabelText('Share this idea')).toBeTruthy();
+    unmount();
+    mocked.getIdeationIdea.mockResolvedValue(idea({ can_manage: true }));
+    await open();
+    menu('Mark as Winner');
+    expect(mocked.setIdeationIdeaStatus).not.toHaveBeenCalled();
+    await answer();
+    expect(mocked.setIdeationIdeaStatus).toHaveBeenCalledWith(31, 'winner');
+    expect(screen.getByTestId('idea-comment-delete-1')).toBeTruthy();
+  });
+
+  // Trying again can never turn a 404 into an idea (audit 2026-09-07, F/F-8).
+  it('🔴 offers no dead Retry for an idea that is gone, and a live one for a failure', async () => {
+    mocked.getIdeationIdea.mockRejectedValueOnce(new ApiResponseError(404, 'Gone'));
+    const { unmount } = render(<IdeationIdeaScreen />);
+    expect(await screen.findByTestId('ideation-idea-refused')).toBeTruthy();
+    expect(screen.queryByText('Retry')).toBeNull();
+    unmount();
+    mocked.getIdeationIdea.mockRejectedValueOnce(new ApiResponseError(422, 'Broken'));
+    render(<IdeationIdeaScreen />);
+    await screen.findByTestId('ideation-idea-error');
+    fireEvent.press(screen.getByText('Retry'));
+    expect(await screen.findByTestId('idea-about')).toBeTruthy();
   });
 });

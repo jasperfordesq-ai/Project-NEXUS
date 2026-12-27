@@ -36,6 +36,7 @@ return [
     'ideation_idea_voted' => 'صوّت :name على فكرتك ":title"',
     'ideation_idea_commented' => 'علق :name على فكرتك: ":comment"',
     'ideation_idea_status_changed' => 'تم وضع علامة على فكرتك ":title" على أنها :status',
+    'ideation_status_submitted' => 'مُقدَّمة',
     'ideation_status_shortlisted' => 'القائمة المختصرة',
     'ideation_status_winner' => 'فائز',
     'ideation_status_withdrawn' => 'تم سحبه',

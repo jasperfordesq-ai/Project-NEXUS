@@ -26,19 +26,20 @@ describe('mobile Irish ideation proposals and voting', () => {
     const englishFlat = flatten(english);
     const irishFlat = flatten(irish);
     const reviewedPaths = [
-      'submitIdea',
+      'ideas.submit',
       'ideaTitleLabel',
       'ideaTitlePlaceholder',
       'ideaDescriptionLabel',
       'ideaDescriptionPlaceholder',
-      'submitting',
       'submitSuccess',
       'submitFailed',
-      'vote',
-      'voted',
+      'support.short',
+      'support.supported',
+      'support.own_idea',
+      'support.finished',
       'voteFailed',
       'noIdeasTitle',
-      'noIdeasSubtitle',
+      'ideas.empty_description',
     ];
 
     for (const path of reviewedPaths) {

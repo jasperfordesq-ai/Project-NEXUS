@@ -8,6 +8,8 @@ namespace App\Services;
 
 use App\Core\TenantContext;
 use App\Models\ChallengeOutcome;
+use App\Support\Authorization\AdminTier;
+use App\Support\UserDisplayName;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -80,8 +82,11 @@ class ChallengeOutcomeService
                 'co.*',
                 'ci.title as idea_title',
                 'ci.description as idea_description',
-                'u.first_name as idea_author_first',
-                'u.last_name as idea_author_last',
+                'u.id as idea_author_id',
+                'u.first_name as idea_author_first_name',
+                'u.last_name as idea_author_last_name',
+                'u.profile_type as idea_author_profile_type',
+                'u.organization_name as idea_author_organization_name',
             ])
             ->first();
 
@@ -90,19 +95,32 @@ class ChallengeOutcomeService
         }
 
         $result = (array) $outcome;
+        // The websites read these two names, as the results page does. Without them the form there
+        // opened on "not started" and its next save overwrote the recorded status.
+        $result['implementation_status'] = $result['status'];
+        $result['winning_idea_title'] = $result['idea_title'] ?? null;
 
         if ($result['winning_idea_id']) {
             $result['winning_idea'] = [
                 'id' => (int) $result['winning_idea_id'],
                 'title' => $result['idea_title'] ?? '',
                 'description' => $result['idea_description'] ?? '',
-                'author' => trim(($result['idea_author_first'] ?? '') . ' ' . ($result['idea_author_last'] ?? '')),
+                // First names only, except for the community's own staff.
+                'author' => UserDisplayName::resolvePrefixed($result, 'idea_author_'),
             ];
         } else {
             $result['winning_idea'] = null;
         }
 
-        unset($result['idea_title'], $result['idea_description'], $result['idea_author_first'], $result['idea_author_last']);
+        unset(
+            $result['idea_title'],
+            $result['idea_description'],
+            $result['idea_author_id'],
+            $result['idea_author_first_name'],
+            $result['idea_author_last_name'],
+            $result['idea_author_profile_type'],
+            $result['idea_author_organization_name'],
+        );
 
         return $result;
     }
@@ -134,7 +152,8 @@ class ChallengeOutcomeService
             return null;
         }
 
-        $status = $data['status'] ?? 'not_started';
+        // The website sends `implementation_status`: every result it saved became "not started".
+        $status = $data['status'] ?? $data['implementation_status'] ?? 'not_started';
         if (!in_array($status, ['not_started', 'in_progress', 'implemented', 'abandoned'])) {
             $this->addError('VALIDATION_INVALID_VALUE', 'Invalid outcome status', 'status');
             return null;
@@ -218,7 +237,11 @@ class ChallengeOutcomeService
             ])
             ->orderByDesc('co.updated_at')
             ->get()
-            ->map(fn ($r) => (array) $r)
+            // Phones up to 1.14 read the outcome and its winner by these two names.
+            ->map(fn ($r) => (array) $r + [
+                'implementation_status' => $r->status,
+                'winning_idea_title' => $r->idea_title,
+            ])
             ->all();
 
         $stats = [
@@ -239,7 +262,7 @@ class ChallengeOutcomeService
         return [
             'outcomes' => $outcomes,
             'stats' => $stats,
-        ];
+        ] + $stats; // and the totals beside the list, not under `stats`
     }
 
     /**
@@ -258,12 +281,10 @@ class ChallengeOutcomeService
 
     private function isAdmin(int $userId): bool
     {
-        $tenantId = TenantContext::getId();
-        $user = DB::table('users')
-            ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->first(['role']);
-
-        return $user && in_array($user->role ?? '', ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin']);
+        // Most administrators are made by a flag, not by the role word: see AdminTier.
+        return AdminTier::allows(
+            DB::table('users')->where('id', $userId)->where('tenant_id', TenantContext::getId())
+                ->first(['role', 'is_admin', 'is_super_admin', 'is_tenant_super_admin', 'is_god'])
+        );
     }
 }

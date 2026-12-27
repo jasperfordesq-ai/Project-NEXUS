@@ -54,6 +54,7 @@ import { ImageUploader } from '@/components/compose/shared/ImageUploader';
 import { ShareButton } from '@/components/social/ShareButton';
 import { EmptyState } from '@/components/feedback';
 import { SocialInteractionPanel } from '@/components/social/SocialInteractionPanel';
+import { isAdminTierUser } from '@/lib/access';
 import { useAuth, useToast, useTenant } from '@/contexts';
 import { useSitePalette } from '@/contexts/SiteAccentContext';
 import { usePageTitle } from '@/hooks';
@@ -249,7 +250,7 @@ export function ChallengeDetailPage() {
   const onTranslatedText = useCallback((text: string, isTranslated: boolean) => setTranslatedDesc(isTranslated ? text : null), []);
   const onTranslatedFields = useCallback((fields: Record<string, string> | null) => setTranslatedTitle(fields?.title ?? null), []);
 
-  const isAdmin = user?.role && ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin'].includes(user.role);
+  const isAdmin = isAdminTierUser(user);
 
   const palette = useSitePalette();
   const { shareToFeed } = useSocialInteractions({ targetType: 'challenge', targetId: Number(id), enabled: isAuthenticated });

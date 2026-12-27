@@ -47,6 +47,7 @@ import { useTranslation } from 'react-i18next';
 import { PageMeta } from '@/components/seo/PageMeta';
 import { PublicPageHero } from '@/components/public/PublicPageHero';
 import { EmptyState } from '@/components/feedback';
+import { isAdminTierUser } from '@/lib/access';
 import { useAuth, useToast, useTenant } from '@/contexts';
 import { usePageTitle } from '@/hooks';
 import { api } from '@/lib/api';
@@ -139,7 +140,7 @@ export function IdeationPage() {
   const [availableTags, setAvailableTags] = useState<{tag: string; count: number}[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
-  const isAdmin = user?.role && ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin'].includes(user.role);
+  const isAdmin = isAdminTierUser(user);
 
   // AbortController ref to cancel stale requests
   const abortRef = useRef<AbortController | null>(null);

@@ -324,8 +324,9 @@ function getDetailTarget(item: FeedItemType) {
       return { pathname: '/(modals)/course-detail', params: { id: String(item.id) }, labelKey: 'detail.course' };
     case 'poll':
       return { pathname: '/(modals)/poll-detail', params: { id: String(item.id) }, labelKey: 'pollsScreen.viewPoll' };
-    case 'post':
     case 'challenge':
+      return { pathname: '/(modals)/ideation-detail', params: { id: String(item.id) }, labelKey: 'detail.challenge' };
+    case 'post':
     case 'discussion':
     case 'resource':
       return { pathname: '/(modals)/feed-item-detail', params: { id: String(item.id), type: item.type }, labelKey: 'detail.post' };

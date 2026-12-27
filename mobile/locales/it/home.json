@@ -309,7 +309,8 @@
     "blog": "Leggi post",
     "podcastShow": "Visualizza il podcast",
     "podcastEpisode": "Ascolta l’episodio",
-    "course": "Vedi il corso"
+    "course": "Vedi il corso",
+    "challenge": "Vedi la sfida"
   },
   "stats": {
     "reactions": "{{count}} reazione",

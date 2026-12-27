@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Phone app, Ideas & Challenges: what was missing.** Members can save a challenge for later, keep an idea as a draft, add a photo or a web link to an idea, talk about a challenge, open the winning idea, the team that carries it out, the author and whoever commented, and share a link to one idea. Organisers can publish a draft, move a challenge to its next stage, copy or delete it, add a photo or start from a template, put it in a campaign, shortlist ideas, choose the winner, record the result and turn an idea into a team.
 - **Phone app, Jobs: what was missing.** Members can see their saved jobs, sort and filter the list, open a poster's profile, write to them about the job, and follow their applications with the interview and the offer in full before they answer. Employers can save a draft, publish, renew, mark as filled and delete a job, open an applicant's CV, take back an offer or an interview, and make a new offer after one that was declined, withdrawn or has expired.
 - **Marketplace: sellers are told when an item is about to end, and when it has ended.** Until now an item simply came off the marketplace on its end date and nobody told its seller. They now get a notification and an email about three days before, and again once it has ended, in their own language and with a link to renew it. Items that end together are put in one message, each is mentioned once, and a renewed item is mentioned again at its new end date. Nothing is sent to a suspended seller, at night, or about items that ended more than three days earlier. New hourly job `marketplace:send-expiry-notices` and table `marketplace_listing_expiry_notices`.
 - **Marketplace: an item can be renewed in its last week on both websites.** "Renew" was offered only after the item had ended, although the phone app already allowed it earlier. A seller's own list also says until when each item is on show, on both websites and in the phone app (`expires_at`, sent to the seller only).
@@ -36,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Phone app: the Ideas & Challenges pages are rebuilt.** Challenges can be filtered by stage and by category, and each card shows its stage, the days left and the number of ideas. A challenge and an idea each show in steps where they are and what happens next. When something cannot be done the page says why. Campaigns and Results open their challenges and ideas. Closing a form with unsaved words asks first, also with the phone's Back button. German now says "Wettbewerb" and Spanish "reto", as the website does.
+- **Phone app: a challenge in the community feed opens that challenge**, and "New challenge" is offered only to organisers, who are the only ones who can use it.
 - **Phone app: the Jobs pages are rebuilt.** Browse, My applications, My jobs, Saved and Alerts are one tap apart, about four jobs fit on a screen, and pay, place and closing date show on each. A job has one bar with the one thing to do next. Applicants are one card each with one clear next step, and the form asks only what the kind of job needs, in the community's own currency. Accepting, declining, withdrawing, closing and deleting ask first.
 - **Interviews are at the same time for everybody.** Times are kept in UTC and sent with their time zone; the website sends its own, and the accessible site shows and reads the community's clock and says which. A time sent without a zone is read on the community's clock. Times saved from the website before this change cannot be told apart from correct ones and stay as they are.
 - **A job goes to members who asked for alerts once, when they can first see it**: on posting, on publishing a draft or on approval, and never again when it is renewed or reopened. An alert with nothing filled in is refused (`ALERT_EMPTY`), because it matched every job. Migration `2026_12_27_120000_add_alerts_sent_at_to_job_vacancies` adds one column.
@@ -88,6 +91,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Phone app, Ideas & Challenges:** campaigns said "0 challenges", the results page showed no totals and no winner, campaign and idea stages were shown as code words, and pressing Create twice made two challenges.
+- **Ideas & Challenges: administrators made by a setting on their account, not by their role, can run challenges.** The server refused them, and the main website hid the buttons from them.
+- **Main website: the result of a challenge is kept.** Whatever an organiser chose was saved as "not started", the winning idea was not shown afterwards, and a campaign's own page did not say how many challenges it holds.
+- **A notice about an idea opens that idea**, not the challenge it belongs to, and a challenge that was a draft appears in the feed on the day it is published.
 - **Phone app: My applications opened on an error for everybody who had applied for a job.** The pay of a job with one amount was not shown, drafts and closed jobs looked open, and a refused step gave no reason.
 - **Jobs: the employer is told when an applicant withdraws.** The notice went to the applicant. A refused offer or interview now gives its real reason in all eleven languages, and an employer's private notes on an applicant are no longer cleared when the applicant is moved on.
 - **Both websites say when a renewed job is waiting for approval** instead of saying that it is renewed, and the main site says why an empty job alert or a renewal was refused.
@@ -278,6 +285,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Ideas & Challenges: two members of whom one blocked the other no longer see each other's ideas and comments there**, the author of a winning idea is shown by first name only, as elsewhere, and only an organiser can start a challenge at a later stage than open.
 - **Jobs follow blocks, suspension and approval everywhere (F-766, F-767, F-769, F-776, F-777).** Members with a block between them no longer see each other's jobs or get alerts about them, and a suspended member's jobs are hidden, also on Explore, in the AI assistant, among saved items and in the list for search engines. Saving a job by its number no longer reveals a draft or a refused job, and renewing or publishing cannot skip approval or the spam check.
 - **Jobs send less about people (F-768, F-770, F-774, F-775).** Moderators' notes and spam scores stay with the moderators, an applicant's stored file path is not sent, an applicant no longer receives the employer's private notes with an offer, and hiring with hidden names no longer gives the applicant's number away. The poster's email address and phone number are on the opened job only. In the phone app a CV that was opened is removed after an hour.
 - **Marketplace: an item's number no longer gives it away.** Reporting an item from a shop that is closed to you, or asking for its promotion, is answered as if the item did not exist. Somebody who once dealt over the item can still report it.

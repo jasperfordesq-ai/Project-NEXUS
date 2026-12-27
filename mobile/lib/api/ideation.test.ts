@@ -5,11 +5,13 @@
 
 import {
   createIdeationChallenge,
+  createIdeationTeam,
   addIdeationComment,
   getIdeationCampaign,
   getIdeationCampaigns,
   getIdeationComments,
   getIdeationIdea,
+  getIdeationOutcome,
   getIdeationOutcomes,
   getIdeationCategories,
   getIdeationChallenge,
@@ -137,16 +139,36 @@ describe('ideation api', () => {
 
   it('normalizes campaigns and the outcomes dashboard', async () => {
     mockGet
-      .mockResolvedValueOnce({ data: [{ id: 4, title: 'Greener town' }], meta: { next_cursor: 'next', has_more: true } })
-      .mockResolvedValueOnce({ data: { id: 4, title: 'Greener town', challenges: [] } })
-      .mockResolvedValueOnce({ data: { total: 1, implemented: 1, in_progress: 0, not_started: 0, abandoned: 0, outcomes: [] } });
+      // As the server sends them (27 Dec 2026): these names were guessed before, so every campaign
+      // said "0 challenges" and the results page had four empty boxes.
+      .mockResolvedValueOnce({ data: [{ id: 4, title: 'Greener town', challenge_count: 3 }], meta: { next_cursor: 'next', has_more: true } })
+      .mockResolvedValueOnce({ data: { id: 4, title: 'Greener town', challenges: [{ id: 1 }, { id: 2 }] } })
+      .mockResolvedValueOnce({ data: { stats: { total: 2, implemented: 1, in_progress: 0, not_started: 0, abandoned: 1 }, outcomes: [{ challenge_id: 9, challenge_title: 'Trees', winning_idea_id: 5, idea_title: 'Orchard', status: 'implemented' }] } });
 
-    await expect(getIdeationCampaigns()).resolves.toMatchObject({ items: [{ id: 4 }], cursor: 'next', hasMore: true });
-    await expect(getIdeationCampaign(4)).resolves.toMatchObject({ id: 4 });
-    await expect(getIdeationOutcomes()).resolves.toMatchObject({ total: 1, implemented: 1 });
+    await expect(getIdeationCampaigns()).resolves.toMatchObject({ items: [{ id: 4, challenges_count: 3 }], cursor: 'next', hasMore: true });
+    await expect(getIdeationCampaign(4)).resolves.toMatchObject({ id: 4, challenges_count: 2 });
+    await expect(getIdeationOutcomes()).resolves.toMatchObject({
+      total: 2, implemented: 1, abandoned: 1, outcomes: [{ challenge_id: 9, status: 'implemented', winning_idea_title: 'Orchard' }],
+    });
 
     expect(mockGet).toHaveBeenNthCalledWith(1, '/api/v2/ideation-campaigns', { per_page: '20' });
     expect(mockGet).toHaveBeenNthCalledWith(2, '/api/v2/ideation-campaigns/4');
     expect(mockGet).toHaveBeenNthCalledWith(3, '/api/v2/ideation-outcomes/dashboard');
+  });
+
+  it('asks for saved ones, a tag and the next page by the names the server reads', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await getIdeationChallenges({ status: 'all', saved: true, tag: 'parks', cursor: 'abc' });
+    expect(mockGet).toHaveBeenLastCalledWith('/api/v2/ideation-challenges', { per_page: '20', tags: 'parks', favorites: '1', cursor: 'abc' });
+    await getIdeationIdeas(3, 'newest', 'abc');
+    expect(mockGet).toHaveBeenLastCalledWith('/api/v2/ideation-challenges/3/ideas', { per_page: '20', sort: 'newest', cursor: 'abc' });
+  });
+
+  it('reads "nothing recorded" as no outcome, and a team as the group it made', async () => {
+    mockGet.mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({ data: { challenge_id: 3, status: 'implemented' } });
+    mockPost.mockResolvedValueOnce({ data: { id: 1, group_id: 80 } });
+    await expect(getIdeationOutcome(3)).resolves.toBeNull();
+    await expect(getIdeationOutcome(3)).resolves.toMatchObject({ challenge_id: 3 });
+    await expect(createIdeationTeam(7, { name: 'Crew', description: '', visibility: 'public' })).resolves.toMatchObject({ group_id: 80 });
   });
 });

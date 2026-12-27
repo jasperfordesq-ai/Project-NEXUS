@@ -1,10 +1,10 @@
 {
-  "page_title": "Ideenwettbewerbe",
-  "title": "Ideen",
-  "subtitle": "Entdecke Herausforderungen, reiche Ideen ein und stimme über Vorschläge ab.",
-  "page_description": "Durchstöbere die Herausforderungen der Gemeinschaft, reiche Ideen ein und stimme über Lösungen ab. Hilf mit, die Zukunft deiner Gemeinschaft zu gestalten.",
+  "page_title": "Ideen aus der Gemeinschaft",
+  "title": "Ideen aus der Gemeinschaft",
+  "subtitle": "Teilen Sie Ideen, stimmen Sie ab und gestalten Sie Ihre Gemeinschaft mit",
+  "page_description": "Entdecken Sie die Wettbewerbe der Gemeinschaft, reichen Sie Ideen ein und stimmen Sie über Lösungen ab. Gestalten Sie die Zukunft Ihrer Gemeinschaft mit.",
   "loading": "Wird geladen...",
-  "tabs_filter_aria": "Herausforderungen filtern",
+  "tabs_filter_aria": "Wettbewerbe filtern",
   "actions": {
     "retry": "Erneut versuchen"
   },
@@ -12,16 +12,16 @@
     "all": "Alle",
     "open": "Offen",
     "voting": "Abstimmung",
-    "evaluating": "Bewertung",
+    "evaluating": "In Prüfung",
     "closed": "Geschlossen",
     "archived": "Archiviert",
-    "favorites": "Meine Favoriten"
+    "favorites": "Gemerkt"
   },
   "status": {
     "draft": "Entwurf",
     "open": "Offen",
     "voting": "Abstimmung",
-    "evaluating": "Bewertung",
+    "evaluating": "In Prüfung",
     "closed": "Geschlossen",
     "archived": "Archiviert"
   },
@@ -42,12 +42,14 @@
     "max_ideas": "Max. {{count}} Ideen pro Person",
     "created_by": "Erstellt von {{name}}",
     "no_deadline": "Keine Frist",
-    "evaluation_criteria": "Bewertungskriterien",
+    "evaluation_criteria": "So werden Ideen ausgewählt",
     "outcome": "Ergebnis",
     "team_links": "Projektteams",
     "ideas_count_other": "{{count}} Ideen",
-    "max_ideas_one": "Max. {{count}} Ideen pro Person",
-    "max_ideas_other": "Max. {{count}} Ideen pro Person"
+    "max_ideas_one": "Max. {{count}} Idee pro Person",
+    "max_ideas_other": "Max. {{count}} Ideen pro Person",
+    "days_left_ideas_one": "Noch {{count}} Tag, um eine Idee zu teilen",
+    "days_left_ideas_other": "Noch {{count}} Tage, um eine Idee zu teilen"
   },
   "challenges": {
     "title": "Wettbewerbe",
@@ -55,17 +57,17 @@
     "empty_description": "Es gibt derzeit keine Ideenwettbewerbe. Schauen Sie bald wieder vorbei!",
     "empty_filtered": "Keine Wettbewerbe entsprechen dem ausgewählten Filter.",
     "create": "Wettbewerb erstellen",
-    "load_error": "Wettbewerbe konnten nicht geladen werden",
+    "load_error": "Wir konnten die Wettbewerbe nicht laden.",
     "load_more": "Mehr laden",
-    "loading": "Herausforderung wird geladen..."
+    "loading": "Wettbewerb wird geladen..."
   },
   "ideas": {
     "title": "Ideen",
     "empty_title": "Noch keine Ideen",
     "empty_description": "Seien Sie der Erste, der eine Idee für diesen Wettbewerb teilt!",
-    "submit": "Idee einreichen",
-    "submit_title": "Ihre Idee einreichen",
-    "sort_votes": "Meiste Stimmen",
+    "submit": "Ihre Idee teilen",
+    "submit_title": "Ihre Idee teilen",
+    "sort_votes": "Meiste Unterstützung",
     "sort_newest": "Neueste",
     "vote": "Abstimmen",
     "unvote": "Stimme zurücknehmen",
@@ -73,13 +75,13 @@
     "votes_one": "{{count}} Stimme",
     "comments": "{{count}} Kommentare",
     "comments_one": "{{count}} Kommentar",
-    "load_more": "Mehr Ideen laden",
+    "load_more": "Weitere Ideen anzeigen",
     "back_to_challenge": "Zurück zum Wettbewerb",
     "your_ideas": "Ihre Ideen: {{count}}/{{max}}",
     "edit": "Idee bearbeiten",
     "delete": "Idee löschen",
     "delete_confirm": "Möchten Sie diese Idee wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
-    "load_error": "Ideen konnten nicht geladen werden",
+    "load_error": "Wir konnten die Ideen nicht laden.",
     "save_draft": "Entwurf speichern",
     "publish_draft": "Idee veröffentlichen",
     "draft_saved": "Entwurf gespeichert",
@@ -93,7 +95,17 @@
     "loading": "Ideen werden geladen...",
     "your_ideas_one": "Ihre Ideen: {{count}}/{{max}}",
     "your_ideas_other": "Ihre Ideen: {{count}}/{{max}}",
-    "comments_other": "{{count}} Kommentare"
+    "comments_other": "{{count}} Kommentare",
+    "discard_title": "Ohne Speichern verlassen?",
+    "discard_message": "Was Sie geschrieben haben, geht verloren.",
+    "photo_label": "Foto (optional)",
+    "photo_add": "Foto hinzufügen",
+    "photo_change": "Foto ändern",
+    "photo_remove": "Foto entfernen",
+    "photo_chosen": "Das ausgewählte Foto",
+    "photo_failed": "Das Foto konnte nicht hinzugefügt werden.",
+    "extras_failed": "Ihre Idee ist gespeichert, das Foto oder der Link aber nicht. Öffnen Sie Ihre Idee, um es erneut hinzuzufügen.",
+    "draft_private": "Andere Mitglieder sehen Ihre Entwürfe nicht."
   },
   "idea_detail": {
     "page_title": "Ideendetails",
@@ -103,9 +115,16 @@
     "actions": "Ideenaktionen",
     "withdraw": "Diese Idee zurückziehen",
     "withdraw_title": "Diese Idee zurückziehen?",
-    "withdraw_message": "Sie wird zusammen mit ihren Stimmen und Kommentaren aus der Challenge entfernt. Das lässt sich nicht rückgängig machen.",
+    "withdraw_message": "Sie wird zusammen mit ihren Stimmen und Kommentaren aus dem Wettbewerb entfernt. Das lässt sich nicht rückgängig machen.",
     "withdrawn": "Idee zurückgezogen",
-    "withdraw_failed": "Die Idee konnte nicht zurückgezogen werden. Bitte versuchen Sie es erneut."
+    "withdraw_failed": "Die Idee konnte nicht zurückgezogen werden. Bitte versuchen Sie es erneut.",
+    "more_from_challenge": "Mehr aus diesem Wettbewerb",
+    "load_error": "Diese Idee konnte nicht geöffnet werden.",
+    "open_menu": "Mehr zu dieser Idee",
+    "share": "Diese Idee teilen",
+    "all_ideas": "Alle Ideen ansehen",
+    "withdrawn_note": "Diese Idee wurde zurückgezogen. Andere Mitglieder sehen sie nicht.",
+    "draft_note": "Das ist ein Entwurf. Andere Mitglieder sehen ihn erst, wenn Sie ihn teilen."
   },
   "comments": {
     "title": "Kommentare",
@@ -117,11 +136,15 @@
     "delete": "Löschen",
     "delete_confirm": "Möchten Sie diesen Kommentar wirklich löschen?",
     "load_more": "Mehr Kommentare laden",
-    "load_error": "Kommentare konnten nicht geladen werden",
+    "load_error": "Wir konnten die Kommentare nicht laden.",
     "loading": "Kommentare werden geladen...",
     "delete_title": "Diesen Kommentar löschen?",
     "delete_message": "Ihr Kommentar wird von dieser Idee entfernt.",
-    "delete_failed": "Der Kommentar konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+    "delete_failed": "Der Kommentar konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+    "posting": "Wird gesendet …",
+    "post_failed": "Ihr Kommentar konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+    "delete_spoken": "Kommentar von {{name}} löschen",
+    "delete_any_message": "Der Kommentar wird von dieser Idee entfernt."
   },
   "form": {
     "title_label": "Titel",
@@ -142,8 +165,8 @@
     "max_ideas_placeholder": "Leer lassen für unbegrenzt",
     "max_ideas_helper": "Die Begrenzung der Ideen pro Person fördert qualitativ hochwertigere Einreichungen",
     "status_label": "Anfangsstatus",
-    "evaluation_criteria_label": "Bewertungskriterien",
-    "evaluation_criteria_placeholder": "Kriterium hinzufügen (Enter drücken)",
+    "evaluation_criteria_label": "So werden Ideen ausgewählt",
+    "evaluation_criteria_placeholder": "Ein Kriterium pro Zeile",
     "evaluation_criteria_helper": "Definieren Sie, wie Ideen bewertet werden",
     "template_label": "Von Vorlage starten",
     "template_placeholder": "Vorlage auswählen (optional)",
@@ -153,7 +176,9 @@
     "creating": "Wird erstellt...",
     "update": "Wettbewerb aktualisieren",
     "updating": "Wird aktualisiert...",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "deadline_time_label": "Uhrzeit (optional)",
+    "deadline_time_helper": "In der Zeit Ihrer Gemeinschaft ({{timezone}}). Leer lassen, damit die Frist am Ende dieses Tages abläuft."
   },
   "create_page": {
     "page_title": "Wettbewerb erstellen",
@@ -183,7 +208,15 @@
     "delete_campaign": "Kampagne löschen",
     "delete_campaign_confirm": "Sind Sie sicher, dass Sie diese Kampagne löschen möchten? Verknüpfte Wettbewerbe bleiben verfügbar.",
     "status_updated": "Wettbewerbsstatus aktualisiert",
-    "idea_status_updated": "Ideenstatus aktualisiert"
+    "idea_status_updated": "Ideenstatus aktualisiert",
+    "section": "Für Organisatoren",
+    "status_message": "Mitglieder sehen diese Änderung sofort.",
+    "add_to_campaign": "Zu einer Kampagne hinzufügen",
+    "added_to_campaign": "Zur Kampagne hinzugefügt",
+    "no_campaigns": "Es gibt noch keine Kampagnen. Sie können auf der Website eine anlegen.",
+    "record_result": "Ergebnis festhalten",
+    "delete_idea_title": "Diese Idee löschen?",
+    "delete_challenge_title": "Diesen Wettbewerb löschen?"
   },
   "toast": {
     "challenge_created": "Wettbewerb erfolgreich erstellt",
@@ -192,8 +225,8 @@
     "idea_submitted": "Idee erfolgreich eingereicht",
     "idea_updated": "Idee erfolgreich aktualisiert",
     "idea_deleted": "Idee erfolgreich gelöscht",
-    "vote_added": "Stimme registriert",
-    "vote_removed": "Stimme entfernt",
+    "vote_added": "Sie unterstützen diese Idee",
+    "vote_removed": "Sie unterstützen diese Idee nicht mehr",
     "comment_added": "Kommentar gepostet",
     "comment_deleted": "Kommentar gelöscht",
     "media_added": "Medien hinzugefügt",
@@ -219,14 +252,14 @@
     "chatroom_deleted": "Kanal gelöscht",
     "message_posted": "Nachricht gepostet",
     "template_applied": "Vorlage erfolgreich angewendet",
-    "error_generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+    "error_generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
   },
   "favorites": {
-    "add": "Zu Favoriten hinzufügen",
-    "remove": "Aus Favoriten entfernen",
-    "my_favorites": "Meine Favoriten",
-    "empty_title": "Noch keine Favoriten",
-    "empty_description": "Markieren Sie einen Wettbewerb mit einem Herz, um ihn zu Ihren Favoriten hinzuzufügen."
+    "add": "Diesen Wettbewerb merken",
+    "remove": "Nicht mehr merken",
+    "my_favorites": "Gemerkt",
+    "empty_title": "Noch nichts gemerkt",
+    "empty_description": "Merken Sie sich einen Wettbewerb, um ihn hier wiederzufinden."
   },
   "views": "Aufrufe",
   "featured": "Hervorgehoben",
@@ -246,7 +279,7 @@
     "general": "Allgemeine Schlagwörter"
   },
   "cover_image": {
-    "label": "Titelbild-URL",
+    "label": "Foto",
     "placeholder": "https://example.com/bild.jpg",
     "helper": "Bannerbild für den Wettbewerb (empfohlen 600x400)"
   },
@@ -285,7 +318,7 @@
   "duplicate": {
     "button": "Wettbewerb duplizieren",
     "success": "Wettbewerb erfolgreich dupliziert",
-    "error": "Wettbewerb konnte nicht dupliziert werden"
+    "error": "Wir konnten diesen Wettbewerb nicht kopieren. Bitte versuchen Sie es noch einmal."
   },
   "idea_image": "Ideenbild",
   "media": {
@@ -303,7 +336,12 @@
     "type_document": "Dokument",
     "type_link": "Link",
     "delete_confirm": "Diesen Anhang entfernen?",
-    "empty": "Keine Anhänge"
+    "empty": "Keine Anhänge",
+    "link_label": "Weblink (optional)",
+    "link_name_label": "Was der Link zeigt",
+    "link_invalid": "Verwenden Sie eine Adresse, die mit https:// beginnt",
+    "open": "Öffnen: {{name}}",
+    "remove_named": "Entfernen: {{name}}"
   },
   "convert_to_group": {
     "button": "Team erstellen",
@@ -317,8 +355,11 @@
     "confirm": "Team erstellen",
     "creating": "Wird erstellt...",
     "success": "Projektteam erfolgreich erstellt! Weiterleitung...",
-    "error": "Team konnte nicht erstellt werden",
-    "already_converted": "Diese Idee wurde bereits in ein Team umgewandelt"
+    "error": "Wir konnten das Team nicht erstellen. Bitte versuchen Sie es noch einmal.",
+    "already_converted": "Diese Idee wurde bereits in ein Team umgewandelt",
+    "phone_description": "Ein Team ist eine Gruppe, die die Idee umsetzt. Wer die Idee hatte, gehört auch dazu.",
+    "created": "Das Team ist bereit",
+    "open": "Team öffnen: {{name}}"
   },
   "campaigns": {
     "title": "Kampagnen",
@@ -334,9 +375,17 @@
     "confirm_unlink_label": "Trennung bestätigen",
     "fallback_title": "Kampagne",
     "feature_not_available": "Ideensammlung nicht verfügbar",
-    "feature_not_available_desc": "Die Ideensammlungsfunktion ist für diese Community nicht aktiviert. Wende dich an deinen Zeitbank-Administrator, um mehr zu erfahren.",
+    "feature_not_available_desc": "Die Ideensammlungsfunktion ist für diese Community nicht aktiviert. Wenden Sie sich an die Administration Ihrer Zeitbank, um mehr zu erfahren.",
     "retry": "Erneut versuchen",
-    "challenges_count_other": "{{count}} Wettbewerbe"
+    "challenges_count_other": "{{count}} Wettbewerbe",
+    "load_error": "Die Kampagnen konnten nicht geladen werden.",
+    "empty_member": "Wenn das Organisationsteam Wettbewerbe zu einer Kampagne zusammenfasst, erscheint sie hier.",
+    "status": {
+      "draft": "Entwurf",
+      "active": "Aktiv",
+      "completed": "Abgeschlossen",
+      "archived": "Archiviert"
+    }
   },
   "templates": {
     "title": "Wettbewerbsvorlagen",
@@ -348,8 +397,8 @@
     "start_from_template": "Von Vorlage starten"
   },
   "outcomes": {
-    "title": "Wirkungsverfolgung",
-    "page_title": "Wirkungs-Dashboard",
+    "title": "Ergebnisse",
+    "page_title": "Ergebnisse",
     "empty_title": "Noch keine Ergebnisse",
     "status_label": "Status",
     "implementation_status_label": "Umsetzungsstatus",
@@ -362,11 +411,15 @@
     "impact_placeholder": "Beschreiben Sie die Wirkung und Ergebnisse...",
     "save": "Ergebnis speichern",
     "saving": "Wird gespeichert...",
-    "dashboard": "Wirkungs-Dashboard",
+    "dashboard": "Ergebnisse",
     "total_challenges": "Gesamt verfolgt",
     "implemented_count": "Umgesetzt",
     "in_progress_count": "In Bearbeitung",
-    "edit": "Ergebnisse bearbeiten"
+    "edit": "Ergebnisse bearbeiten",
+    "load_error": "Die Ergebnisse konnten nicht geladen werden.",
+    "empty_member": "Wenn ein Wettbewerb beendet ist, sehen Sie hier, was daraus geworden ist.",
+    "no_winner": "Keine Gewinneridee",
+    "open_idea": "Gewinneridee öffnen: {{title}}"
   },
   "tasks": {
     "title": "Aufgaben",
@@ -421,73 +474,50 @@
     "delete_confirm": "Diese Kategorie löschen?"
   },
   "validation": {
-    "title_required": "Titel ist erforderlich",
-    "description_required": "Beschreibung ist erforderlich",
+    "title_required": "Geben Sie einen Titel ein",
+    "description_required": "Fügen Sie eine Beschreibung hinzu",
     "comment_required": "Kommentar darf nicht leer sein",
-    "url_required": "URL ist erforderlich",
-    "name_required": "Name ist erforderlich",
-    "file_required": "Datei ist erforderlich"
+    "url_required": "Geben Sie eine Webadresse an",
+    "name_required": "Geben Sie einen Namen an",
+    "file_required": "Wählen Sie eine Datei",
+    "deadline_incomplete": "Geben Sie das vollständige Datum ein. Wenn Sie eine Uhrzeit angeben, geben Sie Stunden und Minuten ein."
   },
   "page_meta": {
     "outcomes": {
       "title": "Ergebnisse-Dashboard"
     },
     "create_challenge": {
-      "title": "Herausforderung erstellen"
+      "title": "Wettbewerb erstellen"
     },
     "campaigns": {
       "title": "Kampagnen"
     }
   },
   "challenge_detail": {
-    "actions": "Challenge-Aktionen"
+    "actions": "Aktionen für den Wettbewerb",
+    "talk": "Über diesen Wettbewerb sprechen"
   },
   "confirm": {
     "delete_task": "Diese Aufgabe löschen? Dies kann nicht rückgängig gemacht werden.",
     "delete_message": "Diese Nachricht löschen? Dies kann nicht rückgängig gemacht werden."
   },
-  "challengeTitle": "Herausforderung",
-  "disabledTitle": "Ideen sind nicht aktiviert",
-  "disabledSubtitle": "In diesem Gemeinschaftsbereich sind Ideen-Herausforderungen nicht aktiviert.",
-  "searchLabel": "Suchen",
-  "searchPlaceholder": "Wettbewerbe durchsuchen",
-  "allCategories": "Alle",
-  "categoryCount": "{{count}} Wettbewerbe",
-  "categoryCount_one": "{{count}} Wettbewerb",
-  "emptyTitle": "Keine Herausforderungen gefunden",
-  "emptySubtitle": "Versuche eine andere Suche, Kategorie oder einen anderen Status.",
-  "errorTitle": "Ideen konnten nicht geladen werden",
+  "challengeTitle": "Wettbewerb",
   "ideasCount": "{{count}} Ideen",
   "ideasCount_one": "{{count}} Idee",
-  "votesCount": "{{count}} Stimmen",
-  "votesCount_one": "{{count}} Stimme",
-  "viewChallenge": "Herausforderung anzeigen",
-  "submitIdea": "Idee einreichen",
   "ideaTitleLabel": "Titel der Idee",
-  "ideaTitlePlaceholder": "Gib deiner Idee einen Namen",
+  "ideaTitlePlaceholder": "Geben Sie Ihrer Idee einen Namen",
   "ideaDescriptionLabel": "Beschreibung der Idee",
-  "ideaDescriptionPlaceholder": "Beschreibe, was geschehen soll und warum es hilft",
-  "submitting": "Wird eingereicht...",
+  "ideaDescriptionPlaceholder": "Beschreiben Sie, was geschehen soll und warum es hilft",
   "submitSuccess": "Idee eingereicht.",
   "submitFailed": "Die Idee konnte nicht eingereicht werden.",
   "submissionUnavailable": {
-    "phase": "Diese Herausforderung nimmt keine neuen Ideen an.",
+    "phase": "Dieser Wettbewerb nimmt keine neuen Ideen an.",
     "deadline": "Die Einreichungsfrist ist abgelaufen.",
-    "limit": "Sie haben das Ideenlimit für diese Herausforderung erreicht.",
+    "limit": "Sie haben das Ideenlimit für diesen Wettbewerb erreicht.",
     "authentication": "Melden Sie sich an, um eine Idee einzureichen."
   },
-  "vote": "Abstimmen",
-  "voted": "Abgestimmt",
   "voteFailed": "Die Abstimmung konnte nicht aktualisiert werden.",
   "noIdeasTitle": "Noch keine Ideen",
-  "noIdeasSubtitle": "Reiche als erste Person einen Vorschlag ein.",
-  "filters": {
-    "all": "Alle",
-    "open": "Offen",
-    "voting": "Abstimmung",
-    "evaluating": "Bewertung",
-    "closed": "Geschlossen"
-  },
   "ideaStatus": {
     "draft": "Entwurf",
     "submitted": "Eingereicht",
@@ -495,20 +525,14 @@
     "winner": "Gewinner",
     "withdrawn": "Zurückgezogen"
   },
-  "sort": {
-    "votes": "Meiste Stimmen",
-    "newest": "Neueste"
-  },
   "create": {
-    "eyebrow": "Neue Herausforderung",
-    "title": "Neue Herausforderung",
+    "title": "Neuer Wettbewerb",
     "subtitle": "Laden Sie Mitglieder ein, Ideen für eine gezielte Community-Frage einzureichen.",
-    "titleLabel": "Titel der Herausforderung",
+    "titleLabel": "Titel des Wettbewerbs",
     "titlePlaceholder": "Was soll die Community lösen?",
     "descriptionLabel": "Beschreibung",
     "descriptionPlaceholder": "Beschreiben Sie das Problem, die Kriterien und den nützlichen Kontext",
     "categoryLabel": "Kategorie",
-    "categoryPlaceholder": "Technologie, Sicherheit, Umwelt...",
     "statusLabel": "Veröffentlichungsmodus",
     "status": {
       "open": "Jetzt geöffnet",
@@ -516,30 +540,93 @@
     },
     "submissionDeadlineLabel": "Einreichungsschluss",
     "votingDeadlineLabel": "Abstimmungsschluss",
-    "deadlinePlaceholder": "2026-06-30 17:00",
-    "deadlineHelper": "In der Zeit Ihrer Community ({{timezone}}). Ohne Uhrzeit endet die Frist am Ende dieses Tages.",
     "maxIdeasLabel": "Max. Ideen pro Mitglied",
     "maxIdeasPlaceholder": "Optional",
     "prizeLabel": "Preis oder Anerkennung",
     "prizePlaceholder": "Optional",
-    "reviewTitle": "Bereit zur Veröffentlichung?",
-    "reviewSubtitle": "Mitglieder können nach der Herausforderung Ideen einreichen ist offen.",
-    "footerTitle": "Bereit",
-    "footerSubtitle": "Offen für Ideen.",
-    "submit": "Herausforderung erstellen",
+    "reviewSubtitle": "Mitglieder können Ideen einreichen, sobald der Wettbewerb offen ist.",
+    "submit": "Wettbewerb erstellen",
     "saving": "Wird erstellt...",
-    "validationTitle": "Herausforderungsdetails prüfen",
-    "validationRequired": "Fügen Sie einen Titel und eine Beschreibung hinzu, bevor Sie fortfahren.",
-    "validationDates": "Verwenden Sie ein Datum wie 2026-06-30 oder ein Datum mit Uhrzeit wie 2026-06-30 17:00.",
     "validationMaxIdeas": "Verwenden Sie eine ganze Zahl zwischen 1 und 50.",
-    "failedTitle": "Herausforderung konnte nicht erstellt werden",
+    "failedTitle": "Wettbewerb konnte nicht erstellt werden",
     "failedDescription": "Versuchen Sie es gleich noch einmal.",
-    "unsavedTitle": "Diese Herausforderung verwerfen?",
-    "unsavedMessage": "Du hast ungespeicherte Angaben. Wenn du jetzt gehst, gehen sie verloren.",
+    "unsavedTitle": "Diesen Wettbewerb verwerfen?",
+    "unsavedMessage": "Sie haben ungespeicherte Angaben. Wenn Sie jetzt gehen, gehen diese verloren.",
     "discard": "Verwerfen",
-    "footerIncomplete": "Noch nicht bereit",
-    "footerMissingTitle": "Füge einen Titel für die Herausforderung hinzu, um fortzufahren.",
-    "footerMissingDescription": "Füge eine Beschreibung hinzu, um fortzufahren.",
-    "loadFailedTitle": "Diese Herausforderung konnte nicht geöffnet werden"
+    "loadFailedTitle": "Dieser Wettbewerb konnte nicht geöffnet werden",
+    "organisersTitle": "Nur das Organisationsteam kann einen Wettbewerb starten",
+    "organisersSubtitle": "Öffnen Sie einen Wettbewerb und teilen Sie dort Ihre Idee.",
+    "noCategory": "Keine Kategorie",
+    "tagsHelper": "Trennen Sie Schlagwörter mit einem Komma.",
+    "timeLabel": "Uhrzeit",
+    "addTime": "Uhrzeit hinzufügen",
+    "clearDate": "Datum entfernen",
+    "endOfDay": "Endet am Ende dieses Tages.",
+    "communityTime": "Zeit Ihrer Gemeinschaft ({{timezone}}).",
+    "deadlinePast": "Dieser Zeitpunkt ist schon vorbei. Wählen Sie einen späteren.",
+    "votingBeforeIdeas": "Die Abstimmung kann nicht vor den Ideen enden.",
+    "photoFailed": "Der Wettbewerb ist gespeichert, das Foto aber nicht. Bearbeiten Sie ihn, um es erneut hinzuzufügen.",
+    "draftHint": "Einen Entwurf sieht nur das Organisationsteam. Veröffentlichen Sie ihn auf seiner Seite.",
+    "saveFailedTitle": "Der Wettbewerb konnte nicht gespeichert werden"
+  },
+  "save": {
+    "save": "Merken",
+    "saved": "Gemerkt"
+  },
+  "support": {
+    "button": "Diese Idee unterstützen",
+    "short": "Unterstützen",
+    "supported": "Unterstützt",
+    "remove": "Diese Idee nicht mehr unterstützen",
+    "own_idea": "Das ist Ihre eigene Idee. Sie können sie nicht selbst unterstützen.",
+    "open": "Sie können Ihre Meinung ändern, solange die Abstimmung läuft.",
+    "finished": "Die Abstimmung ist beendet.",
+    "members_label_one": "Mitglied unterstützt diese Idee",
+    "members_label_other": "Mitglieder unterstützen diese Idee",
+    "supporters_label_one": "Unterstützung",
+    "supporters_label_other": "Unterstützungen",
+    "days_left_one": "Noch {{count}} Tag zum Abstimmen. Bis dahin können Sie Ihre Meinung ändern.",
+    "days_left_short_one": "Noch {{count}} Tag zum Abstimmen",
+    "days_left_other": "Noch {{count}} Tage zum Abstimmen. Bis dahin können Sie Ihre Meinung ändern.",
+    "days_left_short_other": "Noch {{count}} Tage zum Abstimmen",
+    "spoken_add": "„{{title}}“ unterstützen",
+    "spoken_remove": "„{{title}}“ nicht mehr unterstützen"
+  },
+  "progress": {
+    "done": "erledigt",
+    "current": "jetzt",
+    "step_until": "{{step}} (bis {{date}})",
+    "challenge_title": "Stand dieses Wettbewerbs",
+    "challenge_share": "Ideen teilen",
+    "challenge_vote": "Letzte Stimmen",
+    "challenge_review": "Prüfung",
+    "challenge_decision": "Entscheidung",
+    "challenge_results": "Ergebnisse",
+    "idea_title": "Was mit dieser Idee passiert",
+    "idea_shared": "Geteilt",
+    "idea_support": "Sammelt Unterstützung",
+    "idea_review": "In Prüfung",
+    "idea_decision": "Entscheidung",
+    "idea_happen": "Umsetzung",
+    "note_voting_until": "Die Abstimmung endet am {{date}}. Danach prüfen die Organisatoren die Ideen.",
+    "note_voting": "Nach der Abstimmung prüfen die Organisatoren die Ideen.",
+    "note_review": "Die Abstimmung ist beendet. Die Organisatoren prüfen die Ideen.",
+    "note_chosen": "Diese Idee wurde ausgewählt. Als Nächstes wird sie umgesetzt.",
+    "note_closed": "Dieser Wettbewerb ist beendet. Ergebnisse stehen auf der Seite des Wettbewerbs."
+  },
+  "list": {
+    "show_all": "Alle Wettbewerbe anzeigen",
+    "none": "Noch keine Wettbewerbe",
+    "none_hint": "Wenn das Organisationsteam die Gemeinschaft um Ideen bittet, erscheint der Wettbewerb hier.",
+    "no_match": "Nichts gefunden",
+    "no_match_hint": "Versuchen Sie ein anderes Wort oder zeigen Sie alle Wettbewerbe an.",
+    "stage_label": "Phase"
+  },
+  "detail": {
+    "load_error": "Dieser Wettbewerb konnte nicht geöffnet werden.",
+    "ideas_close": "Ideen einreichen bis",
+    "voting_closes": "Abstimmen bis",
+    "open_menu": "Mehr zu diesem Wettbewerb",
+    "share": "Diesen Wettbewerb teilen"
   }
 }

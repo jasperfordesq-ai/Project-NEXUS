@@ -40,7 +40,7 @@ jest.mock('@/lib/hooks/useTenant', () => ({
   }),
 }));
 
-let mockUser: { id: number; can_create_events?: boolean } = { id: 1 };
+let mockUser: { id: number; can_create_events?: boolean; is_admin?: boolean } = { id: 1 };
 jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 
 jest.mock('@/lib/constants', () => ({
@@ -65,6 +65,19 @@ describe('QuickCreateRoute', () => {
     const screen = render(<QuickCreateRoute />);
     expect(screen.queryByText('New event')).toBeNull();
     expect(screen.getByText('New listing')).toBeTruthy();
+    mockUser = { id: 1 };
+  });
+
+  // Members answer a challenge with ideas; the form behind this would only turn them away.
+  it('offers New challenge to an organiser only', () => {
+    mockFeatures.current = [...ALL_FEATURES, 'ideation_challenges'];
+    const member = render(<QuickCreateRoute />);
+    expect(member.queryByText('New challenge')).toBeNull();
+    member.unmount();
+    mockUser = { id: 1, is_admin: true };
+    const organiser = render(<QuickCreateRoute />);
+    fireEvent.press(organiser.getByText('New challenge'));
+    expect(mockRouterPush).toHaveBeenCalledWith('/(modals)/new-challenge');
     mockUser = { id: 1 };
   });
 
