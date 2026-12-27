@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Backups: the monthly restore test removes its temporary database completely.** The test loads a backup into a throwaway database to prove it can be restored. It removed the database but left its stored data on the server; now both go, whether the test passes or fails.
 - **Phone app, links from outside**: a link followed from an email or a browser no longer opens its page twice, whether the app was open or closed, so Back works on the first press.
 - **Phone app, sending credits**: when the answer to an organisation deposit or a transfer to another community is lost, the app says the credits may have gone instead of saying it failed. Trying the same details again says they went once, and the warning stays when a different payment is refused.
 - **Credit transfers, all sites**: trying a finished transfer again is no longer refused because the recipient was suspended, blocked the sender or the limit was lowered in the meantime. A database fault during a donation to the community fund is no longer answered as a refusal.

@@ -56,6 +56,7 @@ setup_case() {
         chmod +x "$CASE/bin/$s"
     done
     : > "$CASE/curl.log"
+    : > "$CASE/docker.log"
     : > "$CASE/restored.sql"
 }
 
@@ -90,8 +91,22 @@ run_drill() {
         FAKE_REMOTE_ROOT="$CASE/remote" \
         CURL_STUB_LOG="$CASE/curl.log" \
         DOCKER_STUB_RESTORE_FILE="$CASE/restored.sql" \
+        DOCKER_STUB_LOG="$CASE/docker.log" \
         "$@" \
         bash "$SCRIPT" > "$CASE/out.log" 2>&1
+}
+
+# F-760: the throwaway database keeps its data in an unnamed volume. `docker rm`
+# without -v removes the container and leaves that volume: a complete,
+# unencrypted copy of the member database, for good.
+expect_volume_removed() {  # $1 label
+    local removals
+    removals="$(grep -E '^docker rm .*nexus-restore-drill' "$CASE/docker.log" || true)"
+    if [ -n "$removals" ] && ! grep -qvE '^docker rm (.* )?(-v|--volumes)( |$)' <<<"$removals"; then
+        pass "$1: every removal of the throwaway database also removes its data"
+    else
+        failt "$1: the throwaway database's data is left on the server"; printf '%s\n' "$removals" >&2
+    fi
 }
 
 expect_fail() {  # $1 label, $2 text expected in the alert
@@ -121,6 +136,7 @@ grep -q "RESTORE DRILL PASSED" "$CASE/curl.log" && pass "Telegram 'passed' messa
 grep -q "nexus_db_${TODAY}.sql.gz.age" "$CASE/out.log" && pass "drilled the newest file" || failt "did not drill the newest file"
 grep -q "2 unencrypted file(s)" "$CASE/curl.log" && pass "reports both unencrypted files on Drive (nightly + pre-migrate), not the .gpg one" || failt "unencrypted-file count wrong: $(grep -o '[0-9?]* unencrypted' "$CASE/curl.log")"
 [ -z "$(ls -A "$CASE/tmp")" ] && pass "no decrypted file left behind" || failt "decrypted file left behind"
+expect_volume_removed "passed drill"
 grep -q "config: nexus_config_${TODAY}.tar.gz.age" "$CASE/curl.log" && pass "server config backup checked (APP_KEY present)" || failt "server config backup not reported as checked"
 grep -q "uploads: nexus_uploads_${TODAY}.tar.gz.age" "$CASE/curl.log" && grep -q "storage: nexus_storage_${TODAY}.tar.gz.age" "$CASE/curl.log" && pass "uploads and storage backups were unlocked and checked" || failt "uploads/storage not reported as checked"
 grep -q "$(head -c 16 <<<"$(grep -m1 '^age1' "$WORK/recipients")")" "$CASE/curl.log" && pass "PASSED message lists the keys the server encrypts to" || failt "PASSED message does not list the keys"
@@ -136,6 +152,7 @@ put_encrypted "$TODAY"
 rm "$ONEDRIVE/nexus_uploads_${TODAY}.tar.gz.age"
 DRILL_RC=0; run_drill || DRILL_RC=$?
 expect_fail "OneDrive broken" "uploads"
+expect_volume_removed "failed drill"
 grep -q "FAILED.*OneDrive" "$CASE/curl.log" && grep -q "PASSED.*Google Drive" "$CASE/curl.log" && pass "OneDrive reported failed, Google Drive passed" || failt "messages do not say which place failed"
 
 echo "case 1d: Drive copy broken — the OneDrive copy is still drilled"

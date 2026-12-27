@@ -107,7 +107,9 @@ DRILLED="(none)"
 NOTES=""
 
 cleanup() {
-    docker rm -f "$DRILL_CONTAINER" >/dev/null 2>&1 || true
+    # -v also removes the database's unnamed data volume. Without it every drill
+    # left a full, unencrypted copy of the member database behind (F-760).
+    docker rm -f -v "$DRILL_CONTAINER" >/dev/null 2>&1 || true
     if [ -n "$WORK_DIR" ]; then rm -rf "$WORK_DIR"; fi
 }
 
@@ -266,7 +268,7 @@ success "Backup integrity OK"
 
 # 3. Spin up a throwaway MariaDB container
 log "Starting throwaway MariaDB container ($DRILL_CONTAINER)..."
-docker rm -f "$DRILL_CONTAINER" >/dev/null 2>&1 || true  # in case a prior drill left one behind
+docker rm -f -v "$DRILL_CONTAINER" >/dev/null 2>&1 || true  # in case a prior drill left one behind
 docker run -d --rm \
     --name "$DRILL_CONTAINER" \
     -e MARIADB_ROOT_PASSWORD="$DRILL_PASS" \
