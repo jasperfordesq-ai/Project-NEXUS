@@ -56,6 +56,7 @@ class MarketplacePickupSlotServiceTest extends TestCase
             'name'       => 'Pickup Seller',
             'email'      => 'seller-' . self::TENANT_ID . '@example.com',
             'status'     => 'active',
+            'is_approved' => 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

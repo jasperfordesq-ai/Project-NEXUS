@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **"Connections only" closes a member's marketplace shop too.** Their items, shop page, coupons and collection times are shown only to their connections, the community's administrators and themselves, on every site and in the phone app, and nobody else can make an offer or buy. A buyer with an unfinished offer or order keeps that one item. "Back in stock" notices go only to members who can open the item.
 - **Phone app, marketplace and Freecycle: the pages are rebuilt and shorter.** The first item is near the top of the screen instead of almost a screen down. Free, borrow, for sale, near me and the categories are one tap each; My items, Orders and Saved are on the first page. An item page puts the photo, the price, who offers it and one main button first. The forms ask only what fits the kind of item.
 - **A marketplace item that is not approved goes back to its owner as a draft, with the reason.** The website, the accessible site and the phone app show the reason. The owner can correct it and send it again, and it is always looked at again before it is on show, also where approval is switched off. Until now it was removed and the owner could do nothing. Items rejected before this change stay removed.
 - **A free marketplace item is for one person.** It is taken off the lists as soon as it is claimed, unless the giver said how many there are, and comes back if the claim is cancelled. A migration takes free items that somebody has already claimed off the lists; it changes nothing else.
@@ -247,6 +248,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Marketplace: an item's number no longer gives it away.** Reporting an item from a shop that is closed to you, or asking for its promotion, is answered as if the item did not exist. Somebody who once dealt over the item can still report it.
 - **Production support programs updated (F-762, 27 December 2026).** MariaDB 10.11.20, Redis 7.4.12 and Meilisearch 1.60.2 are live, and the host runs Ubuntu kernel 7.0.0-1027 after a restart. `compose.meilisearch.yml` now gives the way back that works: Compose replaces a renamed container, so only the old volume is kept.
 - **Date library updated:** `nesbot/carbon` 3.15.2 → 3.17.0, which no longer takes very long over a deliberately long date text (GHSA-5cvh-686p-h46c, GHSA-3hfg-7jjg-93f8; F-763).
 - **Support programs: updates prepared for the live server (27 Dec 2026)** — MariaDB 10.11.20, Redis 7.4.12, ClamAV 1.4.7 and Meilisearch 1.60.2, each pinned to an exact version. `compose.database.yml` and `compose.meilisearch.yml` define the live database and search again, with the steps to apply and undo them; no deploy applies either file, nor `compose.redis.yml`. The next deploy updates ClamAV by itself.

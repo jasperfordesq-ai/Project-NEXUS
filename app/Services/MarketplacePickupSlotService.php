@@ -16,6 +16,7 @@ use App\Models\MarketplacePickupReservation;
 use App\Models\MarketplacePickupSlot;
 use App\Models\MarketplaceSellerProfile;
 use App\Support\CommunityDeadline;
+use App\Support\Marketplace\ShopVisibility;
 use App\Support\Names\RecipientName;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -323,6 +324,11 @@ class MarketplacePickupSlotService
             ->where('status', 'active')
             ->exists();
         if (! $sellerIsActive) {
+            return null;
+        }
+
+        // A shop closed to this member keeps its collection times to itself.
+        if (! ShopVisibility::itemIsOpenTo($listingId, $viewerUserId)) {
             return null;
         }
 

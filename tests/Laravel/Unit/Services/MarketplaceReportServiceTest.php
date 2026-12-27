@@ -40,6 +40,7 @@ class MarketplaceReportServiceTest extends TestCase
             'email' => 'marketplace-seller@example.test',
             'role' => 'member',
             'status' => 'active',
+            'is_approved' => 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

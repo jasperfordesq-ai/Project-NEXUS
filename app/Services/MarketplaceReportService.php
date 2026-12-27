@@ -13,6 +13,7 @@ use App\Models\MarketplaceListing;
 use App\Models\MarketplaceReport;
 use App\Models\MarketplaceSellerProfile;
 use App\Models\Notification;
+use App\Support\Marketplace\ShopVisibility;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,11 @@ class MarketplaceReportService
                 ->where('id', $listingId)
                 ->lockForUpdate()
                 ->first();
-            if (!$listing) {
+            // A report hands the item's title back to the reporter, so an item in
+            // a shop closed to them answers as if it were not there, unless they
+            // once dealt over it.
+            if (!$listing || (! ShopVisibility::itemIsOpenTo($listingId, $reporterId)
+                && ! ShopVisibility::hasDealtOver($listingId, $reporterId))) {
                 throw new \InvalidArgumentException(__('api.marketplace_listing_not_found'));
             }
 

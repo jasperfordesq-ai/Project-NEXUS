@@ -9,6 +9,7 @@ namespace App\Services;
 use App\Core\TenantContext;
 use App\Models\MarketplaceListing;
 use App\Models\MarketplaceSellerProfile;
+use App\Support\Marketplace\ShopVisibility;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Support\UserDisplayName;
@@ -74,13 +75,19 @@ class MarketplaceSellerService
     /**
      * The seller a member asked for, by member number (what item cards carry) or
      * by shop number. Null when a block stands between the two, in either
-     * direction (F-741): the same answer as a seller who does not exist.
+     * direction, or the shop is closed to this member (F-741): the same answer
+     * as a seller who does not exist. `$toFinishAPurchase` lets a buyer with an
+     * unfinished offer or order through a closed shop.
      */
-    public static function findForViewer(int $id, int $viewerId): ?MarketplaceSellerProfile
+    public static function findForViewer(int $id, int $viewerId, bool $toFinishAPurchase = false): ?MarketplaceSellerProfile
     {
         $profile = self::getByUserId($id) ?? self::getById($id);
+        if ($profile === null || BlockUserService::isBlockedEither((int) $profile->user_id, $viewerId)) {
+            return null;
+        }
 
-        return $profile !== null && ! BlockUserService::isBlockedEither((int) $profile->user_id, $viewerId)
+        return ShopVisibility::isOpenTo((int) $profile->user_id, $viewerId)
+            || ($toFinishAPurchase && ShopVisibility::hasLiveDealWith((int) $profile->user_id, $viewerId))
             ? $profile
             : null;
     }

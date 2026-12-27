@@ -14,6 +14,8 @@ use App\Models\MarketplaceShippingOption;
 use App\Models\MerchantCoupon;
 use App\Models\MerchantCouponRedemption;
 use App\Support\CalculatedAmount;
+use App\Support\Marketplace\ShopVisibility;
+use App\Support\Members\MemberProfileVisibility;
 use App\Support\StripeCurrency;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -395,7 +397,7 @@ class MerchantCouponService
         $listing = MarketplaceListing::where('tenant_id', $tenantId)
             ->whereKey($listingId)
             ->first();
-        if (! $listing) {
+        if (! $listing || ! ShopVisibility::itemIsOpenTo($listingId, $userId)) {
             throw new \InvalidArgumentException(__('api.marketplace_coupon_listing_mismatch'));
         }
 
@@ -688,8 +690,8 @@ class MerchantCouponService
     // -----------------------------------------------------------------
 
     /**
-     * Coupons of sellers in good standing, with no block between them and the
-     * viewer.
+     * Coupons of sellers in good standing whose shop is open to the viewer, with
+     * no block between them.
      *
      * @param Builder<MerchantCoupon> $query
      * @return Builder<MerchantCoupon>
@@ -706,6 +708,7 @@ class MerchantCouponService
                 ->where('coupon_seller.tenant_id', $tenantId)
                 ->where('coupon_seller.is_suspended', false)
                 ->where('coupon_owner.status', 'active');
+            MemberProfileVisibility::applyToQuery($seller, $tenantId, $viewerId, 'coupon_owner');
             BlockUserService::applyBilateralExclusion($seller, $tenantId, $viewerId, 'coupon_seller.user_id');
         });
     }

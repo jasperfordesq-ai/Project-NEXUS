@@ -19,6 +19,7 @@ use App\Models\MarketplacePayment;
 use App\Models\MarketplaceSellerProfile;
 use App\Models\MarketplaceShippingOption;
 use App\Models\Notification;
+use App\Support\Marketplace\ShopVisibility;
 use App\Support\StripeCurrency;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -356,6 +357,10 @@ class MarketplaceOrderService
                     if ($savedMeanwhile) {
                         self::assertCheckoutReplayMatches($savedMeanwhile, $checkoutFingerprint);
                         return $savedMeanwhile;
+                    }
+                    // First, so that a refusal says nothing about an item in a closed shop.
+                    if (! ShopVisibility::itemIsOpenTo($listingId, $buyerId)) {
+                        throw new \InvalidArgumentException(__('api.marketplace_listing_unavailable_for_purchase'));
                     }
                     self::assertListingPurchasable($lockedListing, false);
 

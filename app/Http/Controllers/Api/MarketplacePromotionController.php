@@ -9,6 +9,7 @@ namespace App\Http\Controllers\Api;
 use App\Core\TenantContext;
 use App\Models\MarketplaceListing;
 use App\Services\MarketplaceConfigurationService;
+use App\Services\MarketplaceListingService;
 use App\Services\MarketplacePromotionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -158,7 +159,9 @@ class MarketplacePromotionController extends BaseApiController
     {
         $this->ensureFeature();
 
-        $promotion = MarketplacePromotionService::getActivePromotionForListing($id);
+        $promotion = MarketplaceListingService::isVisibleTo($id, (int) $request->user()?->id)
+            ? MarketplacePromotionService::getActivePromotionForListing($id)
+            : null;
 
         if (!$promotion) {
             return $this->respondWithData(null);

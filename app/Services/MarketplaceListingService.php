@@ -15,6 +15,7 @@ use App\Models\MarketplaceSellerProfile;
 use App\Models\MarketplaceSavedListing;
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\Marketplace\ShopVisibility;
 use App\Support\StripeCurrency;
 use App\Services\MarketplaceConfigurationService;
 use App\Services\SearchService;
@@ -1414,7 +1415,8 @@ class MarketplaceListingService
      *
      * With $includeUnavailable, saved items that have since been sold, reserved
      * or run out stay in the list with `is_available: false`. Items taken down by
-     * a moderator or the seller, and items hidden by a block, are never listed.
+     * a moderator or the seller, and items hidden by a block or by the
+     * seller's privacy setting, are never listed.
      */
     public static function getSavedListings(
         int $userId,
@@ -1755,6 +1757,7 @@ class MarketplaceListingService
      * Pass the viewer wherever there is one: a block between them and the
      * seller, in either direction, hides the item (F-747), as
      * ListingService::applyPublicVisibility() does for timebanking listings.
+     * Without one, only shops open to everybody are left ({@see ShopVisibility}).
      */
     public static function applyPublicVisibility(
         Builder|\Illuminate\Database\Query\Builder $query,
@@ -1785,8 +1788,8 @@ class MarketplaceListingService
 
     /**
      * Everything in the visibility rule except "on show now": approved, from a
-     * seller in good standing, of a kind the community allows, and no block
-     * between the seller and the viewer.
+     * seller in good standing, of a kind the community allows, no block
+     * between the seller and the viewer, and a shop that is open to them.
      */
     private static function applyReadableBy(
         Builder|\Illuminate\Database\Query\Builder $query,
@@ -1814,6 +1817,7 @@ class MarketplaceListingService
         if (! MarketplaceConfigurationService::allowFreeItems()) {
             $query->where('price_type', '!=', 'free');
         }
+        ShopVisibility::applyToItems($query, $viewerId);
 
         return BlockUserService::applyBilateralExclusion(
             $query,

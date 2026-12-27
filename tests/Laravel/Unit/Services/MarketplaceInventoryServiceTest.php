@@ -264,6 +264,7 @@ class MarketplaceInventoryServiceTest extends TestCase
             'inventory_count' => 0,
             'status'          => 'sold',
             'title'           => 'RestockItem',
+            'moderation_status' => 'approved',
         ]);
 
         // Insert a matching saved search so the fanout has a recipient.

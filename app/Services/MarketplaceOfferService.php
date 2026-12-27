@@ -15,6 +15,7 @@ use App\Models\MarketplaceOffer;
 use App\Models\MarketplaceOrder;
 use App\Models\MarketplaceSellerProfile;
 use App\Models\Notification;
+use App\Support\Marketplace\ShopVisibility;
 use App\Support\StripeCurrency;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,10 @@ class MarketplaceOfferService
                     ->lockForUpdate()
                     ->first();
                 if (! $listing) {
+                    throw new \InvalidArgumentException(__('api.marketplace_listing_unavailable_for_purchase'));
+                }
+                // First, so that a refusal says nothing about an item in a closed shop.
+                if (! ShopVisibility::itemIsOpenTo($listingId, $buyerId)) {
                     throw new \InvalidArgumentException(__('api.marketplace_listing_unavailable_for_purchase'));
                 }
                 self::assertListingOfferable($listing);

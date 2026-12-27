@@ -225,7 +225,8 @@ class MarketplaceInventoryService
 
                 foreach ($watchers as $w) {
                     $user = User::where('tenant_id', $tenantId)->find($w->user_id);
-                    if (!$user) {
+                    // Only somebody who can open the item the notice links to.
+                    if (!$user || ! MarketplaceListingService::isVisibleTo((int) $listing->id, (int) $user->id)) {
                         continue;
                     }
                     LocaleContext::withLocale($user, function () use ($user, $listing, $tenantId) {

@@ -126,7 +126,7 @@ class MarketplaceSellerController extends BaseApiController
         $userId = $this->requireAuth();
         $this->rateLimit('marketplace_seller_shipping_public', 60, 60);
 
-        $profile = MarketplaceSellerService::findForViewer($id, $userId);
+        $profile = MarketplaceSellerService::findForViewer($id, $userId, toFinishAPurchase: true);
 
         if (!$profile) {
             return $this->respondWithError('NOT_FOUND', __('api.marketplace_seller_profile_not_found'), null, 404);

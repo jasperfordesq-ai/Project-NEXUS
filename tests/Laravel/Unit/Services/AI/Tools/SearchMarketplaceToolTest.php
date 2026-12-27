@@ -29,7 +29,8 @@ use Tests\Laravel\TestCase;
  * are independent of feature availability (the guard is upstream in the router).
  *
  * Strategy:
- *  - Seed marketplace_listings rows via DB::table — no FK on user_id.
+ *  - Seed marketplace_listings rows via DB::table, sold by a real member: an
+ *    item is only as visible as its seller's shop.
  *  - Assert metadata, query matching (title/tagline/description), filters
  *    (location, moderation_status), limit, tenant scoping, empty results,
  *    result shape.
@@ -43,6 +44,7 @@ class SearchMarketplaceToolTest extends TestCase
     private const OTHER_TENANT_ID = 1;
 
     private SearchMarketplaceTool $tool;
+    private int $sellerId;
 
     protected function setUp(): void
     {
@@ -50,6 +52,8 @@ class SearchMarketplaceToolTest extends TestCase
         Queue::fake();
         TenantContext::setById(self::TENANT_ID);
         $this->tool = new SearchMarketplaceTool();
+        $this->sellerId = (int) User::factory()->forTenant(self::TENANT_ID)
+            ->create(['status' => 'active', 'is_approved' => true])->id;
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -63,7 +67,7 @@ class SearchMarketplaceToolTest extends TestCase
         $uid = uniqid('ml', true);
         $defaults = [
             'tenant_id'         => $tenantId,
-            'user_id'           => 1,            // no FK enforced
+            'user_id'           => $this->sellerId,
             'title'             => 'Test Listing ' . $uid,
             'description'       => 'A description of the item.',
             'tagline'           => null,

@@ -8,6 +8,7 @@ namespace App\Services;
 
 use App\Core\TenantContext;
 use App\Models\MarketplaceListing;
+use App\Support\Marketplace\ShopVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use App\Support\UserDisplayName;
@@ -195,6 +196,7 @@ class MarketplaceGroupService
         $memberUserIds = $viewerId
             ? BlockUserService::withoutBlockedPairs($viewerId, $memberUserIds)
             : $memberUserIds;
+        $memberUserIds = ShopVisibility::openSellers($memberUserIds, $viewerId);
 
         if (empty($memberUserIds)) {
             return [
@@ -207,7 +209,7 @@ class MarketplaceGroupService
 
         // Active listings count
         $activeQuery = MarketplaceListing::query()->whereIn('user_id', $memberUserIds);
-        MarketplaceListingService::applyPublicVisibility($activeQuery);
+        MarketplaceListingService::applyPublicVisibility($activeQuery, $viewerId);
         $activeListings = $activeQuery->count();
 
         // Total ever listed
