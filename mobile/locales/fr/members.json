@@ -230,7 +230,8 @@
     "transferSuccessMessage_one": "{{count}} heure envoyée à {{name}}.",
     "transferSuccessMessage_other": "{{count}} heures envoyées à {{name}}.",
     "transferConfirmMessage_one": "{{count}} heure quittera votre portefeuille pour {{name}} dans {{community}}. Cette opération est irréversible depuis l’application.",
-    "transferConfirmMessage_other": "{{count}} heures quitteront votre portefeuille pour {{name}} dans {{community}}. Cette opération est irréversible depuis l’application."
+    "transferConfirmMessage_other": "{{count}} heures quitteront votre portefeuille pour {{name}} dans {{community}}. Cette opération est irréversible depuis l’application.",
+    "manageSkills": "Gérer mes compétences"
   },
   "collections": {
     "removeConfirmTitle": "Retirer cet élément enregistré ?",

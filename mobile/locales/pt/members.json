@@ -230,7 +230,8 @@
     "transferSuccessMessage_one": "{{count}} hora enviada a {{name}}.",
     "transferSuccessMessage_other": "{{count}} horas enviadas a {{name}}.",
     "transferConfirmMessage_one": "{{count}} hora vai sair da sua carteira e passar para {{name}} em {{community}}. Não é possível anular esta operação na aplicação.",
-    "transferConfirmMessage_other": "{{count}} horas vão sair da sua carteira e passar para {{name}} em {{community}}. Não é possível anular esta operação na aplicação."
+    "transferConfirmMessage_other": "{{count}} horas vão sair da sua carteira e passar para {{name}} em {{community}}. Não é possível anular esta operação na aplicação.",
+    "manageSkills": "Gerir as minhas competências"
   },
   "collections": {
     "removeConfirmTitle": "Remover este item guardado?",

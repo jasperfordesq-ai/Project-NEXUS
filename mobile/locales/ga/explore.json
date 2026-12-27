@@ -33,7 +33,8 @@
     "polls": "Pobalbhreitheanna oscailte",
     "blog": "Scéalta ón bpobal",
     "jobs": "Poist",
-    "contributors": "Na baill is gníomhaí"
+    "contributors": "Na baill is gníomhaí",
+    "skills": "Cabhair ag teastáil le"
   },
   "stats": {
     "title": "Do phobal",
@@ -41,5 +42,11 @@
     "listings": "Liostálacha gníomhacha",
     "exchanges": "Malartuithe an mhí seo",
     "hours": "Uaireanta malartaithe"
-  }
+  },
+  "skillWanted": "{{count}} duine ag lorg cabhrach",
+  "skillWanted_one": "{{count}} duine ag lorg cabhrach",
+  "skillWanted_other": "{{count}} duine ag lorg cabhrach",
+  "skillWanted_two": "{{count}} dhuine ag lorg cabhrach",
+  "skillWanted_few": "{{count}} dhuine ag lorg cabhrach",
+  "skillWanted_many": "{{count}} nduine ag lorg cabhrach"
 }

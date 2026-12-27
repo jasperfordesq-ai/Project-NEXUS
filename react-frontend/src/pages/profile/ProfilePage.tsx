@@ -154,6 +154,9 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
+/** The server keeps capitals as first typed, and does not tell them apart. */
+const endorsementKey = (skill: string) => skill.trim().toLowerCase();
+
 export function ProfilePage() {
   const { t } = useTranslation('profile');
   const sitePalette = useSitePalette();
@@ -214,7 +217,7 @@ export function ProfilePage() {
   const toastRef = useRef(toast);
   toastRef.current = toast;
 
-  // Endorsement data keyed by skill name
+  // Endorsement data, by endorsementKey(skill name)
   const [endorsements, setEndorsements] = useState<Record<string, { count: number; isEndorsed: boolean }>>({});
   const [isLoadingEndorsements, setIsLoadingEndorsements] = useState(true);
   const [showAllSkills, setShowAllSkills] = useState(false);
@@ -287,7 +290,7 @@ export function ProfilePage() {
         ? api.get<{ is_blocked: boolean; is_blocked_by: boolean }>(`/v2/users/${profileId}/block-status`)
         : null;
       const endorsementsReq = api.get<{
-        endorsements?: Record<string, {
+        endorsements?: Array<{
           skill_name: string;
           count: number;
           endorsed_by_ids?: string;
@@ -313,7 +316,7 @@ export function ProfilePage() {
           { success: boolean; data?: GamificationBadgeResponse[] } | undefined,
           { success: boolean; data?: { status: ConnectionStatus; connection_id?: number } } | undefined,
           { success: boolean; data?: { is_blocked: boolean; is_blocked_by: boolean } } | undefined,
-          { success: boolean; data?: { endorsements?: Record<string, { skill_name: string; count: number; endorsed_by_ids?: string }> } } | undefined,
+          { success: boolean; data?: { endorsements?: Array<{ skill_name: string; count: number; endorsed_by_ids?: string }> } } | undefined,
         ];
 
       if (controller.signal.aborted) return;
@@ -396,9 +399,9 @@ export function ProfilePage() {
 
       if (!controller.signal.aborted && endorsementsRes?.success && endorsementsRes.data?.endorsements) {
         const map: Record<string, { count: number; isEndorsed: boolean }> = {};
-        for (const [skill, info] of Object.entries(endorsementsRes.data.endorsements)) {
+        for (const info of endorsementsRes.data.endorsements) {
           const endorserIds = info.endorsed_by_ids?.split(',') ?? [];
-          map[skill] = {
+          map[endorsementKey(info.skill_name)] = {
             count: info.count || 0,
             isEndorsed: currentUserId ? endorserIds.includes(currentUserId) : false,
           };
@@ -1179,8 +1182,8 @@ export function ProfilePage() {
                             <EndorseButton
                               memberId={profile.id}
                               skillName={skill}
-                              endorsementCount={endorsements[skill]?.count ?? 0}
-                              isEndorsed={endorsements[skill]?.isEndorsed ?? false}
+                              endorsementCount={endorsements[endorsementKey(skill)]?.count ?? 0}
+                              isEndorsed={endorsements[endorsementKey(skill)]?.isEndorsed ?? false}
                               compact
                             />
                           )

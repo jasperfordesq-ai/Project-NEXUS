@@ -230,7 +230,8 @@
     "transferSuccessMessage_one": "{{count}} ora inviata a {{name}}.",
     "transferSuccessMessage_other": "{{count}} ore inviate a {{name}}.",
     "transferConfirmMessage_one": "{{count}} ora uscirà dal tuo portafoglio e andrà a {{name}} in {{community}}. Non è possibile annullare l’operazione dall’app.",
-    "transferConfirmMessage_other": "{{count}} ore usciranno dal tuo portafoglio e andranno a {{name}} in {{community}}. Non è possibile annullare l’operazione dall’app."
+    "transferConfirmMessage_other": "{{count}} ore usciranno dal tuo portafoglio e andranno a {{name}} in {{community}}. Non è possibile annullare l’operazione dall’app.",
+    "manageSkills": "Gestisci le mie competenze"
   },
   "collections": {
     "removeConfirmTitle": "Rimuovere questo elemento salvato?",

@@ -33,7 +33,8 @@
     "polls": "Sondages ouverts",
     "blog": "Histoires de la communauté",
     "jobs": "Emplois",
-    "contributors": "Membres les plus actifs"
+    "contributors": "Membres les plus actifs",
+    "skills": "Aide recherchée pour"
   },
   "stats": {
     "title": "Votre communauté",
@@ -41,5 +42,8 @@
     "listings": "Annonces actives",
     "exchanges": "Échanges ce mois-ci",
     "hours": "Heures échangées"
-  }
+  },
+  "skillWanted": "{{count}} personne cherche de l’aide",
+  "skillWanted_one": "{{count}} personne cherche de l’aide",
+  "skillWanted_other": "{{count}} personnes cherchent de l’aide"
 }

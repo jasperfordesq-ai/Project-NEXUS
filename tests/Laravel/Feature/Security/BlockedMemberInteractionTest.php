@@ -301,6 +301,10 @@ class BlockedMemberInteractionTest extends TestCase
     public function test_endorsing_unblocked_member_succeeds(): void
     {
         [$actor, $target] = [$this->member(), $this->member()];
+        // Only a skill the member lists can be endorsed.
+        DB::table('user_skills')->insert([
+            'user_id' => $target->id, 'tenant_id' => $target->tenant_id, 'skill_name' => 'Gardening',
+        ]);
         Sanctum::actingAs($actor, ['*']);
 
         $response = $this->apiPost("/v2/members/{$target->id}/endorse", [

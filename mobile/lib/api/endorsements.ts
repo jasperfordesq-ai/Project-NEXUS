@@ -6,16 +6,40 @@
 import { api } from '@/lib/api/client';
 import { API_V2 } from '@/lib/constants';
 
+export const SKILL_LEVELS = ['beginner', 'intermediate', 'advanced', 'expert'] as const;
+export type SkillLevel = (typeof SKILL_LEVELS)[number];
+
+/** One of the member's own skills. */
 export interface Skill {
   id: number;
   name: string;
   category: string | null;
-  endorsement_count?: number;
+  category_id: number | null;
+  /** Null for a level this app does not know. */
+  level: SkillLevel | null;
+  offering: boolean;
+  requesting: boolean;
+  endorsement_count: number;
+}
+
+/** What a member says about a skill. Its name is fixed once it is saved: endorsements go by it. */
+export interface SkillDetails {
+  category_id: number | null;
+  level: SkillLevel;
+  offering: boolean;
+  requesting: boolean;
+}
+
+/** A skill somebody in the community lists. */
+export interface ListedSkill {
+  name: string;
+  category_id: number | null;
+  members: number;
 }
 
 export interface Endorsement {
   id: number;
-  skill: Skill;
+  skill: { id: number; name: string; category: string | null };
   endorsed_by: {
     id: number;
     name: string;
@@ -31,13 +55,6 @@ export interface EndorsementsResponse {
     total: number;
     has_more: boolean;
     cursor: string | null;
-  };
-}
-
-export interface UserSkillsResponse {
-  data: {
-    skills: Skill[];
-    endorsements: Endorsement[];
   };
 }
 
@@ -68,17 +85,21 @@ export interface SkillMember {
   last_name?: string | null;
   name?: string | null;
   avatar?: string | null;
+  profile_type?: string | null;
+  organization_name?: string | null;
   proficiency_level?: string | null;
   is_offering?: boolean | number | null;
   is_requesting?: boolean | number | null;
 }
 
 interface RawUserSkill {
-  id?: number;
-  skill_name?: string | null;
-  name?: string | null;
+  id: number;
+  skill_name: string;
+  category_id?: number | null;
   category_name?: string | null;
-  category?: string | null;
+  proficiency_level?: string | null;
+  is_offering?: boolean | number | null;
+  is_requesting?: boolean | number | null;
   endorsement_count?: number | string | null;
 }
 
@@ -107,12 +128,22 @@ interface RawEndorsementsResponse {
   meta?: EndorsementsResponse['meta'];
 }
 
-function normalizeSkill(raw: RawUserSkill): Skill {
+export function skillLevel(value: string | null | undefined): SkillLevel | null {
+  return SKILL_LEVELS.find((level) => level === value) ?? null;
+}
+
+function normalizeSkills(response: { data?: RawUserSkill[] | null }): { data: Skill[] } {
   return {
-    id: raw.id ?? 0,
-    name: raw.name ?? raw.skill_name ?? '',
-    category: raw.category ?? raw.category_name ?? null,
-    endorsement_count: raw.endorsement_count != null ? Number(raw.endorsement_count) : undefined,
+    data: (response.data ?? []).map((raw) => ({
+      id: raw.id,
+      name: raw.skill_name,
+      category: raw.category_name ?? null,
+      category_id: raw.category_id ?? null,
+      level: skillLevel(raw.proficiency_level),
+      offering: Boolean(raw.is_offering),
+      requesting: Boolean(raw.is_requesting),
+      endorsement_count: Number(raw.endorsement_count ?? 0),
+    })),
   };
 }
 
@@ -181,17 +212,9 @@ export function getUserEndorsements(
     });
 }
 
-/**
- * GET /api/v2/users/me/skills — current user's skills and endorsements received.
- */
-export function getMySkills(): Promise<UserSkillsResponse> {
-  return api.get<{ data?: RawUserSkill[] }>(`${API_V2}/users/me/skills`)
-    .then((response) => ({
-      data: {
-        skills: (response.data ?? []).map(normalizeSkill),
-        endorsements: [],
-      },
-    }));
+/** GET /api/v2/users/me/skills — the member's own skills. */
+export function getMySkills(): Promise<{ data: Skill[] }> {
+  return api.get<{ data?: RawUserSkill[] }>(`${API_V2}/users/me/skills`).then(normalizeSkills);
 }
 
 /**
@@ -235,17 +258,26 @@ export function removeSkillEndorsement(
   );
 }
 
-/**
- * POST /api/v2/users/me/skills — add a new skill to the current user's profile.
- */
-export function addSkill(skillName: string): Promise<{ data: Skill }> {
-  return api.post<{ data?: RawUserSkill[] }>(`${API_V2}/users/me/skills`, { skill_name: skillName })
-    .then((response) => ({
-      data: normalizeSkill((response.data ?? []).find((skill) => skill.skill_name === skillName) ?? {
-        id: 0,
-        skill_name: skillName,
-      }),
-    }));
+/** POST /api/v2/users/me/skills — add a skill. Answers with all of the member's skills. */
+export function addSkill(name: string, details: SkillDetails): Promise<{ data: Skill[] }> {
+  return api.post<{ data?: RawUserSkill[] }>(`${API_V2}/users/me/skills`, {
+    skill_name: name,
+    category_id: details.category_id,
+    proficiency_level: details.level,
+    is_offering: details.offering,
+    is_requesting: details.requesting,
+  }).then(normalizeSkills);
+}
+
+/** PUT /api/v2/users/me/skills/{skillId} — answers with all of the member's skills. */
+export function updateSkill(skillId: number, details: SkillDetails): Promise<{ data: Skill[] }> {
+  return api.put<{ data?: RawUserSkill[] }>(`${API_V2}/users/me/skills/${skillId}`, {
+    // Zero takes it out of its category; an older server passes over a null.
+    category_id: details.category_id ?? 0,
+    proficiency_level: details.level,
+    is_offering: details.offering,
+    is_requesting: details.requesting,
+  }).then(normalizeSkills);
 }
 
 /**
@@ -256,16 +288,28 @@ export function removeSkill(skillId: number): Promise<void> {
 }
 
 /**
- * GET /api/v2/skills/search — search available skills for autocomplete/picker.
+ * GET /api/v2/skills/search — skills members list whose name has these letters in it.
+ *
+ * An older server sends a skill once for each category it is filed under, so rows with the
+ * same name are put together here. `more` says the answer was cut short; 50 is the most it gives.
  */
-export function getAvailableSkills(query = ''): Promise<{ data: Skill[] }> {
-  const trimmed = query.trim();
-  if (!trimmed) {
-    return Promise.resolve({ data: [] });
+export async function findSkills(query: string, limit = 50): Promise<{ data: ListedSkill[]; more: boolean }> {
+  const q = query.trim();
+  if (!q) return { data: [], more: false };
+  const response = await api.get<{ data?: { skill_name: string; category_id?: number | null; user_count?: number | string }[] }>(
+    `${API_V2}/skills/search`, { q, limit: String(limit) },
+  );
+  const byName = new Map<string, ListedSkill>();
+  for (const row of response.data ?? []) {
+    const key = row.skill_name.trim().toLowerCase();
+    const known = byName.get(key);
+    byName.set(key, {
+      name: known?.name ?? row.skill_name,
+      category_id: known?.category_id ?? row.category_id ?? null,
+      members: (known?.members ?? 0) + Number(row.user_count ?? 0),
+    });
   }
-
-  return api.get<{ data?: RawUserSkill[] }>(`${API_V2}/skills/search`, { q: trimmed })
-    .then((response) => ({ data: (response.data ?? []).map(normalizeSkill) }));
+  return { data: [...byName.values()], more: (response.data ?? []).length >= limit };
 }
 
 export function getSkillCategories(): Promise<{ data: SkillCategory[] }> {
@@ -276,7 +320,10 @@ export function getSkillCategory(id: number): Promise<{ data: SkillCategoryDetai
   return api.get<{ data: SkillCategoryDetail }>(`${API_V2}/skills/categories/${id}`);
 }
 
-export function getMembersWithSkill(skillName: string, limit = 30): Promise<{ data: SkillMember[] }> {
+/** The most the server answers with; it has no second page. */
+export const SKILL_MEMBERS_MAX = 50;
+
+export function getMembersWithSkill(skillName: string, limit = SKILL_MEMBERS_MAX): Promise<{ data: SkillMember[] }> {
   return api.get<{ data: SkillMember[] }>(`${API_V2}/skills/members`, {
     skill: skillName,
     limit: String(limit),

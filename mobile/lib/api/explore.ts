@@ -152,6 +152,12 @@ export interface ExploreCategory {
   color?: string | null;
 }
 
+export interface ExploreWantedSkill {
+  skill_name: string;
+  request_count: number;
+  offer_count: number;
+}
+
 export interface ExploreData {
   trending_posts: ExplorePost[];
   popular_listings: ExploreListing[];
@@ -167,6 +173,7 @@ export interface ExploreData {
   active_organisations: ExploreOrganisation[];
   active_polls: ExplorePoll[];
   latest_jobs: ExploreJob[];
+  in_demand_skills?: ExploreWantedSkill[];
   categories: ExploreCategory[];
   community_stats: ExploreStats;
 }

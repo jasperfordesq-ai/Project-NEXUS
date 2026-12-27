@@ -23,9 +23,10 @@ export default function ExploreSection({ section, showAll, colourOf }: {
   showAll: boolean;
   colourOf: (row: ExploreRowModel) => string;
 }) {
-  const { t } = useTranslation('explore');
+  const { t } = useTranslation(['explore', 'endorsements']);
   const theme = useTheme();
   const title = t(`sections.${section.key}`);
+  const seeAll = t(section.seeAllLabel ?? 'seeAll');
   const limit = showAll ? undefined : section.shortList;
 
   return (
@@ -40,10 +41,10 @@ export default function ExploreSection({ section, showAll, colourOf }: {
           className="-mr-3"
           testID={`explore-see-all-${section.key}`}
           onPress={() => router.push(section.seeAll)}
-          accessibilityLabel={t('seeAllOf', { section: title })}
+          accessibilityLabel={section.seeAllLabel ? seeAll : t('seeAllOf', { section: title })}
           style={{ minHeight: 48 }}
         >
-          <HeroButton.Label style={{ color: theme.textSecondary }}>{t('seeAll')}</HeroButton.Label>
+          <HeroButton.Label style={{ color: theme.textSecondary }}>{seeAll}</HeroButton.Label>
           <Ionicons name="chevron-forward-outline" size={16} color={theme.textMuted} />
         </HeroButton>
       </View>

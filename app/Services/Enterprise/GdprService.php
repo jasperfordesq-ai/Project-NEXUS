@@ -1383,6 +1383,11 @@ class GdprService
                 [$anonymizedEmail, $userId, $this->tenantId]
             );
 
+            // The skills the member listed. users.skills above is only a copy of
+            // these rows; left behind, they still counted in the community's
+            // skills directory under a deleted account.
+            $this->query("DELETE FROM user_skills WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
+
             // 3. Delete personal content.
             // Messages: we do NOT hard-delete. Doing so orphans message
             // threads for the *other* participant — they'd see half a

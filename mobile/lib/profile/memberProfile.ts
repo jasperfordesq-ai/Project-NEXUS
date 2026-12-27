@@ -196,8 +196,9 @@ export interface SkillEndorsements {
   mine: boolean;
 }
 
+/** Names the server takes for one skill: it tells neither capitals nor accents apart. */
 export function skillKey(skill: string): string {
-  return skill.trim().toLowerCase();
+  return skill.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
 export function endorsementsBySkill(endorsements: Endorsement[], viewerId: unknown): Map<string, SkillEndorsements> {

@@ -203,6 +203,7 @@ describe('what a row says', () => {
     ['blog', { trending_blog_posts: [{ id: 7, slug: 'our-shop', title: 'Shop' } as never] }, 'blog-post', { id: 'our-shop' }],
     ['jobs', { latest_jobs: [{ id: 7, title: 'Cook' } as never] }, 'job-detail', { id: '7' }],
     ['groups', { active_groups: [{ id: 7, name: 'G' } as never] }, 'group-detail', { id: '7' }],
+    ['skills', { in_demand_skills: [{ skill_name: 'Lifts', request_count: 2, offer_count: 0 }] }, 'skills', { skill: 'Lifts' }],
     ['volunteering', { volunteering_opportunities: [{ id: 7, title: 'V' } as never] }, 'volunteering-detail', { id: '7' }],
     ['organisations', { active_organisations: [{ id: 7, name: 'O' } as never] }, 'organisation-detail', { id: '7' }],
   ])('opens the item itself from %s', (key, data, screen, params) => {

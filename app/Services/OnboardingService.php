@@ -213,6 +213,7 @@ class OnboardingService
         if (!empty($rows)) {
             DB::table('user_skills')->insert($rows);
         }
+        MemberSkillList::refreshCopy($userId, (int) $tenantId);
     }
 
     /**

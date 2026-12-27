@@ -5,13 +5,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Ionicons } from '@/components/ui/Icon';
 import { Button } from '@/components/ui/NativeButton';
 import NativePressable from '@/components/ui/NativePressable';
 import { useAppToast } from '@/components/ui/AppToast';
-import { EventSection } from '@/components/events/EventSection';
+import { EventLinkRow, EventSection } from '@/components/events/EventSection';
 import { ApiResponseError } from '@/lib/api/client';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { endorseSkill, removeSkillEndorsement, type Endorsement } from '@/lib/api/endorsements';
@@ -29,13 +30,14 @@ const NONE: SkillEndorsements = { count: 0, mine: false };
  * What a member can do, and who has vouched for it. `canEndorse` is false where the server
  * would refuse: on your own profile, and for a member of another community.
  */
-export default function ProfileSkills({ memberId, name, skills, endorsements, viewerId, canEndorse }: {
+export default function ProfileSkills({ memberId, name, skills, endorsements, viewerId, canEndorse, isOwn = false }: {
   memberId: number;
   name: string;
   skills: string[];
   endorsements: Endorsement[];
   viewerId: unknown;
   canEndorse: boolean;
+  isOwn?: boolean;
 }) {
   const { t } = useTranslation(['members', 'common']);
   const theme = useTheme();
@@ -120,6 +122,7 @@ export default function ProfileSkills({ memberId, name, skills, endorsements, vi
         </Button>
       ) : null}
       {canEndorse ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('profile.endorseHint')}</Text> : null}
+      {isOwn ? <EventLinkRow icon="create-outline" title={t('profile.manageSkills')} onPress={() => router.push('/(modals)/skills')} testID="profile-manage-skills" /> : null}
     </EventSection>
   );
 }

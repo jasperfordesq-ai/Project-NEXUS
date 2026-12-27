@@ -72,6 +72,9 @@ jest.mock('@/lib/api/activity', () => ({
   getActivityDashboard: jest.fn(),
 }));
 
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+
+import { router } from 'expo-router';
 import ActivityScreen from './activity';
 
 describe('ActivityScreen', () => {
@@ -123,7 +126,7 @@ describe('ActivityScreen', () => {
   });
 
   it('renders activity summary and recent timeline items', () => {
-    const { getAllByText, getByText } = render(<ActivityScreen />);
+    const { getAllByText, getByTestId, getByText } = render(<ActivityScreen />);
 
     expect(getAllByText('Activity').length).toBeGreaterThan(0);
     expect(getByText('Hours given')).toBeTruthy();
@@ -133,6 +136,8 @@ describe('ActivityScreen', () => {
     expect(getByText('Given')).toBeTruthy();
     expect(getByText('Received')).toBeTruthy();
     expect(getByText('Gardening')).toBeTruthy();
+    fireEvent.press(getByTestId('activity-manage-skills'));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/skills');
     expect(getByText('Posted an update')).toBeTruthy();
   });
 

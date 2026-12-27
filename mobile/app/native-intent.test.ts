@@ -104,6 +104,8 @@ describe('native intent route rewriting', () => {
     expect(mapSystemPathToNativeRoute('/jobs/44/applications')).toBe('/(modals)/job-pipeline?id=44');
     expect(mapSystemPathToNativeRoute('/volunteering/7')).toBe('/(modals)/volunteering-detail?id=7');
     expect(mapSystemPathToNativeRoute('/endorsements')).toBe('/(modals)/endorsements');
+    expect(mapSystemPathToNativeRoute('/skills?skill=Bread%20baking')).toMatch(/^\/\(modals\)\/skills\?skill=Bread(%20|\+)baking$/);
+    expect(mapSystemPathToNativeRoute('/settings?tab=skills')).toBe('/(modals)/skills');
     expect(mapSystemPathToNativeRoute('/marketplace/offers')).toBe('/(modals)/marketplace-offers');
     expect(mapSystemPathToNativeRoute('/marketplace/tools')).toBe('/(modals)/marketplace-tools');
   });

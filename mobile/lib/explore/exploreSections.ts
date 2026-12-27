@@ -25,8 +25,10 @@ import type {
   ExplorePoll,
   ExplorePost,
   ExploreVolunteeringOpportunity,
+  ExploreWantedSkill,
 } from '@/lib/api/explore';
 import { parseServerInstant } from '@/lib/feed/feedCard';
+import { skillHref } from '@/lib/skills/skills';
 import { appSeed, coverSeed } from '@/lib/theme/itemColours';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { formatDecimal } from '@/lib/utils/decimal';
@@ -41,7 +43,7 @@ export type ExploreTab = 'all' | 'forYou' | 'listings' | 'people' | 'events' | '
 export const EXPLORE_TABS: readonly ExploreTab[] = ['all', 'forYou', 'listings', 'people', 'events', 'groups'];
 
 export type SectionKey =
-  | 'recommended' | 'events' | 'nearYou' | 'popularListings' | 'people' | 'groups' | 'posts'
+  | 'recommended' | 'events' | 'nearYou' | 'popularListings' | 'people' | 'skills' | 'groups' | 'posts'
   | 'volunteering' | 'organisations' | 'polls' | 'blog' | 'jobs' | 'contributors';
 
 export interface ExploreFact {
@@ -95,6 +97,8 @@ interface SectionBase {
   /** The routes it opens: the section is left out when the community has one switched off. */
   routes: readonly string[];
   seeAll: Href;
+  /** Where it opens something else than all of these. */
+  seeAllLabel?: string;
 }
 
 export type ExploreSectionModel = SectionBase & (
@@ -109,6 +113,7 @@ const SECTIONS: readonly SectionBase[] = [
   { key: 'nearYou', tabs: ['forYou', 'listings'], shortList: 2, routes: ['exchanges', 'exchange-detail'], seeAll: { pathname: '/(tabs)/exchanges', params: { near: '1' } } as unknown as Href },
   { key: 'popularListings', tabs: ['listings'], shortList: 2, routes: ['exchanges', 'exchange-detail'], seeAll: { pathname: '/(tabs)/exchanges', params: { all: '1' } } as unknown as Href },
   { key: 'people', tabs: ['people', 'forYou'], shortList: 12, routes: ['members', 'member-profile'], seeAll: '/(modals)/members' as Href },
+  { key: 'skills', tabs: ['people', 'forYou'], shortList: 3, routes: ['skills'], seeAll: { pathname: '/(modals)/skills', params: { tab: 'find' } } as unknown as Href, seeAllLabel: 'endorsements:tabs.find' },
   { key: 'groups', tabs: ['groups'], shortList: 2, routes: ['groups', 'group-detail'], seeAll: '/(modals)/groups' as Href },
   { key: 'posts', tabs: ['forYou'], shortList: 2, routes: ['home', 'feed-item-detail'], seeAll: '/(tabs)/home' as Href },
   { key: 'volunteering', tabs: [], shortList: 2, routes: ['volunteering', 'volunteering-detail'], seeAll: '/(modals)/volunteering' as Href },
@@ -285,6 +290,16 @@ function organisationRow(organisation: ExploreOrganisation, t: TFunction): Explo
   });
 }
 
+function wantedSkillRow(skill: ExploreWantedSkill, t: TFunction): ExploreRowModel {
+  return row(`skills-${skill.skill_name}`, {
+    title: oneLine(skill.skill_name),
+    facts: fact('people-outline', t('skillWanted', { count: skill.request_count })),
+    icon: 'sparkles-outline',
+    seed: skill.skill_name,
+    href: skillHref(skill.skill_name),
+  });
+}
+
 function pollRow(poll: ExplorePoll, t: TFunction): ExploreRowModel {
   const closes = dayLabel(poll.closes_at);
   return row(`polls-${poll.id}`, {
@@ -377,6 +392,7 @@ export function buildExploreSections(data: ExploreData, { t, viewerId, isAllowed
     nearYou: { rows: near.map((item) => listingRow('nearYou', item, t)) },
     popularListings: { rows: withoutRepeats(popular, higherUp).map((item) => listingRow('popularListings', item, t)) },
     people: { people: people.map((item) => person('people', item, t)) },
+    skills: { rows: (data.in_demand_skills ?? []).map((item) => wantedSkillRow(item, t)) },
     groups: { rows: uniqueById(data.active_groups ?? []).map((item) => groupRow(item, t)) },
     posts: { rows: uniqueById(data.trending_posts ?? []).map((item) => postRow(item, t)) },
     volunteering: { rows: uniqueById(data.volunteering_opportunities ?? []).map((item) => volunteeringRow(item)) },

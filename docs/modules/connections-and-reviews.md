@@ -208,9 +208,19 @@ Leaving a review awards XP via `GamificationService::awardXP($userId, XP_VALUES[
 
 ### Overview
 
-Any authenticated member may endorse another member's named skill with an optional short comment (max 500 chars). Endorsements are unique per `(endorser_id, endorsed_id, skill_name, tenant_id)`. The `skill_name` is a free-text string (max 100 chars) and may optionally reference a `skill_id` from the `skills` table (denormalised for display flexibility).
+Any authenticated member may endorse another member's named skill with an optional short comment (max 500 chars). Endorsements are unique per `(endorser_id, endorsed_id, skill_name, tenant_id)`. The `skill_name` is a string (max 100 chars) and may optionally reference a `skill_id` from the `skills` table (denormalised for display flexibility).
+
+`EndorsementService::endorse()` accepts only a skill the other member offers (`SKILL_NOT_LISTED` otherwise), on a profile the caller may open. The lists of endorsers and the most-endorsed list leave out members who are suspended, have moved community, or have a block with the viewer; the most-endorsed list also follows the directory's own rules.
 
 Results are grouped by skill name on the profile page — each skill shows an endorser count and the list of endorsers with avatars.
+
+### Where a member's skills are kept
+
+`user_skills` is the record: name, category, level, and whether the member offers the skill or wants help with it. `users.skills` is a comma-separated **copy of the offered names**, for member search. `App\Services\MemberSkillList` is the only way between the two: every write to `user_skills` calls `refreshCopy()`, and a profile's `skills` field comes from `offered()`, which reads the rows only: a name left in the copy would bring a removed skill back. Never write `users.skills` on its own.
+
+Every "who can do X" list and count starts from `SkillTaxonomyService::findableSkills()`, so a number and the list it opens cannot disagree.
+
+In the phone app both `/skills` and `/endorsements` open one page (`mobile/components/skills/`), on the member's own skills and on their endorsements. It takes `tab` (`mine`, `endorsements`, `find`), `skill` (the members with that skill) and `category`.
 
 ### Peer endorsements (distinct mechanism)
 

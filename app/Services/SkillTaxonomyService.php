@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Jobs\FillCategoryNameTranslations;
 use App\Support\Members\MemberDirectoryVisibility;
 use App\Support\Members\MemberProfileVisibility;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -53,9 +54,9 @@ class SkillTaxonomyService
     }
 
     /**
-     * Get the full taxonomy tree for a tenant.
+     * Get the full taxonomy tree for a tenant, counted for this viewer.
      */
-    public function getTree(bool $activeOnly = true): array
+    public function getTree(bool $activeOnly = true, ?int $viewerId = null): array
     {
         $tenantId = TenantContext::getId();
 
@@ -83,7 +84,7 @@ class SkillTaxonomyService
                 ->all();
         }
 
-        return $this->buildTree($this->withCounts($rows, (int) $tenantId));
+        return $this->buildTree($this->withCounts($rows, (int) $tenantId, $viewerId));
     }
 
     /**
@@ -339,7 +340,7 @@ class SkillTaxonomyService
                 'us.proficiency as proficiency_level',
                 'us.is_offering', 'us.is_requesting', 'us.created_at',
                 'sc.name as category_name', 'sc.slug as category_slug',
-                DB::raw('(SELECT COUNT(*) FROM skill_endorsements se WHERE se.endorsed_id = us.user_id AND se.skill_name = us.skill_name AND se.tenant_id = us.tenant_id) as endorsement_count')
+                DB::raw('(SELECT COUNT(*) FROM skill_endorsements se JOIN users e ON e.id = se.endorser_id AND e.tenant_id = se.tenant_id AND e.status = \'active\' WHERE se.endorsed_id = us.user_id AND se.skill_name = us.skill_name AND se.tenant_id = us.tenant_id) as endorsement_count')
             )
             ->orderBy('us.skill_name')
             ->get()
@@ -357,7 +358,7 @@ class SkillTaxonomyService
         $tenantId = TenantContext::getId();
 
         $skillName = trim($data['skill_name'] ?? '');
-        if (empty($skillName) || strlen($skillName) > 100) {
+        if ($skillName === '' || mb_strlen($skillName) > 100) {
             self::$errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api.skill_name_required_max'), 'field' => 'skill_name'];
             return null;
         }
@@ -384,7 +385,7 @@ class SkillTaxonomyService
             return null;
         }
 
-        return DB::table('user_skills')->insertGetId([
+        $id = DB::table('user_skills')->insertGetId([
             'user_id'        => $userId,
             'tenant_id'      => $tenantId,
             'category_id'    => $categoryId,
@@ -393,6 +394,9 @@ class SkillTaxonomyService
             'is_offering'    => (int) (bool) ($data['is_offering'] ?? true),
             'is_requesting'  => (int) (bool) ($data['is_requesting'] ?? false),
         ]);
+        MemberSkillList::refreshCopy($userId, (int) $tenantId);
+
+        return $id;
     }
 
     /** Records an error and answers false when the category is not one of this community's (F-682). */
@@ -413,11 +417,17 @@ class SkillTaxonomyService
      */
     public function removeSkill(int $userId, int $userSkillId): bool
     {
-        return DB::table('user_skills')
+        $tenantId = TenantContext::getId();
+        $removed = DB::table('user_skills')
             ->where('id', $userSkillId)
             ->where('user_id', $userId)
-            ->where('tenant_id', TenantContext::getId())
+            ->where('tenant_id', $tenantId)
             ->delete() > 0;
+        if ($removed) {
+            MemberSkillList::refreshCopy($userId, (int) $tenantId);
+        }
+
+        return $removed;
     }
 
     /**
@@ -441,7 +451,8 @@ class SkillTaxonomyService
 
         $updates = [];
 
-        if (isset($data['category_id'])) {
+        // Sent as null, it takes the skill out of its category.
+        if (array_key_exists('category_id', $data)) {
             $updates['category_id'] = ! empty($data['category_id']) ? (int) $data['category_id'] : null;
             if (! $this->categoryIsOurs($updates['category_id'], $tenantId)) {
                 return false;
@@ -470,6 +481,9 @@ class SkillTaxonomyService
             ->where('user_id', $userId)
             ->where('tenant_id', $tenantId)
             ->update($updates);
+        if (isset($updates['is_offering'])) {
+            MemberSkillList::refreshCopy($userId, (int) $tenantId);
+        }
 
         return true;
     }
@@ -479,57 +493,143 @@ class SkillTaxonomyService
      */
     public function removeUserSkill(int $userId, int $skillId): bool
     {
-        $tenantId = TenantContext::getId();
-
-        DB::table('user_skills')
-            ->where('id', $skillId)
-            ->where('user_id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->delete();
+        // Already gone is what the member asked for, so it is not a failure.
+        $this->removeSkill($userId, $skillId);
 
         return true;
     }
 
     /**
      * Search/autocomplete skills across the tenant (by user skill names).
+     *
+     * One row per skill, with the members this viewer would find under it and
+     * the category most of them file it under.
      */
-    public function searchSkills(string $query, int $limit = 20): array
+    public function searchSkills(string $query, int $limit = 20, ?int $viewerId = null): array
     {
-        $tenantId = TenantContext::getId();
+        $tenantId = (int) TenantContext::getId();
 
-        return DB::table('user_skills')
-            ->where('tenant_id', $tenantId)
-            ->where('skill_name', 'LIKE', '%' . $query . '%')
-            ->groupBy('skill_name', 'category_id')
-            ->orderByDesc(DB::raw('COUNT(*)'))
-            ->orderBy('skill_name')
+        $names = $this->findableSkills($tenantId, $viewerId)
+            ->where('us.skill_name', 'LIKE', '%' . addcslashes($query, '%_\\') . '%')
+            ->groupBy('us.skill_name')
+            ->orderByDesc(DB::raw('COUNT(DISTINCT u.id)'))
+            ->orderBy('us.skill_name')
             ->limit($limit)
-            ->select('skill_name', 'category_id', DB::raw('COUNT(*) as user_count'))
+            ->select('us.skill_name', DB::raw('COUNT(DISTINCT u.id) as user_count'))
+            ->get();
+        if ($names->isEmpty()) {
+            return [];
+        }
+
+        $usual = $this->findableSkills($tenantId, $viewerId)
+            ->join('skill_categories as sc', fn ($join) => $join->on('sc.id', '=', 'us.category_id')->on('sc.tenant_id', '=', 'us.tenant_id'))
+            ->where('sc.is_active', 1)
+            ->whereIn('us.skill_name', $names->pluck('skill_name')->all())
+            ->groupBy('us.skill_name', 'us.category_id')
+            ->orderBy(DB::raw('COUNT(*)'))
+            ->select('us.skill_name', 'us.category_id')
+            ->get()
+            // Rarest first, so the most used category is the one that stays.
+            ->mapWithKeys(fn ($r) => [mb_strtolower($r->skill_name) => (int) $r->category_id]);
+
+        return $names->map(fn ($r) => [
+            'skill_name' => $r->skill_name,
+            'category_id' => $usual[mb_strtolower($r->skill_name)] ?? null,
+            'user_count' => (int) $r->user_count,
+        ])->all();
+    }
+
+    /**
+     * Get skills breakdown for a category (with user counts).
+     *
+     * The numbers are the members getMembersWithSkill() lists for the skill.
+     * They counted everyone, so a skill promised "4 members" and opened on
+     * nobody when those members were suspended, hidden or blocked.
+     */
+    public function getCategorySkills(int $categoryId, ?int $viewerId = null): array
+    {
+        $tenantId = (int) TenantContext::getId();
+
+        $names = $this->findableSkills($tenantId, $viewerId)
+            ->where('us.category_id', $categoryId)
+            ->distinct()
+            ->pluck('us.skill_name')
+            ->all();
+        if ($names === []) {
+            return [];
+        }
+
+        // Counted by name in every category, as the member list is.
+        return $this->findableSkills($tenantId, $viewerId)
+            ->whereIn('us.skill_name', $names)
+            ->groupBy('us.skill_name')
+            ->orderByDesc(DB::raw('COUNT(DISTINCT u.id)'))
+            ->orderBy('us.skill_name')
+            ->select(
+                'us.skill_name',
+                DB::raw('COUNT(DISTINCT u.id) as user_count'),
+                DB::raw('CAST(SUM(us.is_offering) AS SIGNED) as offering_count'),
+                DB::raw('CAST(SUM(us.is_requesting) AS SIGNED) as requesting_count')
+            )
             ->get()
             ->map(fn ($r) => (array) $r)
             ->all();
     }
 
     /**
-     * Get skills breakdown for a category (with user counts).
+     * The skills of the members this viewer could find: `us` is the skill, `u`
+     * the member. Every list and every count of "who can do X" starts here, so
+     * a number and the list behind it cannot disagree.
      */
-    public function getCategorySkills(int $categoryId): array
+    private function findableSkills(int $tenantId, ?int $viewerId): Builder
     {
-        $tenantId = TenantContext::getId();
+        $query = $this->listedSkills($tenantId);
+        MemberProfileVisibility::applyToQuery($query, $tenantId, $viewerId, 'u', MemberProfileVisibility::viewerIsAdmin($viewerId));
+        BlockUserService::applyBilateralExclusion($query, $tenantId, (int) $viewerId, 'u.id');
 
-        return DB::table('user_skills')
-            ->where('tenant_id', $tenantId)
-            ->where('category_id', $categoryId)
-            ->groupBy('skill_name')
-            ->orderByDesc(DB::raw('COUNT(*)'))
-            ->select(
-                'skill_name',
-                DB::raw('COUNT(*) as user_count'),
-                DB::raw('SUM(is_offering) as offering_count'),
-                DB::raw('SUM(is_requesting) as requesting_count')
-            )
+        return $query;
+    }
+
+    /** The skills of members the directory lists, before anything that depends on who is looking. */
+    private function listedSkills(int $tenantId): Builder
+    {
+        $query = DB::table('user_skills as us')
+            ->join('users as u', function ($join) {
+                $join->on('u.id', '=', 'us.user_id')
+                     ->whereColumn('u.tenant_id', 'us.tenant_id');
+            })
+            ->where('us.tenant_id', $tenantId)
+            ->where('u.status', 'active');
+
+        MemberDirectoryVisibility::applyToQuery($query, $tenantId, 'u');
+
+        return $query;
+    }
+
+    /**
+     * The skills members most want help with, for a list the whole community
+     * shares: only members any signed-in member could find are counted.
+     *
+     * @return list<array{skill_name: string, request_count: int, offer_count: int}>
+     */
+    public function mostWanted(int $tenantId, int $limit): array
+    {
+        return $this->listedSkills($tenantId)
+            ->where('u.is_approved', 1)
+            ->where(static fn ($open) => $open->whereNull('u.privacy_profile')->orWhereIn('u.privacy_profile', ['public', 'members']))
+            ->groupBy('us.skill_name')
+            ->selectRaw('us.skill_name, SUM(us.is_requesting = 1) AS request_count, SUM(us.is_offering = 1) AS offer_count')
+            ->havingRaw('request_count > 0')
+            ->orderByDesc('request_count')
+            ->orderBy('us.skill_name')
+            ->limit($limit)
             ->get()
-            ->map(fn ($r) => (array) $r)
+            ->map(static fn ($row): array => [
+                'skill_name' => (string) $row->skill_name,
+                'request_count' => (int) $row->request_count,
+                'offer_count' => (int) $row->offer_count,
+            ])
+            ->values()
             ->all();
     }
 
@@ -547,27 +647,10 @@ class SkillTaxonomyService
     {
         $tenantId = (int) TenantContext::getId();
 
-        $query = DB::table('user_skills as us')
-            ->join('users as u', function ($join) {
-                $join->on('u.id', '=', 'us.user_id')
-                     ->whereColumn('u.tenant_id', 'us.tenant_id');
-            })
-            ->where('us.tenant_id', $tenantId)
-            ->where('us.skill_name', $skillName)
-            ->where('u.status', 'active');
-
-        MemberDirectoryVisibility::applyToQuery($query, $tenantId, 'u');
-        $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($viewerId);
-        MemberProfileVisibility::applyToQuery($query, $tenantId, $viewerId, 'u', $viewerIsAdmin);
+        $query = $this->findableSkills($tenantId, $viewerId)
+            ->where('us.skill_name', $skillName);
         // E-122: surnames are for staff of the community (brokers too).
         $viewerSeesSurnames = MemberProfileVisibility::viewerSeesSurnames($viewerId);
-
-        if ($viewerId !== null && $viewerId > 0) {
-            $blockedIds = array_map('intval', BlockUserService::getBlockedPairIds($viewerId));
-            if ($blockedIds !== []) {
-                $query->whereNotIn('u.id', $blockedIds);
-            }
-        }
 
         return $query
             ->orderByRaw("FIELD(us.proficiency, 'expert', 'advanced', 'intermediate', 'beginner')")
@@ -597,20 +680,14 @@ class SkillTaxonomyService
     /**
      * How much each category holds. `skills_count` is the length of the list
      * getCategorySkills() gives for it, so the directory's number and the list
-     * it opens agree; `members_count` is the active members with a skill in it.
+     * it opens agree; `members_count` is the members it would find in it.
      *
      * @param list<array<string, mixed>> $rows
      * @return list<array<string, mixed>>
      */
-    private function withCounts(array $rows, int $tenantId): array
+    private function withCounts(array $rows, int $tenantId, ?int $viewerId): array
     {
-        $counts = DB::table('user_skills as us')
-            ->leftJoin('users as u', function ($join) use ($tenantId): void {
-                $join->on('u.id', '=', 'us.user_id')
-                    ->where('u.tenant_id', '=', $tenantId)
-                    ->where('u.status', '=', 'active');
-            })
-            ->where('us.tenant_id', $tenantId)
+        $counts = $this->findableSkills($tenantId, $viewerId)
             ->whereNotNull('us.category_id')
             ->groupBy('us.category_id')
             ->selectRaw('us.category_id, COUNT(DISTINCT us.skill_name) AS skills_count, COUNT(DISTINCT u.id) AS members_count')

@@ -510,6 +510,8 @@ describe('your own profile', () => {
     expect(getMember).toHaveBeenCalledWith(1);
     await press(screen.getByTestId('profile-edit'));
     expect(router.push).toHaveBeenLastCalledWith('/(modals)/edit-profile');
+    await press(screen.getByTestId('profile-manage-skills'));
+    expect(router.push).toHaveBeenLastCalledWith('/(modals)/skills');
     await press(screen.getByTestId('profile-stat-hours-given'));
     expect(router.push).toHaveBeenLastCalledWith('/(modals)/wallet');
     await press(screen.getByTestId('profile-stat-groups'));

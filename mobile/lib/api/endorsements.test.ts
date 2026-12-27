@@ -27,14 +27,15 @@ import {
   removeSkillEndorsement,
   addSkill,
   removeSkill,
-  getAvailableSkills,
+  findSkills,
+  updateSkill,
   getMembersWithSkill,
   getSkillCategory,
   getSkillCategories,
 } from './endorsements';
-import type { EndorsementsResponse, Skill, Endorsement } from './endorsements';
+import type { EndorsementsResponse, SkillDetails, Endorsement } from './endorsements';
 
-const mockSkill: Skill = { id: 10, name: 'Gardening', category: 'Outdoors' };
+const mockSkill = { id: 10, name: 'Gardening', category: 'Outdoors' };
 
 const mockEndorsement: Endorsement = {
   id: 1,
@@ -56,6 +57,9 @@ const mockRawSkillsResponse = {
       skill_name: 'Gardening',
       category_name: 'Outdoors',
       endorsement_count: '2',
+      proficiency_level: 'expert',
+      is_offering: 1,
+      is_requesting: 0,
     },
   ],
 };
@@ -123,18 +127,19 @@ describe('getUserEndorsements', () => {
 describe('getMySkills', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
-  it('calls /api/v2/users/me/skills and returns skills + endorsements', async () => {
+  it('reads each skill with its level, direction and category', async () => {
     (api.get as jest.Mock).mockResolvedValue(mockRawSkillsResponse);
     const result = await getMySkills();
     expect(api.get).toHaveBeenCalledWith('/api/v2/users/me/skills');
-    expect(result.data.skills).toHaveLength(1);
-    expect(result.data.skills[0]).toEqual({
-      id: 10,
-      name: 'Gardening',
-      category: 'Outdoors',
-      endorsement_count: 2,
-    });
-    expect(result.data.endorsements).toHaveLength(0);
+    expect(result.data).toEqual([{
+      id: 10, name: 'Gardening', category: 'Outdoors', category_id: null, level: 'expert',
+      offering: true, requesting: false, endorsement_count: 2,
+    }]);
+  });
+
+  it('gives no level for one this app does not know', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [{ id: 1, skill_name: 'Chess', proficiency_level: 'guru' }] });
+    expect((await getMySkills()).data[0].level).toBeNull();
   });
 });
 
@@ -188,14 +193,29 @@ describe('removeSkillEndorsement', () => {
   });
 });
 
+const details: SkillDetails = { category_id: null, level: 'beginner', offering: true, requesting: true };
+
 describe('addSkill', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
-  it('sends POST with skill name to /api/v2/users/me/skills', async () => {
+  it('sends everything the member said, and reads back all their skills', async () => {
     (api.post as jest.Mock).mockResolvedValue(mockRawSkillsResponse);
-    const result = await addSkill('Cooking');
-    expect(api.post).toHaveBeenCalledWith('/api/v2/users/me/skills', { skill_name: 'Cooking' });
-    expect(result.data.name).toBe('Cooking');
+    const result = await addSkill('Cooking', details);
+    expect(api.post).toHaveBeenCalledWith('/api/v2/users/me/skills', {
+      skill_name: 'Cooking', category_id: null, proficiency_level: 'beginner', is_offering: true, is_requesting: true,
+    });
+    expect(result.data[0].name).toBe('Gardening');
+  });
+});
+
+describe('updateSkill', () => {
+  it('sends the change, and zero to take a skill out of its category', async () => {
+    (api.put as jest.Mock).mockResolvedValue(mockRawSkillsResponse);
+    const result = await updateSkill(10, details);
+    expect(api.put).toHaveBeenCalledWith('/api/v2/users/me/skills/10', {
+      category_id: 0, proficiency_level: 'beginner', is_offering: true, is_requesting: true,
+    });
+    expect(result.data).toHaveLength(1);
   });
 });
 
@@ -214,21 +234,33 @@ describe('removeSkill', () => {
   });
 });
 
-describe('getAvailableSkills', () => {
+describe('findSkills', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
-  it('calls /api/v2/skills/search and returns skill list', async () => {
-    (api.get as jest.Mock).mockResolvedValue(mockRawSkillsResponse);
-    const result = await getAvailableSkills('garden');
-    expect(api.get).toHaveBeenCalledWith('/api/v2/skills/search', { q: 'garden' });
-    expect(result.data).toHaveLength(1);
-    expect(result.data[0].name).toBe('Gardening');
+  it('puts together a skill an older server sends once for each category', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [
+      { skill_name: 'Gardening', category_id: null, user_count: '2' },
+      { skill_name: 'gardening', category_id: 4, user_count: 1 },
+      { skill_name: 'Garden design', category_id: 4, user_count: 1 },
+    ] });
+    const result = await findSkills(' garden ');
+    expect(api.get).toHaveBeenCalledWith('/api/v2/skills/search', { q: 'garden', limit: '50' });
+    expect(result.data).toEqual([
+      { name: 'Gardening', category_id: 4, members: 3 },
+      { name: 'Garden design', category_id: 4, members: 1 },
+    ]);
   });
 
-  it('does not call the API for an empty search', async () => {
-    const result = await getAvailableSkills();
+  it('says when the answer was cut short, counting the rows as they were sent', async () => {
+    const row = { skill_name: 'Gardening', category_id: null, user_count: 1 };
+    (api.get as jest.Mock).mockResolvedValue({ data: [row, row] });
+    expect(await findSkills('ga', 2)).toMatchObject({ data: [{ members: 2 }], more: true });
+    expect((await findSkills('ga', 3)).more).toBe(false);
+  });
+
+  it('does not ask for nothing', async () => {
+    expect((await findSkills('  ')).data).toEqual([]);
     expect(api.get).not.toHaveBeenCalled();
-    expect(result.data).toEqual([]);
   });
 });
 

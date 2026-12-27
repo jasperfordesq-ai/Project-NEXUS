@@ -1451,7 +1451,7 @@ class UserService
             'location'          => $user->location,
             'latitude'          => $user->latitude,
             'longitude'         => $user->longitude,
-            'skills'            => $user->skills ? array_map('trim', explode(',', $user->skills)) : null,
+            'skills'            => MemberSkillList::offered($user),
             'profile_type'      => $user->profile_type ?? 'individual',
             'organization_name' => $user->organization_name,
             'created_at'        => $user->created_at?->toISOString(),

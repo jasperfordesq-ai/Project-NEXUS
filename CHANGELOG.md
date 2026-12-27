@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Administrators can see where each invitation stands.** For anyone who has never signed in, the member list and the member's page now say whether the "Set your password" button in their email still works and until when, whether it has run out or is waiting to be sent, or whether they have a password and only need to sign in. `GET /v2/admin/users` and `GET /v2/admin/users/{id}` add `invitation` (`state` and `works_until`), which is null once a member has signed in. On a phone or tablet the member list is shown as cards, and it no longer scrolls sideways on any screen.
 - **"Who can join" shows who last changed it.** Every change is recorded with the old and the new choice, whichever page made it (Settings, Registration policy or System configuration), including one made by a manager from the community above or by the platform team. It is shown under the setting and in the activity log. `GET /v2/admin/settings` adds `registration_mode_last_change`.
+- **Phone app: Skills & Endorsements is a new page.** A member sees apart what they can help with and what they want help with, each with its level, category and number of endorsements, and can change a skill as well as add or remove one. Endorsements are newest first, can be shown for one skill, and open the member who gave them. "Find skills" has a search box, subcategories, and a page of its own for each skill with who can help and who is looking for help. The member's own profile and the activity page lead to it, links to one skill or category open it, and Explore shows the skills members most want help with.
 
 ### Changed
 
@@ -270,6 +271,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The accessible form for a challenge saves every answer.** It threw away the prize, the category in words, the number of ideas per person, the cover picture and the status, so a challenge saved as a draft was published at once. Changing the status from the manage page never worked either. Emptying a box now clears the stored answer, and a number of ideas that is not a whole number is refused beside its box.
 - **A draft challenge is not shown in the feed.** Its title and description were added to the community feed as soon as it was saved, so every member could read it. Archived challenges are left out too. An existing draft disappears from the feed as well, and appears once the challenge is opened.
 - **Phone app: the example of a closing time works in every language.** In French, Italian and Portuguese it showed a format that the form refused.
+- **A skill added on the skills page now reaches the member's profile, member search and matching.** The skills page and the profile kept two separate lists, so a new skill showed on the skills page only, could not be endorsed, and did not help anybody find the member. There is now one list. A migration brings the skills of older members into it without losing any.
+- **The number of members beside a skill is the number you then see.** Members who are hidden, suspended or blocked were counted but not listed, and a skill filed under two categories was listed twice in a search. A skill can now also be taken out of its category.
+- **Main website: a member's profile shows how often each skill is endorsed.** The number was missing for everybody, and a skill the reader had endorsed looked as if they had not, so pressing it again was refused.
+- **Suggested connections name the skills two members share.** The list was always empty.
 
 ### Security
 
@@ -303,6 +308,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Only a file that begins like a photo is measured (F-716).** PHP 8.5 also measures SVG drawings, and a small hostile one named like a photo could have kept a web process busy for up to two minutes. Podcast recordings, which can carry such a cover, are read in a process with a time and memory limit. PHP 8.2 does not have the problem, so it never reached the live site.
 - **The size of an uploaded photo is checked before the photo is measured (F-717).** Measuring a 99 MB photo made of tiny blocks takes 22 seconds, and it was then refused for its size.
 - **The step that removes hidden details from uploaded pictures no longer reports success for kinds it cannot clean (F-709).** No such file could get that far.
+- **Skills and endorsements follow the member's privacy settings.** Any words could be endorsed on any member, also on a profile the caller could not open. An endorsement now needs a skill that member offers and a profile the caller may see. Suspended, moved and blocked members no longer show in the lists of who endorsed whom, and the most-endorsed list leaves out members who are not in the directory. Erasing an account now also deletes the skills it listed, which until now still counted in the community's skill directory.
 
 ## [3.5.0] - 2026-12-23
 

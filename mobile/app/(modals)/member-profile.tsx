@@ -368,7 +368,7 @@ function MemberProfilePage({ memberId, tenantId, federated }: { memberId: number
         ) : null}
 
         {skills.length > 0 ? (
-          <ProfileSkills memberId={memberId} name={name} skills={skills} endorsements={data.endorsements} viewerId={user?.id} canEndorse={!isOwn && !federated} />
+          <ProfileSkills memberId={memberId} name={name} skills={skills} endorsements={data.endorsements} viewerId={user?.id} canEndorse={!isOwn && !federated} isOwn={isOwn} />
         ) : isOwn ? (
           <EventSection title={t('profile.skills')} icon="sparkles-outline">
             <EventLinkRow icon="add-circle-outline" title={t('profile.addSkills')} detail={t('profile.addSkillsHint')} onPress={() => router.push('/(modals)/skills')} testID="profile-add-skills" />

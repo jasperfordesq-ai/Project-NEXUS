@@ -234,6 +234,26 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('button', { name: /^translate/i })).toBeInTheDocument();
   });
 
+  // The server sends a list, one row per skill. It was read as if the keys were the skills'
+  // names, so everybody had 0 endorsements and a second press was refused.
+  it('shows how often a skill is endorsed, and whether the reader did', async () => {
+    const base = mockApiGet.getMockImplementation()!;
+    mockApiGet.mockImplementation((url: string) => {
+      if (url.includes('/v2/members/42/endorsements')) {
+        return Promise.resolve({ success: true, data: { endorsements: [
+          { skill_name: 'cooking', count: 3, endorsed_by_ids: '7,1,9' },
+          { skill_name: 'Driving', count: 2, endorsed_by_ids: '11,12' },
+        ] } });
+      }
+      return url.includes('/v2/users/') && !url.includes('block-status')
+        ? base(url).then((res: { data: Record<string, unknown> }) => ({ ...res, data: { ...res.data, skills: ['Cooking', 'Driving'] } }))
+        : base(url);
+    });
+    render(<ProfilePage />);
+    expect(await screen.findByRole('button', { name: /remove.*Cooking/i })).toHaveTextContent('3');
+    expect(screen.getByRole('button', { name: /endorse.*Driving/i })).toHaveTextContent('2');
+  });
+
   it('hides direct message creation when direct messaging is disabled', async () => {
     mockUseFeature.mockImplementation((feature: string) => feature !== 'direct_messaging');
     render(<ProfilePage />);

@@ -260,7 +260,8 @@
     "transferConfirmMessage_two": "Bogfar {{count}} uair ó do sparán chuig {{name}} i {{community}}. Ní féidir é seo a chur ar ceal san aip.",
     "transferConfirmMessage_few": "Bogfar {{count}} huaire ó do sparán chuig {{name}} i {{community}}. Ní féidir é seo a chur ar ceal san aip.",
     "transferConfirmMessage_many": "Bogfar {{count}} n-uaire ó do sparán chuig {{name}} i {{community}}. Ní féidir é seo a chur ar ceal san aip.",
-    "transferConfirmMessage_other": "Bogfar {{count}} uair ó do sparán chuig {{name}} i {{community}}. Ní féidir é seo a chur ar ceal san aip."
+    "transferConfirmMessage_other": "Bogfar {{count}} uair ó do sparán chuig {{name}} i {{community}}. Ní féidir é seo a chur ar ceal san aip.",
+    "manageSkills": "Bainistigh mo scileanna"
   },
   "collections": {
     "removeConfirmTitle": "An mír shábháilte seo a bhaint?",

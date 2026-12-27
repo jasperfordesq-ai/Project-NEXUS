@@ -45,7 +45,7 @@ class SkillTaxonomyController extends BaseApiController
             return $this->respondWithData(TaxonomyNameLocalizer::localize('skill_categories', $categories));
         }
 
-        $tree = $this->skillTaxonomyService->getTree();
+        $tree = $this->skillTaxonomyService->getTree(true, $this->getOptionalUserId());
 
         return $this->respondWithData(TaxonomyNameLocalizer::localizeTree('skill_categories', $tree));
     }
@@ -60,7 +60,7 @@ class SkillTaxonomyController extends BaseApiController
         }
 
         $category = TaxonomyNameLocalizer::localize('skill_categories', [$category])[0];
-        $category['skills'] = $this->skillTaxonomyService->getCategorySkills((int) $id);
+        $category['skills'] = $this->skillTaxonomyService->getCategorySkills((int) $id, $this->getOptionalUserId());
 
         return $this->respondWithData($category);
     }
@@ -139,7 +139,7 @@ class SkillTaxonomyController extends BaseApiController
         }
 
         $limit = $this->queryInt('limit', 20, 1, 50);
-        $results = $this->skillTaxonomyService->searchSkills($query, $limit);
+        $results = $this->skillTaxonomyService->searchSkills($query, $limit, $this->getOptionalUserId());
 
         return $this->respondWithData($results);
     }

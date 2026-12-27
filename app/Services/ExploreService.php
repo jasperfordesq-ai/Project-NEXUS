@@ -1683,30 +1683,7 @@ class ExploreService
     private function getInDemandSkills(int $tenantId): array
     {
         try {
-            $tableExists = DB::select("SHOW TABLES LIKE 'user_skills'");
-            if (empty($tableExists)) {
-                return [];
-            }
-
-            $rows = DB::select("
-                SELECT
-                    us.skill_name,
-                    SUM(CASE WHEN us.is_requesting = 1 THEN 1 ELSE 0 END) AS request_count,
-                    SUM(CASE WHEN us.is_offering = 1 THEN 1 ELSE 0 END) AS offer_count
-                FROM user_skills us
-                JOIN users u ON u.id = us.user_id AND u.tenant_id = ? AND u.status = 'active'
-                WHERE us.tenant_id = ?
-                GROUP BY us.skill_name
-                HAVING request_count > 0
-                ORDER BY request_count DESC
-                LIMIT 12
-            ", [$tenantId, $tenantId]);
-
-            return array_map(fn($row) => [
-                'skill_name' => $row->skill_name,
-                'request_count' => (int) $row->request_count,
-                'offer_count' => (int) $row->offer_count,
-            ], $rows);
+            return app(SkillTaxonomyService::class)->mostWanted($tenantId, 12);
         } catch (\Throwable $e) {
             Log::warning('ExploreService::getInDemandSkills failed', ['error' => $e->getMessage()]);
             return [];

@@ -343,7 +343,7 @@ class MemberActivityService
                 ->where('us.tenant_id', $tenantId)
                 ->select(['us.skill_name', 'us.is_offering', 'us.is_requesting', 'us.proficiency'])
                 ->selectRaw(
-                    "(SELECT COUNT(*) FROM skill_endorsements se WHERE se.endorsed_id = ? AND se.skill_name = us.skill_name AND se.tenant_id = ?) as endorsements",
+                    "(SELECT COUNT(*) FROM skill_endorsements se JOIN users e ON e.id = se.endorser_id AND e.tenant_id = se.tenant_id AND e.status = 'active' WHERE se.endorsed_id = ? AND se.skill_name = us.skill_name AND se.tenant_id = ?) as endorsements",
                     [$userId, $tenantId]
                 )
                 ->orderBy('us.skill_name')

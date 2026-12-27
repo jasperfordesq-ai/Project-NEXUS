@@ -230,7 +230,8 @@
     "transferSuccessMessage_one": "Has enviado {{count}} hora a {{name}}.",
     "transferSuccessMessage_other": "Has enviado {{count}} horas a {{name}}.",
     "transferConfirmMessage_one": "{{count}} hora saldrá de tu monedero y pasará a {{name}} en {{community}}. No se puede deshacer desde la aplicación.",
-    "transferConfirmMessage_other": "{{count}} horas saldrán de tu monedero y pasarán a {{name}} en {{community}}. No se puede deshacer desde la aplicación."
+    "transferConfirmMessage_other": "{{count}} horas saldrán de tu monedero y pasarán a {{name}} en {{community}}. No se puede deshacer desde la aplicación.",
+    "manageSkills": "Gestionar mis habilidades"
   },
   "collections": {
     "removeConfirmTitle": "¿Quitar este elemento guardado?",

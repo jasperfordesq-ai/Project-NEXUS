@@ -230,7 +230,8 @@
     "transferSuccessMessage_one": "{{count}} Stunde an {{name}} gesendet.",
     "transferSuccessMessage_other": "{{count}} Stunden an {{name}} gesendet.",
     "transferConfirmMessage_one": "{{count}} Stunde verlässt dein Zeitkonto und geht an {{name}} in {{community}}. Das lässt sich in der App nicht rückgängig machen.",
-    "transferConfirmMessage_other": "{{count}} Stunden verlassen dein Zeitkonto und gehen an {{name}} in {{community}}. Das lässt sich in der App nicht rückgängig machen."
+    "transferConfirmMessage_other": "{{count}} Stunden verlassen dein Zeitkonto und gehen an {{name}} in {{community}}. Das lässt sich in der App nicht rückgängig machen.",
+    "manageSkills": "Meine Fähigkeiten verwalten"
   },
   "collections": {
     "removeConfirmTitle": "Dieses gespeicherte Element entfernen?",

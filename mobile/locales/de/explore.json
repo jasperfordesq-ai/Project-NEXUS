@@ -33,7 +33,8 @@
     "polls": "Offene Umfragen",
     "blog": "Geschichten aus der Gemeinschaft",
     "jobs": "Stellen",
-    "contributors": "Aktivste Mitglieder"
+    "contributors": "Aktivste Mitglieder",
+    "skills": "Hierbei wird Hilfe gesucht"
   },
   "stats": {
     "title": "Deine Gemeinschaft",
@@ -41,5 +42,8 @@
     "listings": "Aktive Inserate",
     "exchanges": "Tauschvorgänge diesen Monat",
     "hours": "Getauschte Stunden"
-  }
+  },
+  "skillWanted": "{{count}} Person sucht Hilfe",
+  "skillWanted_one": "{{count}} Person sucht Hilfe",
+  "skillWanted_other": "{{count}} Personen suchen Hilfe"
 }

@@ -9,7 +9,9 @@ namespace App\Services;
 use App\Core\TenantContext;
 use App\Models\SkillEndorsement;
 use App\Models\User;
+use App\Support\Members\MemberDirectoryVisibility;
 use App\Support\Members\MemberProfileVisibility;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use App\Support\UserDisplayName;
 
@@ -45,15 +47,15 @@ class EndorsementService
 
         // Validate skill name
         $skillName = trim($skillName);
-        if (empty($skillName) || mb_strlen($skillName) > 100) {
-            self::$errors[] = ['code' => 'VALIDATION_ERROR', 'message' => 'Skill name is required (max 100 chars)', 'field' => 'skill_name'];
+        if ($skillName === '' || mb_strlen($skillName) > 100) {
+            self::$errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api.skill_name_required_max'), 'field' => 'skill_name'];
             return null;
         }
 
         // Check endorsed user exists in the same tenant
         $endorsed = User::where('id', $endorsedId)
             ->where('tenant_id', TenantContext::getId())
-            ->first(['id', 'first_name', 'last_name', 'profile_type', 'organization_name']);
+            ->first(['id', 'tenant_id', 'first_name', 'last_name', 'profile_type', 'organization_name', 'skills']);
         if (!$endorsed) {
             self::$errors[] = ['code' => 'NOT_FOUND', 'message' => __('api_controllers_2.endorsement.member_not_found')];
             return null;
@@ -62,12 +64,26 @@ class EndorsementService
         // F-070: a block in either direction stops skill endorsements.
         BlockUserService::assertNoBlockBetween($endorserId, $endorsedId);
 
+        // A profile this member cannot open is one they cannot endorse, as for
+        // peer endorsements. The answer is the one for a member who is not here.
+        if (!MemberProfileVisibility::canView($endorsedId, $endorserId)) {
+            self::$errors[] = ['code' => 'NOT_FOUND', 'message' => __('api_controllers_2.endorsement.member_not_found')];
+            return null;
+        }
+
         app(SafeguardingInteractionPolicy::class)->assertLocalContactAllowed(
             $endorserId,
             $endorsedId,
             (int) TenantContext::getId(),
             'skill_endorsement',
         );
+
+        // Only a skill the member lists: any words at all could be put on their
+        // endorsements page under the endorser's name otherwise.
+        if (!MemberSkillList::lists($endorsed, $skillName)) {
+            self::$errors[] = ['code' => 'SKILL_NOT_LISTED', 'message' => __('api.skill_not_found'), 'field' => 'skill_name'];
+            return null;
+        }
 
         // Check for existing endorsement
         $existing = SkillEndorsement::query()
@@ -89,13 +105,19 @@ class EndorsementService
             }
         }
 
-        $endorsementRecord = SkillEndorsement::query()->create([
-            'endorser_id' => $endorserId,
-            'endorsed_id' => $endorsedId,
-            'skill_id' => $skillId,
-            'skill_name' => $skillName,
-            'comment' => $comment,
-        ]);
+        try {
+            $endorsementRecord = SkillEndorsement::query()->create([
+                'endorser_id' => $endorserId,
+                'endorsed_id' => $endorsedId,
+                'skill_id' => $skillId,
+                'skill_name' => $skillName,
+                'comment' => $comment,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Two taps at once: the other request has just saved it.
+            self::$errors[] = ['code' => 'ALREADY_ENDORSED', 'message' => __('api_controllers_2.endorsement.already_endorsed')];
+            return null;
+        }
 
         return $endorsementRecord->id;
     }
@@ -171,6 +193,13 @@ class EndorsementService
             ->with(['endorser:id,first_name,last_name,profile_type,organization_name,avatar_url'])
             ->where('endorsed_id', $userId)
             ->where('skill_name', $skillName)
+            // The same members as getEndorsementsForUser().
+            ->whereIn('endorser_id', BlockUserService::applyBilateralExclusion(
+                DB::table('users as u')->where('u.tenant_id', TenantContext::getId())->where('u.status', 'active')->select('u.id'),
+                (int) TenantContext::getId(),
+                (int) $viewerId,
+                'u.id',
+            ))
             ->orderByDesc('created_at')
             ->get()
             ->map(fn (SkillEndorsement $se) => [
@@ -206,7 +235,11 @@ class EndorsementService
         }
 
         $rows = DB::table('skill_endorsements as se')
-            ->join('users as u', 'se.endorser_id', '=', 'u.id')
+            // Only members who can still be opened: a suspended or erased account,
+            // one that left the community, or somebody blocked is not listed.
+            ->join('users as u', fn ($join) => $join->on('se.endorser_id', '=', 'u.id')->on('u.tenant_id', '=', 'se.tenant_id'))
+            ->where('u.status', 'active')
+            ->tap(fn ($query) => BlockUserService::applyBilateralExclusion($query, (int) $tenantId, (int) $viewerId, 'u.id'))
             ->where('se.endorsed_id', $userId)
             ->where('se.tenant_id', $tenantId)
             ->select(
@@ -301,8 +334,17 @@ class EndorsementService
         $tenantId = TenantContext::getId();
 
         $members = DB::table('skill_endorsements as se')
-            ->join('users as u', 'se.endorsed_id', '=', 'u.id')
+            ->join('users as u', fn ($join) => $join->on('se.endorsed_id', '=', 'u.id')->on('u.tenant_id', '=', 'se.tenant_id'))
+            // Counted as the member's own list of endorsements shows them.
+            ->join('users as e', fn ($join) => $join->on('se.endorser_id', '=', 'e.id')->on('e.tenant_id', '=', 'se.tenant_id'))
             ->where('se.tenant_id', $tenantId)
+            ->where('u.status', 'active')
+            ->where('e.status', 'active')
+            // Naming a member here is showing them to the community, so the
+            // directory's own rules decide who appears.
+            ->tap(fn ($query) => MemberDirectoryVisibility::applyToQuery($query, (int) $tenantId, 'u'))
+            ->tap(fn ($query) => MemberProfileVisibility::applyToQuery($query, (int) $tenantId, $viewerId, 'u', MemberProfileVisibility::viewerIsAdmin($viewerId)))
+            ->tap(fn ($query) => BlockUserService::applyBilateralExclusion($query, (int) $tenantId, (int) $viewerId, 'u.id'))
             ->select(
                 'se.endorsed_id as user_id',
                 DB::raw(UserDisplayName::sql('u', 'name')),

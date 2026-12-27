@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Core\TenantContext;
+use App\Services\CrossModuleMatchingService;
 use App\Services\OnboardingConfigService;
 use App\Support\Members\MemberDirectoryVisibility;
 use App\Support\Members\MemberProfileVisibility;
@@ -222,34 +223,17 @@ class ConnectionSuggestionController extends BaseApiController
             ->where('tenant_id', $tenantId)
             ->value('skills');
 
-        $userSkillsList = [];
-        if ($currentUserSkills) {
-            $decoded = json_decode($currentUserSkills, true);
-            if (is_array($decoded)) {
-                $userSkillsList = array_map('strtolower', $decoded);
-            }
-        }
+        $userSkillsList = array_map('mb_strtolower', CrossModuleMatchingService::skillNames((string) $currentUserSkills));
 
         // The directory's surname rule: non-admin viewers see a first name only.
         $viewerIsAdmin = MemberProfileVisibility::viewerSeesSurnames($userId);
 
         $suggestions = [];
         foreach ($candidates as $candidate) {
-            $candidateSkills = [];
-            $sharedSkills = [];
-            $rawSkills = is_string($candidate->skills ?? null)
-                ? json_decode($candidate->skills, true)
-                : ($candidate->skills ?? []);
-
-            if (is_array($rawSkills)) {
-                $candidateSkills = $rawSkills;
-                if (!empty($userSkillsList)) {
-                    $sharedSkills = array_values(array_filter(
-                        $candidateSkills,
-                        fn ($s) => in_array(strtolower($s), $userSkillsList, true)
-                    ));
-                }
-            }
+            $sharedSkills = array_values(array_filter(
+                CrossModuleMatchingService::skillNames((string) ($candidate->skills ?? '')),
+                static fn (string $skill): bool => in_array(mb_strtolower($skill), $userSkillsList, true)
+            ));
 
             $name = $candidate->name ?: '';
             if (! $viewerIsAdmin) {

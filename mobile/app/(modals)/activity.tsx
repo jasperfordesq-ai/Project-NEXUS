@@ -6,6 +6,7 @@
 import { useCallback } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
 import { Card as HeroCard, Surface, Spinner } from 'heroui-native';
 import { Chip } from '@/components/ui/StatusChip';
@@ -20,6 +21,7 @@ import { useApi } from '@/lib/hooks/useApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
+import { EventLinkRow } from '@/components/events/EventSection';
 import AppTopBar from '@/components/ui/AppTopBar';
 import EmptyState from '@/components/ui/EmptyState';
 import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
@@ -79,7 +81,7 @@ function emptyDashboard(): ActivityDashboard {
 }
 
 export default function ActivityScreen() {
-  const { t } = useTranslation(['home', 'common']);
+  const { t } = useTranslation(['home', 'members', 'common']);
   const primary = usePrimaryColor();
   const theme = useTheme();
   const { data, isLoading, error, refresh } = useApi(() => getActivityDashboard());
@@ -182,6 +184,7 @@ export default function ActivityScreen() {
                         </Chip>
                       ))}
                     </View>
+                    <EventLinkRow icon="create-outline" title={t('members:profile.manageSkills')} onPress={() => router.push('/(modals)/skills')} testID="activity-manage-skills" />
                   </HeroCard.Body>
                 </HeroCard>
               ) : null}

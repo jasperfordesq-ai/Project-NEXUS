@@ -230,7 +230,8 @@
     "transferSuccessMessage_one": "{{count}} hour sent to {{name}}.",
     "transferSuccessMessage_other": "{{count}} hours sent to {{name}}.",
     "transferConfirmMessage_one": "{{count}} hour will leave your wallet and go to {{name}} in {{community}}. This cannot be undone from the app.",
-    "transferConfirmMessage_other": "{{count}} hours will leave your wallet and go to {{name}} in {{community}}. This cannot be undone from the app."
+    "transferConfirmMessage_other": "{{count}} hours will leave your wallet and go to {{name}} in {{community}}. This cannot be undone from the app.",
+    "manageSkills": "Manage my skills"
   },
   "collections": {
     "removeConfirmTitle": "Remove this saved item?",

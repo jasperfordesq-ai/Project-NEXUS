@@ -33,7 +33,8 @@
     "polls": "Open polls",
     "blog": "Community stories",
     "jobs": "Jobs",
-    "contributors": "Most active members"
+    "contributors": "Most active members",
+    "skills": "Help wanted with"
   },
   "stats": {
     "title": "Your community",
@@ -41,5 +42,8 @@
     "listings": "Active listings",
     "exchanges": "Exchanges this month",
     "hours": "Hours exchanged"
-  }
+  },
+  "skillWanted": "{{count}} person is looking for help",
+  "skillWanted_one": "{{count}} person is looking for help",
+  "skillWanted_other": "{{count}} people are looking for help"
 }
