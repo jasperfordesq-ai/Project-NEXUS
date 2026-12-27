@@ -467,6 +467,7 @@
     "stat_revenue": "Ioncam",
     "action_edit": "Cuir in eagar",
     "action_renew": "Athnuaigh",
+    "on_show_until": "Ar taispeáint go dtí {{date}}",
     "action_remove": "Bain",
     "views_count_aria": "{{count}} amharc",
     "renewed_success": "Athnuaíodh an liostú",

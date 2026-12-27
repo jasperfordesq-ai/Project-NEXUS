@@ -459,6 +459,7 @@
     "stat_revenue": "Przychód",
     "action_edit": "Edytuj",
     "action_renew": "Odnów",
+    "on_show_until": "Widoczne do {{date}}",
     "action_remove": "Usuń",
     "views_count_aria": "{{count}} wyświetleń",
     "renewed_success": "Ogłoszenie odnowione pomyślnie",

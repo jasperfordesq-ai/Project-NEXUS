@@ -149,6 +149,13 @@ describe('borrow & lend browse page', () => {
     expect(res.text).toContain('href="/marketplace/borrow"');
   });
 
+  it('opens the seller\'s own items from a notice, on the tab it names', async () => {
+    const ended = await request(createApp()).get('/marketplace/my-listings?tab=expired');
+    expect(ended.headers.location).toBe('/marketplace/mine?tab=expired');
+    const ending = await request(createApp()).get('/marketplace/my-listings?tab=active');
+    expect(ending.headers.location).toBe('/marketplace/mine');
+  });
+
   it('sends React-shaped become-partner links to the seller onboarding page', async () => {
     const res = await request(createApp()).get('/marketplace/become-partner');
     expect(res.status).toBe(302);

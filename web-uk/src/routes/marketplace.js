@@ -19,11 +19,10 @@ const { humanizeLabel } = require('../lib/humanize-label');
 const { formatRequestList } = require('../lib/list-format');
 
 const { registerDetailTranslation, detailTranslationLocals } = require('../lib/ugc-translation');
-const { htmlToPlainText: htmlToTranslationText } = require('../lib/html-sanitizer');
 const router = express.Router();
 const detailTranslation = {
   load: async (req, res, token) => await loadListing(token, req.params.id),
-  spec: item => ({ type: 'marketplace_listing', id: item.id, fields: { title: item.title || '', body: htmlToTranslationText(item.description || '') } }),
+  spec: item => ({ type: 'marketplace_listing', id: item.id, fields: { title: item.title || '', body: item.description || '' } }),
   href: item => `/marketplace/${item.id}`,
 };
 registerDetailTranslation(router, detailTranslation);
@@ -1362,6 +1361,14 @@ async function loadSellerCoupon(token, id, req) {
   return coupon;
 }
 
+// In its last week an item can be renewed without waiting for it to come off the lists.
+const RENEW_EARLY_MS = 7 * 24 * 60 * 60 * 1000;
+
+function endsSoon(listing) {
+  const end = Date.parse(trimmed(listing.expires_at));
+  return Number.isFinite(end) && end - Date.now() <= RENEW_EARLY_MS;
+}
+
 function listingTabs(req, activeTab) {
   return LISTING_STATUS_TABS.map((value) => ({
     value,
@@ -2168,7 +2175,13 @@ router.get('/mine', asyncRoute(async (req, res) => {
       activeNav: 'explore',
       activeTab: 'mine',
       // Defensive: the API already filtered by status.
-      listings: tabListings.filter((listing) => trimmed(listing.status) === tab),
+      listings: tabListings
+        .filter((listing) => trimmed(listing.status) === tab)
+        .map((listing) => ({
+          ...listing,
+          canRenew: tab === 'expired' || (tab === 'active' && endsSoon(listing)),
+          showsEndDate: tab === 'active' && listing.moderation_status !== 'pending' && Date.parse(trimmed(listing.expires_at)) > Date.now()
+        })),
       tab,
       tabs: listingTabs(req, tab),
       sellerStats: dashboardResult ? sellerStatsFrom(dashboardResult) : null,

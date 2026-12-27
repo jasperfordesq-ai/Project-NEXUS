@@ -112,7 +112,8 @@ Additional pricing fields are `price` (`decimal(10,2)`), `price_currency`, and o
 2. **Browse/search** — only `status = active AND moderation_status = approved` listings are visible to browsing members (see the [Search guide](search.md)). Search uses Meilisearch with an SQL fallback; price-range and posted-within facets force the SQL path.
 3. **Update / images / video / renew** — owner-only; re-indexed on save. Activation and renewal refuse suspended sellers and terminal `sold`/`reserved`/`removed` listings. Image reordering must contain every gallery image exactly once, and deleting the primary image promotes the next image atomically.
 4. **Sold / reserved** — tracked inventory is decremented under a row lock. A listing whose inventory is intentionally untracked (`inventory_count = NULL`) remains available for subsequent orders, except a free item, which counts as one; a finite inventory reaching zero becomes sold. The owner can also end an item with `POST /v2/marketplace/listings/{id}/mark-gone` (409 `ORDER_UNFINISHED` while an order is open).
-5. **Remove** — soft-removes (`status = removed`) and deletes the Meilisearch document.
+5. **End date** — `marketplace:expire-listings` (every 15 minutes) turns an `active` listing whose `expires_at` has passed into `expired`. `marketplace:send-expiry-notices` (`MarketplaceExpiryNoticeService`, hourly 08:00–20:00) tells the seller by bell and email: once when the item ends within the next three days, and once after it has ended. One message covers all of a seller's items due in the same run. `marketplace_listing_expiry_notices` holds one row per listing, message and `expires_at`, so nothing is repeated and a renewal starts afresh; a failed email is tried five times. Both link to `/marketplace/my-listings?tab=active|expired`, where every client can renew.
+6. **Remove** — soft-removes (`status = removed`) and deletes the Meilisearch document.
 
 Ownership is enforced in the controller (`ensureOwner()` → `FORBIDDEN` when `listing.user_id !== auth user`).
 
@@ -216,6 +217,7 @@ Important test files:
 | `tests/Laravel/Unit/Services/MarketplaceEscrowServiceTest.php` | Hold/release/refund races, auto-release, dispute blocking, no double-payout. |
 | `tests/Laravel/Unit/Services/MarketplacePaymentServiceTest.php` | Stripe Connect intents/fees, refunds. |
 | `tests/Laravel/Unit/Services/MarketplaceCommunityDeliveryServiceTest.php` | Time-credit settlement, insufficient-balance rollback. |
+| `tests/Laravel/Feature/Marketplace/MarketplaceExpiryNoticesTest.php` | Seller notices before and after an item's end date: once each, grouped, language, retries, renewals, who is left out. |
 | `tests/Laravel/Unit/Services/MarketplaceListingServiceTest.php` | Create/update/renew, moderation gating, max-active enforcement. |
 | `tests/Laravel/Unit/Services/MarketplaceOfferServiceTest.php` | Offer accept/decline/counter → order. |
 | `tests/Laravel/Feature/Controllers/Marketplace*ControllerTest.php`, `AdminMarketplaceControllerTest.php` | Feature gating (including the browse/content routes), ownership/role gates, moderation, reports, seller verify/suspend. |

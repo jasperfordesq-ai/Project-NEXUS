@@ -443,6 +443,7 @@
     "stat_revenue": "Umsatz",
     "action_edit": "Bearbeiten",
     "action_renew": "Erneuern",
+    "on_show_until": "Sichtbar bis {{date}}",
     "action_remove": "Entfernen",
     "views_count_aria": "{{count}} Aufrufe",
     "renewed_success": "Inserat erfolgreich erneuert",

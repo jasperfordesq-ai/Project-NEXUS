@@ -451,6 +451,7 @@
     "stat_revenue": "Receitas",
     "action_edit": "Editar",
     "action_renew": "Renovar",
+    "on_show_until": "Visível até {{date}}",
     "action_remove": "Remover",
     "views_count_aria": "{{count}} visualizações",
     "renewed_success": "Anúncio renovado com sucesso",

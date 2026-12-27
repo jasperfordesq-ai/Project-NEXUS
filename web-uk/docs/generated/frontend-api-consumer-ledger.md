@@ -5,9 +5,9 @@ Status: **Generated snapshot — static consumer inventory, not certification**
 Generated from `src/lib/api.js`, routed Web UK consumers, tests, and Laravel `openapi.json`.
 This is static evidence: an OpenAPI match or test reference does not prove runtime behavior, role policy, side effects, cleanup, or frontend parity.
 
-- Generated: 2026-12-27T12:53:20.648Z
-- Laravel commit SHA: `2660396946ef32c240a18262b77af033e0fefe3b`
-- Web UK repository commit SHA: `2660396946ef32c240a18262b77af033e0fefe3b`
+- Generated: 2026-12-27T22:06:32.994Z
+- Laravel commit SHA: `caecef551da7c8d188c4743f7ddb4e4b96a5b5a0`
+- Web UK repository commit SHA: `caecef551da7c8d188c4743f7ddb4e4b96a5b5a0`
 - Laravel working tree dirty: yes
 - Web UK repository working tree dirty: yes
 - Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
@@ -23,9 +23,9 @@ This is static evidence: an OpenAPI match or test reference does not prove runti
 - Unique helpers without direct API-helper assertions: 1
 - State-changing rows without direct API-helper assertions: 1
 - Unique OpenAPI-omitted helpers without direct API-client assertions: 1
-- API source SHA-256: `f249c2bf563d06d0964db10be8b7a0a0df6e6471bd3cbc4b7ca61a0236765a92`
-- Laravel OpenAPI SHA-256: `35f8c33ee2f5d892f07768b3980e636e6df55bbe074006e649f9dfab4a8f147f`
-- Laravel API routes SHA-256: `32fbcc7b80e63be28bf5482a9e9f325530884487c918ac1b42735faa1cf0331d`
+- API source SHA-256: `ee8d3ce30b2fb9d39bbbd7a885eb632da8c22d65b5e49d72162bcbfea481d5cb`
+- Laravel OpenAPI SHA-256: `dec9ee905748b0a6c60f4a11164a7bc11f386ffbb011b73a629c9f55e3a71294`
+- Laravel API routes SHA-256: `64456b61f08d3f1e8b8de2e7a4ee07d062c065c713c4125154ac9c4bf963fd92`
 
 The JSON companion contains the full request/response, status/error, redirect, side-effect, cleanup, Laravel implementation, consumer, and test fields.
 
@@ -111,7 +111,7 @@ Rows below have test references but no test that directly names and exercises th
 | GET | `/api/v2/community/this-month` | `getCommunityThisMonth` | route-declared-openapi-omission | read-only by HTTP method<br>not applicable | src/routes/dashboard.js | tests/api.test.js<br>tests/community-month.test.js<br>tests/dashboard-moments-route.test.js<br>tests/dashboard-moments.test.js |
 | GET | `/api/v2/config/algorithms` | `getAlgorithmInfo` | documented | read-only by HTTP method<br>not applicable | src/routes/members.js | tests/api.test.js<br>tests/hours-given-and-received.test.js<br>tests/members-community-rank-sort.test.js |
 | GET | `/api/v2/connections?{query}` | `getConnections` | documented | read-only by HTTP method<br>not applicable | src/routes/connections.js | tests/api.test.js<br>tests/shared-accessible-shell.test.js |
-| DELETE | `/api/v2/connections/{param}` | `removeMemberConnection` | documented | state-changing; mocked source-contract assertion required; live Laravel runtime is optional separate work<br>assert intended final state in mocked Web UK tests; do not create or clean up live Laravel fixtures in this goal | src/routes/connections.js<br>src/routes/members.js | tests/api.test.js<br>tests/runtime/member-block-mutation.spec.js<br>tests/shared-accessible-shell.test.js |
+| DELETE | `/api/v2/connections/{param}?expected_status={param}` | `removeMemberConnection` | documented | state-changing; mocked source-contract assertion required; live Laravel runtime is optional separate work<br>assert intended final state in mocked Web UK tests; do not create or clean up live Laravel fixtures in this goal | src/routes/connections.js<br>src/routes/members.js | tests/api.test.js<br>tests/runtime/member-block-mutation.spec.js<br>tests/shared-accessible-shell.test.js |
 | POST | `/api/v2/connections/{param}/accept` | `acceptMemberConnection` | documented | state-changing; mocked source-contract assertion required; live Laravel runtime is optional separate work<br>assert intended final state in mocked Web UK tests; do not create or clean up live Laravel fixtures in this goal | src/routes/connections.js<br>src/routes/members.js | tests/api.test.js<br>tests/shared-accessible-shell.test.js |
 | POST | `/api/v2/connections/{param}/decline` | `declineMemberConnection` | route-declared-openapi-omission | state-changing; mocked source-contract assertion required; live Laravel runtime is optional separate work<br>assert intended final state in mocked Web UK tests; do not create or clean up live Laravel fixtures in this goal | src/routes/connections.js<br>src/routes/members.js | tests/api.test.js<br>tests/shared-accessible-shell.test.js |
 | GET | `/api/v2/connections/pending` | `getConnectionPendingCountsV2` | documented | read-only by HTTP method<br>not applicable | src/routes/connections.js | tests/api.test.js<br>tests/shared-accessible-shell.test.js |

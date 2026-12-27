@@ -475,6 +475,7 @@
     "stat_revenue": "الإيرادات",
     "action_edit": "تعديل",
     "action_renew": "تجديد",
+    "on_show_until": "معروض حتى {{date}}",
     "action_remove": "إزالة",
     "views_count_aria": "{{count}} مشاهدة",
     "renewed_success": "تم تجديد القائمة بنجاح",

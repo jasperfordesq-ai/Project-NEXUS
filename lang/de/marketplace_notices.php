@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'Für Sie reserviert: :title',
@@ -82,6 +83,27 @@ return [
         'body' => '<strong>:name</strong> braucht Ihre Lieferung von <strong>:title</strong> nicht mehr. Es wurden keine Zeitguthaben gesendet.',
         'bell' => ':name braucht Ihre Lieferung von „:title“ nicht mehr.',
     ],
+    'ending_one' => [
+        'subject' => 'Endet am :date: :title',
+        'body' => '<strong>:title</strong> wird am <strong>:date</strong> vom Marktplatz genommen. Wenn Sie den Artikel noch haben, verlängern Sie das Inserat, damit es sichtbar bleibt.',
+        'bell' => '„:title“ wird am :date vom Marktplatz genommen. Wenn Sie den Artikel noch haben, verlängern Sie das Inserat, damit es sichtbar bleibt.',
+    ],
+    'ending_many' => [
+        'subject' => 'Einige Ihrer Marktplatz-Artikel enden bald',
+        'body' => 'Diese Artikel werden bald vom Marktplatz genommen. Verlängern Sie die Inserate der Artikel, die Sie noch haben, damit sie sichtbar bleiben.',
+        'bell' => 'Einige Ihrer Artikel werden bald vom Marktplatz genommen. Verlängern Sie die Inserate der Artikel, die Sie noch haben, damit sie sichtbar bleiben.',
+    ],
+    'ended_one' => [
+        'subject' => 'Dieses Inserat ist abgelaufen: :title',
+        'body' => '<strong>:title</strong> hat das Enddatum erreicht und ist nicht sichtbar. Wenn Sie den Artikel noch haben, verlängern Sie das Inserat, um ihn wieder anzubieten.',
+        'bell' => '„:title“ hat das Enddatum erreicht und ist nicht sichtbar. Wenn Sie den Artikel noch haben, verlängern Sie das Inserat, um ihn wieder anzubieten.',
+    ],
+    'ended_many' => [
+        'subject' => 'Einige Ihrer Marktplatz-Inserate sind abgelaufen',
+        'body' => 'Diese Artikel haben ihr Enddatum erreicht und sind nicht sichtbar. Verlängern Sie die Inserate der Artikel, die Sie noch haben, um sie wieder anzubieten.',
+        'bell' => 'Einige Ihrer Artikel haben ihr Enddatum erreicht und sind nicht sichtbar. Verlängern Sie die Inserate der Artikel, die Sie noch haben, um sie wieder anzubieten.',
+    ],
+    'see_items' => 'Ihre Artikel ansehen',
     'see_details' => 'Einzelheiten ansehen',
     'complete_purchase' => 'Kauf abschließen',
     'see_offers' => 'Ihre Angebote ansehen',

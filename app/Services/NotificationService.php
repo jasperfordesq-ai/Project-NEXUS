@@ -61,7 +61,7 @@ class NotificationService
             'vol_application_approved', 'vol_application_rejected',
             'vol_swap_requested', 'vol_swap_approved', 'vol_swap_expired', 'vol_shift_reminder',
         ],
-        'marketplace'  => ['marketplace_order', 'marketplace_offer', 'marketplace_message'],
+        'marketplace'  => ['marketplace_order', 'marketplace_offer', 'marketplace_message', 'marketplace_listing'],
         'ideation'     => ['ideation_idea_submitted', 'ideation_idea_voted', 'ideation_idea_commented', 'ideation_idea_status', 'ideation_idea_won'],
         'security'     => ['password_changed', 'email_changed', '2fa_enabled', '2fa_disabled', 'passkey_registered', 'passkey_removed', 'security'],
     ];

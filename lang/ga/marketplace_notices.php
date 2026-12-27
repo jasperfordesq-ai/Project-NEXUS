@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'In áirithe duitse: :title',
@@ -82,6 +83,27 @@ return [
         'body' => 'Ní gá do <strong>:name</strong> go seachadfá <strong>:title</strong> a thuilleadh. Níor seoladh aon chreidmheasanna ama.',
         'bell' => 'Ní gá do :name go seachadfá “:title” a thuilleadh.',
     ],
+    'ending_one' => [
+        'subject' => 'Ag críochnú ar :date: :title',
+        'body' => 'Bainfear <strong>:title</strong> den mhargadh ar <strong>:date</strong>. Má tá an t-earra agat fós, athnuaigh an liostú chun é a choinneáil ar taispeáint.',
+        'bell' => 'Bainfear “:title” den mhargadh ar :date. Má tá an t-earra agat fós, athnuaigh an liostú chun é a choinneáil ar taispeáint.',
+    ],
+    'ending_many' => [
+        'subject' => 'Tá cuid de d\'earraí ar an margadh ag críochnú go luath',
+        'body' => 'Bainfear na hearraí seo den mhargadh go luath. Athnuaigh na cinn atá agat fós chun iad a choinneáil ar taispeáint.',
+        'bell' => 'Bainfear cuid de d\'earraí den mhargadh go luath. Athnuaigh na cinn atá agat fós chun iad a choinneáil ar taispeáint.',
+    ],
+    'ended_one' => [
+        'subject' => 'Tá an liostú seo críochnaithe: :title',
+        'body' => 'Tá dáta deiridh <strong>:title</strong> tagtha agus níl sé ar taispeáint. Má tá an t-earra agat fós, athnuaigh an liostú chun é a chur ar ais.',
+        'bell' => 'Tá dáta deiridh “:title” tagtha agus níl sé ar taispeáint. Má tá an t-earra agat fós, athnuaigh an liostú chun é a chur ar ais.',
+    ],
+    'ended_many' => [
+        'subject' => 'Tá cuid de do liostuithe ar an margadh críochnaithe',
+        'body' => 'Tá dáta deiridh na n-earraí seo tagtha agus níl siad ar taispeáint. Athnuaigh na cinn atá agat fós chun iad a chur ar ais.',
+        'bell' => 'Tá a ndáta deiridh sroichte ag cuid de d\'earraí agus níl siad ar taispeáint. Athnuaigh na cinn atá agat fós chun iad a chur ar ais.',
+    ],
+    'see_items' => 'Féach ar d\'earraí',
     'see_details' => 'Féach ar na sonraí',
     'complete_purchase' => 'Críochnaigh do cheannach',
     'see_offers' => 'Féach ar do thairiscintí',

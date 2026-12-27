@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'あなたのために取り置き中：:title',
@@ -82,6 +83,27 @@ return [
         'body' => '<strong>:name</strong> さんへの <strong>:title</strong> の配達は不要になりました。タイムクレジットは送られていません。',
         'bell' => ':name さんへの「:title」の配達は不要になりました。',
     ],
+    'ending_one' => [
+        'subject' => ':date に終了します：:title',
+        'body' => '<strong>:title</strong> は <strong>:date</strong> にマーケットプレイスでの掲載が終了します。まだお手元にある場合は、更新すると掲載を続けられます。',
+        'bell' => '「:title」は :date にマーケットプレイスでの掲載が終了します。まだお手元にある場合は、更新すると掲載を続けられます。',
+    ],
+    'ending_many' => [
+        'subject' => 'まもなく掲載が終了する出品があります',
+        'body' => '次の出品は、まもなくマーケットプレイスでの掲載が終了します。まだお手元にあるものは、更新すると掲載を続けられます。',
+        'bell' => 'まもなくマーケットプレイスでの掲載が終了する出品があります。まだお手元にあるものは、更新すると掲載を続けられます。',
+    ],
+    'ended_one' => [
+        'subject' => '掲載が終了しました：:title',
+        'body' => '<strong>:title</strong> は終了日を迎えたため、掲載されていません。まだお手元にある場合は、更新すると再び掲載できます。',
+        'bell' => '「:title」は終了日を迎えたため、掲載されていません。まだお手元にある場合は、更新すると再び掲載できます。',
+    ],
+    'ended_many' => [
+        'subject' => '掲載が終了した出品があります',
+        'body' => '次の出品は終了日を迎えたため、掲載されていません。まだお手元にあるものは、更新すると再び掲載できます。',
+        'bell' => '終了日を迎えたため、掲載されていない出品があります。まだお手元にあるものは、更新すると再び掲載できます。',
+    ],
+    'see_items' => '出品を見る',
     'see_details' => '詳細を見る',
     'complete_purchase' => '購入を完了する',
     'see_offers' => 'オファーを見る',

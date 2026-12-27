@@ -1352,6 +1352,9 @@ function flag(value) {
 router.get('/my-offers', (req, res) => {
   redirectTo(res, req.query.tab === 'sent' ? '/marketplace/offers?tab=sent' : '/marketplace/offers');
 });
+router.get('/my-listings', (req, res) => {
+  redirectTo(res, req.query.tab === 'expired' ? '/marketplace/mine?tab=expired' : '/marketplace/mine');
+});
 router.get('/me/pickups', (req, res) => redirectTo(res, '/marketplace/pickups'));
 router.get('/orders/sales', (req, res) => redirectTo(res, '/marketplace/sales'));
 router.get('/orders/:id(\\d+)', asyncRoute(async (req, res) => {

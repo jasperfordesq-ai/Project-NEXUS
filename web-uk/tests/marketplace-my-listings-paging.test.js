@@ -131,6 +131,22 @@ describe('My listings paging (27 Oct 2026)', () => {
     expect(res.text).not.toContain(`${activeLabel} (1)`);
   });
 
+  it('shows when an active item ends and offers to renew it in its last week only', async () => {
+    const inDays = (days) => new Date(Date.now() + days * 86400000).toISOString();
+    const soon = inDays(3);
+    routeApi([[['GET', /^\/listings\?/], {
+      data: [
+        { id: 10, title: 'Ends soon', status: 'active', price: 3, price_type: 'fixed', expires_at: soon },
+        { id: 11, title: 'Ends later', status: 'active', price: 3, price_type: 'fixed', expires_at: inDays(20) }
+      ],
+      meta: { has_more: false }
+    }]]);
+    const res = await request(createApp()).get('/marketplace/mine');
+    expect(res.text).toContain(t('listings.expires_on', { date: soon }));
+    expect(res.text).toContain('action="/marketplace/10/renew"');
+    expect(res.text).not.toContain('action="/marketplace/11/renew"');
+  });
+
   it('tells the seller that a listing was not approved, why, and what to do', async () => {
     routeApi([[['GET', /^\/listings\?/], {
       data: [

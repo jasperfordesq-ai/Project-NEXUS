@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'Riservato per lei: :title',
@@ -82,6 +83,27 @@ return [
         'body' => '<strong>:name</strong> non ha più bisogno che lei consegni <strong>:title</strong>. Nessun credito di tempo è stato inviato.',
         'bell' => ':name non ha più bisogno che lei consegni «:title».',
     ],
+    'ending_one' => [
+        'subject' => 'Termina in data :date: :title',
+        'body' => 'L\'inserzione <strong>:title</strong> terminerà in data <strong>:date</strong> e non sarà più visibile nel mercato. Se ha ancora l\'oggetto, la rinnovi per mantenerla visibile.',
+        'bell' => 'L\'inserzione «:title» terminerà in data :date e non sarà più visibile nel mercato. Se ha ancora l\'oggetto, la rinnovi per mantenerla visibile.',
+    ],
+    'ending_many' => [
+        'subject' => 'Alcuni dei suoi oggetti nel mercato terminano presto',
+        'body' => 'Questi oggetti presto non saranno più visibili nel mercato. Rinnovi quelli che ha ancora per mantenerli visibili.',
+        'bell' => 'Alcuni dei suoi oggetti presto non saranno più visibili nel mercato. Rinnovi quelli che ha ancora per mantenerli visibili.',
+    ],
+    'ended_one' => [
+        'subject' => 'Questa inserzione è terminata: :title',
+        'body' => 'L\'inserzione <strong>:title</strong> ha raggiunto la data di fine e non è visibile. Se ha ancora l\'oggetto, la rinnovi per pubblicarla di nuovo.',
+        'bell' => 'L\'inserzione «:title» ha raggiunto la data di fine e non è visibile. Se ha ancora l\'oggetto, la rinnovi per pubblicarla di nuovo.',
+    ],
+    'ended_many' => [
+        'subject' => 'Alcune delle sue inserzioni sono terminate',
+        'body' => 'Questi oggetti hanno raggiunto la data di fine e non sono visibili. Rinnovi quelli che ha ancora per pubblicarli di nuovo.',
+        'bell' => 'Alcuni dei suoi oggetti hanno raggiunto la data di fine e non sono visibili. Rinnovi quelli che ha ancora per pubblicarli di nuovo.',
+    ],
+    'see_items' => 'Veda i suoi oggetti',
     'see_details' => 'Vedi i dettagli',
     'complete_purchase' => 'Completa l\'acquisto',
     'see_offers' => 'Veda le sue offerte',

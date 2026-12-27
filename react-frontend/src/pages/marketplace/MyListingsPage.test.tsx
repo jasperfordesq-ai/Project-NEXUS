@@ -194,6 +194,39 @@ describe('MyListingsPage', () => {
     expect(screen.getAllByText('Waiting for approval')).toHaveLength(1);
   });
 
+  it('shows when an item ends and lets it be renewed in its last week', async () => {
+    const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    mockApi.get.mockImplementation((url: string) => {
+      if (url.includes('/seller/dashboard')) return Promise.resolve(makeStatsResponse());
+      if (url.includes('/merchant-onboarding')) return Promise.resolve({ success: true, data: { onboarding_completed: true } });
+      return Promise.resolve(makeListingsResponse([
+        makeListing({ id: 1, expires_at: inDays(3) }),
+        makeListing({ id: 2, title: 'Second Item', expires_at: inDays(20) }),
+      ]));
+    });
+
+    const { MyListingsPage } = await import('./MyListingsPage');
+    render(<MyListingsPage />);
+
+    expect(await screen.findAllByText(/^On show until /)).toHaveLength(2);
+    const renew = screen.getAllByRole('button', { name: 'Renew' });
+    expect(renew).toHaveLength(1);
+    fireEvent.click(renew[0]!);
+    await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith('/v2/marketplace/listings/1/renew'));
+  });
+
+  it('opens the ended items when the address asks for them', async () => {
+    window.history.pushState({}, '', '/marketplace/my-listings?tab=expired');
+    try {
+      const { MyListingsPage } = await import('./MyListingsPage');
+      render(<MyListingsPage />);
+      await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith(expect.stringContaining('status=expired')));
+      expect(mockApi.get).not.toHaveBeenCalledWith(expect.stringContaining('status=active'));
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  });
+
   it('renders seller dashboard stats when loaded', async () => {
     const { MyListingsPage } = await import('./MyListingsPage');
     render(<MyListingsPage />);

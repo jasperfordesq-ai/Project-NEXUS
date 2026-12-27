@@ -443,6 +443,7 @@
     "stat_revenue": "Revenue",
     "action_edit": "Edit",
     "action_renew": "Renew",
+    "on_show_until": "On show until {{date}}",
     "action_remove": "Remove",
     "views_count_aria": "{{count}} views",
     "renewed_success": "Listing renewed successfully",

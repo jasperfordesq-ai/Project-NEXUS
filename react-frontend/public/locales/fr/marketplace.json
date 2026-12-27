@@ -451,6 +451,7 @@
     "stat_revenue": "Revenus",
     "action_edit": "Modifier",
     "action_renew": "Renouveler",
+    "on_show_until": "Visible jusqu’au {{date}}",
     "action_remove": "Supprimer",
     "views_count_aria": "{{count}} vues",
     "renewed_success": "Annonce renouvelée avec succès",

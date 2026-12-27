@@ -9,14 +9,14 @@
  * Features:
  * - Tabs: Active, Draft, Sold, Expired
  * - Stats summary from seller dashboard endpoint
- * - Per-listing actions: Edit, Renew (expired), Remove
+ * - Per-listing actions: Edit, Renew (expired, or in its last week), Remove
  * - "Create Listing" CTA
  * - Cursor-based pagination
  * - Requires authentication
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 
 import Plus from 'lucide-react/icons/plus';
 import ShoppingBag from 'lucide-react/icons/shopping-bag';
@@ -41,7 +41,7 @@ import type { MarketplaceListingItem } from '@/types/marketplace';
 import { useAuth, useToast, useTenant } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
-import { getFormattingLocale, resolveThumbnailUrl } from '@/lib/helpers';
+import { formatDate, getFormattingLocale, resolveThumbnailUrl } from '@/lib/helpers';
 import { safeLocalStorageGet, safeLocalStorageSet } from '@/lib/safeStorage';
 import { usePageTitle } from '@/hooks';
 import { PageMeta } from '@/components/seo/PageMeta';
@@ -101,6 +101,13 @@ function formatCurrency(amount: number, currency: string): string {
   }
 }
 
+/** In its last week an item can be renewed without waiting for it to come off the marketplace. */
+const RENEW_EARLY_MS = 7 * 24 * 60 * 60 * 1000;
+
+function endsSoon(expiresAt: string | null | undefined): boolean {
+  return Boolean(expiresAt) && new Date(expiresAt as string).getTime() - Date.now() <= RENEW_EARLY_MS;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Main Component
 // ─────────────────────────────────────────────────────────────────────────────
@@ -115,7 +122,9 @@ export function MyListingsPage() {
   const toast = useToast();
 
   // State
-  const [activeTab, setActiveTab] = useState<ListingTab>('active');
+  // The address says which list to open: a notice that an item has ended opens `?tab=expired`.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: ListingTab = TABS.find((tab) => tab.key === searchParams.get('tab'))?.key ?? 'active';
   const [listings, setListings] = useState<MarketplaceListingItem[]>([]);
   const [stats, setStats] = useState<SellerDashboardStats | null>(null);
   const [onboardingDone, setOnboardingDone] = useState<boolean>(true);
@@ -390,7 +399,7 @@ export function MyListingsPage() {
         <Tabs
           aria-label={t('my_listings_tabs_aria')}
           selectedKey={activeTab}
-          onSelectionChange={(key) => setActiveTab(key as ListingTab)}
+          onSelectionChange={(key) => setSearchParams({ tab: String(key) }, { replace: true })}
 
           variant="secondary"
           classNames={{ base: 'w-full overflow-x-auto', tabList: 'gap-2 sm:gap-4' }}
@@ -513,6 +522,11 @@ export function MyListingsPage() {
                       );
                     })()}
 
+                    {activeTab === 'active' && listing.expires_at && listing.moderation_status !== 'pending' && (
+                      <p className="mt-2 text-xs text-muted">
+                        {t('my_listings.on_show_until', { date: formatDate(listing.expires_at) })}
+                      </p>
+                    )}
                     {listing.moderation_status === 'pending' && activeTab === 'active' && (
                       <p className="mt-2 text-xs font-semibold text-muted">{t('my_listings.state_pending')}</p>
                     )}
@@ -544,7 +558,7 @@ export function MyListingsPage() {
                         {t('my_listings.action_edit')}
                       </Button>
 
-                      {activeTab === 'expired' && (
+                      {(activeTab === 'expired' || (activeTab === 'active' && endsSoon(listing.expires_at))) && (
                         <Button
                           size="sm"
                           variant="secondary"

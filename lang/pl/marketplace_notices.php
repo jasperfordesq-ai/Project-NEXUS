@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'Zarezerwowane dla Ciebie: :title',
@@ -82,6 +83,27 @@ return [
         'body' => '<strong>:name</strong> nie potrzebuje już, aby przedmiot <strong>:title</strong> był przez Ciebie dostarczony. Nie wysłano żadnych kredytów czasu.',
         'bell' => ':name nie potrzebuje już, aby przedmiot „:title” był przez Ciebie dostarczony.',
     ],
+    'ending_one' => [
+        'subject' => 'Koniec :date: :title',
+        'body' => 'Przedmiot <strong>:title</strong> zniknie z rynku dnia <strong>:date</strong>. Jeśli nadal go masz, odnów ogłoszenie, aby pozostało widoczne.',
+        'bell' => 'Przedmiot „:title” zniknie z rynku dnia :date. Jeśli nadal go masz, odnów ogłoszenie, aby pozostało widoczne.',
+    ],
+    'ending_many' => [
+        'subject' => 'Niektóre z Twoich ogłoszeń na rynku wkrótce się skończą',
+        'body' => 'Te przedmioty wkrótce znikną z rynku. Odnów ogłoszenia tych, które nadal masz, aby pozostały widoczne.',
+        'bell' => 'Niektóre z Twoich przedmiotów wkrótce znikną z rynku. Odnów ogłoszenia tych, które nadal masz, aby pozostały widoczne.',
+    ],
+    'ended_one' => [
+        'subject' => 'To ogłoszenie wygasło: :title',
+        'body' => 'Ogłoszenie <strong>:title</strong> osiągnęło datę końcową i nie jest widoczne. Jeśli nadal masz ten przedmiot, odnów je, aby znów było widoczne.',
+        'bell' => 'Ogłoszenie „:title” osiągnęło datę końcową i nie jest widoczne. Jeśli nadal masz ten przedmiot, odnów je, aby znów było widoczne.',
+    ],
+    'ended_many' => [
+        'subject' => 'Niektóre z Twoich ogłoszeń na rynku wygasły',
+        'body' => 'Te ogłoszenia osiągnęły datę końcową i nie są widoczne. Odnów ogłoszenia przedmiotów, które nadal masz, aby znów były widoczne.',
+        'bell' => 'Niektóre z Twoich ogłoszeń osiągnęły datę końcową i nie są widoczne. Odnów ogłoszenia przedmiotów, które nadal masz, aby znów były widoczne.',
+    ],
+    'see_items' => 'Zobacz swoje przedmioty',
     'see_details' => 'Zobacz szczegóły',
     'complete_purchase' => 'Dokończ zakup',
     'see_offers' => 'Zobacz swoje oferty',

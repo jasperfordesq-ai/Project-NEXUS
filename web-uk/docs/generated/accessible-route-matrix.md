@@ -2,9 +2,9 @@
 
 Status: **Generated snapshot — structural route inventory, not certification**
 
-Generated: 2026-12-27T12:53:19.792Z
-Laravel commit SHA: `2660396946ef32c240a18262b77af033e0fefe3b`
-Web UK repository commit SHA: `2660396946ef32c240a18262b77af033e0fefe3b`
+Generated: 2026-12-27T22:06:30.179Z
+Laravel commit SHA: `caecef551da7c8d188c4743f7ddb4e4b96a5b5a0`
+Web UK repository commit SHA: `caecef551da7c8d188c4743f7ddb4e4b96a5b5a0`
 Laravel working tree dirty: yes
 Web UK repository working tree dirty: yes
 Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
@@ -12,10 +12,10 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | Metric | Count |
 | --- | ---: |
 | Laravel accessible routes | 707 |
-| web-uk routes | 1111 |
+| web-uk routes | 1112 |
 | Matched routes | 707 |
 | Missing routes | 0 |
-| Extra web-uk routes | 401 |
+| Extra web-uk routes | 402 |
 | Ignored web-uk infrastructure routes | 4 |
 
 ## Family Counts
@@ -70,7 +70,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | listings | 19 | 0 | 3 | 0 |
 | login | 7 | 0 | 4 | 0 |
 | logout | 1 | 0 | 0 | 0 |
-| marketplace | 50 | 0 | 47 | 0 |
+| marketplace | 50 | 0 | 48 | 0 |
 | matches | 4 | 0 | 6 | 0 |
 | me | 6 | 0 | 4 | 0 |
 | members | 11 | 0 | 4 | 0 |
@@ -319,6 +319,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | GET | `/marketplace/lists/{param}` | marketplace | marketplace/list-detail | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/lists/{param}/delete` | marketplace | confirm-delete | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/me/pickups` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
+| GET | `/marketplace/my-listings` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/my-offers` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/nearby` | marketplace | marketplace/nearby | web-uk/src/routes/marketplace.js |
 | GET | `/marketplace/orders/{param}` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |

@@ -44,6 +44,8 @@ export interface MarketplaceListingItem {
   /** Where it stands with the moderators, and why it was turned down: sent to its seller only. */
   moderation_status?: string;
   moderation_reason?: string | null;
+  /** When it comes off the marketplace: in a list, sent to its seller only. */
+  expires_at?: string | null;
   // AG46 — inventory tracking (optional, server-supplied for own listings)
   inventory_count?: number | null;
   low_stock_threshold?: number | null;
@@ -67,7 +69,6 @@ export interface MarketplaceListingDetail extends MarketplaceListingItem {
   }>;
   video_url?: string | null;
   saves_count: number;
-  expires_at?: string;
   updated_at?: string;
 }
 

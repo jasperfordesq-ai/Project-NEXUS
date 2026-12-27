@@ -1592,7 +1592,7 @@ class MarketplaceListingService
             'is_promoted' => $listing->promoted_until && $listing->promoted_until > now(),
             'views_count' => $listing->views_count,
             'created_at' => $listing->created_at?->toISOString(),
-        ] + self::moderationFields($listing, $currentUserId);
+        ] + self::sellerFields($listing, $currentUserId);
     }
 
     /** On show now: a member can open it and act on it. */
@@ -1629,11 +1629,11 @@ class MarketplaceListingService
     }
 
     /**
-     * Where the item stands with the moderators: for its seller only.
+     * Where the item stands with the moderators and when it ends: for its seller only.
      *
-     * @return array{moderation_status?: string, moderation_reason?: string|null}
+     * @return array{moderation_status?: string, moderation_reason?: string|null, expires_at?: string|null}
      */
-    private static function moderationFields(MarketplaceListing $listing, ?int $viewerId): array
+    private static function sellerFields(MarketplaceListing $listing, ?int $viewerId): array
     {
         if ($viewerId === null || (int) $listing->user_id !== $viewerId) {
             return [];
@@ -1642,6 +1642,7 @@ class MarketplaceListingService
         return [
             'moderation_status' => (string) $listing->moderation_status,
             'moderation_reason' => $listing->moderation_status === 'rejected' ? $listing->moderation_notes : null,
+            'expires_at' => $listing->expires_at?->toISOString(),
         ];
     }
 
@@ -1729,7 +1730,7 @@ class MarketplaceListingService
             'expires_at' => $listing->expires_at?->toISOString(),
             'created_at' => $listing->created_at?->toISOString(),
             'updated_at' => $listing->updated_at?->toISOString(),
-        ] + self::moderationFields($listing, $currentUserId);
+        ] + self::sellerFields($listing, $currentUserId);
 
         // Inventory is commercially sensitive and only needed by the seller's
         // edit workflow. Preserve the fields for owners without exposing exact

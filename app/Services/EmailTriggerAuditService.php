@@ -134,6 +134,7 @@ class EmailTriggerAuditService
             ['module' => 'marketplace', 'event' => 'offer_order_refund_rating_report_dispute', 'category' => 'marketplace_order', 'critical' => true, 'source_table' => 'email_log'],
             ['module' => 'marketplace', 'event' => 'marketplace_order_delivery_source', 'category' => 'marketplace_order', 'critical' => true, 'source_table' => 'marketplace_order_notification_deliveries'],
             ['module' => 'marketplace', 'event' => 'offer_created_updated', 'category' => 'marketplace_offer', 'critical' => true, 'source_table' => 'email_log'],
+            ['module' => 'marketplace', 'event' => 'item_ending_or_ended', 'category' => 'marketplace_listing', 'critical' => false, 'source_table' => 'email_log'],
             ['module' => 'marketplace', 'event' => 'refund_processed', 'category' => 'marketplace_refund', 'critical' => true, 'source_table' => 'email_log'],
             ['module' => 'marketplace', 'event' => 'rating_received', 'category' => 'marketplace_rating', 'critical' => true, 'source_table' => 'email_log'],
             ['module' => 'gamification', 'event' => 'milestone_level_badge_streak_leaderboard', 'category' => 'gamification_milestone', 'critical' => false, 'source_table' => 'email_log'],

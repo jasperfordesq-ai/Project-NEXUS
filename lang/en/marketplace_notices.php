@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'Reserved for you: :title',
@@ -82,6 +83,27 @@ return [
         'body' => '<strong>:name</strong> no longer needs you to deliver <strong>:title</strong>. No time credits were sent.',
         'bell' => ':name no longer needs you to deliver “:title”.',
     ],
+    'ending_one' => [
+        'subject' => 'Ending on :date: :title',
+        'body' => '<strong>:title</strong> will come off the marketplace on <strong>:date</strong>. If you still have the item, renew it to keep it on show.',
+        'bell' => '“:title” will come off the marketplace on :date. If you still have the item, renew it to keep it on show.',
+    ],
+    'ending_many' => [
+        'subject' => 'Some of your marketplace items end soon',
+        'body' => 'These items will come off the marketplace soon. Renew the ones you still have to keep them on show.',
+        'bell' => 'Some of your items will come off the marketplace soon. Renew the ones you still have to keep them on show.',
+    ],
+    'ended_one' => [
+        'subject' => 'This item has ended: :title',
+        'body' => '<strong>:title</strong> has reached its end date and is not on show. If you still have the item, renew it to put it back.',
+        'bell' => '“:title” has reached its end date and is not on show. If you still have the item, renew it to put it back.',
+    ],
+    'ended_many' => [
+        'subject' => 'Some of your marketplace items have ended',
+        'body' => 'These items have reached their end date and are not on show. Renew the ones you still have to put them back.',
+        'bell' => 'Some of your items have reached their end date and are not on show. Renew the ones you still have to put them back.',
+    ],
+    'see_items' => 'See your items',
     'see_details' => 'See the details',
     'complete_purchase' => 'Complete your purchase',
     'see_offers' => 'See your offers',

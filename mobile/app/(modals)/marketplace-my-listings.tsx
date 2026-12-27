@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, type Href } from 'expo-router';
+import { router, type Href, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import OwnItemTools from '@/components/marketplace/item/OwnItemTools';
@@ -72,7 +72,9 @@ function MarketplaceMyListingsScreen() {
   const { t } = useTranslation(['marketplace', 'common', 'auth']);
   const primary = usePrimaryColor();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const [tab, setTab] = useState<ItemTab>('active');
+  // A notice that an item has ended opens the list it is now in.
+  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<ItemTab>(asked === 'expired' ? 'expired' : 'active');
   const enabled = isAuthenticated && Boolean(user?.id);
   const dashboard = useApi(() => getMarketplaceDashboard(), [], { enabled });
   const list = useMarketplaceList(

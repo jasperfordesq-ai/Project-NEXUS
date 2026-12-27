@@ -20,6 +20,7 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
   router: { push: jest.fn() },
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 
 jest.mock('@expo/vector-icons', () => ({
@@ -110,7 +111,7 @@ jest.mock('@/components/ui/useConfirm', () => ({
 }));
 
 import MarketplaceMyListingsRoute from './marketplace-my-listings';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useAppToast } from '@/components/ui/AppToast';
 import { ApiResponseError } from '@/lib/api/client';
 import { storage } from '@/lib/storage';
@@ -264,5 +265,19 @@ describe('MarketplaceMyListingsRoute', () => {
     expect(ui.queryByTestId('marketplace-my-setup')).toBeNull();
     expect(storage.set).toHaveBeenCalledWith('nx_merchant_onboarding_dismissed', '1');
     await act(async () => {});
+  });
+
+  it('opens the ended items from a notice, and says until when an item is on show', async () => {
+    mine(item({ expires_at: '2027-02-13T18:00:00Z' }));
+    const { unmount, findByText } = render(<MarketplaceMyListingsRoute />);
+    await findByText(/On show until/);
+    expect(getMyMarketplaceListings).toHaveBeenLastCalledWith(null, 7, 'active,reserved', 'approved');
+    unmount();
+
+    jest.mocked(useLocalSearchParams).mockReturnValue({ tab: 'expired' });
+    mine(item({ status: 'expired' }));
+    render(<MarketplaceMyListingsRoute />);
+    await waitFor(() => expect(getMyMarketplaceListings).toHaveBeenLastCalledWith(null, 7, 'expired', undefined));
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 });

@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'محجوز لك: :title',
@@ -82,6 +83,27 @@ return [
         'body' => 'لم يعد <strong>:name</strong> بحاجة إلى أن توصل <strong>:title</strong>. لم تُرسل أي أرصدة وقت.',
         'bell' => 'لم يعد :name بحاجة إلى أن توصل «:title».',
     ],
+    'ending_one' => [
+        'subject' => 'ينتهي الإعلان في :date: :title',
+        'body' => 'سيُزال <strong>:title</strong> من السوق في <strong>:date</strong>. إذا كان الغرض لا يزال لديك، فجدّد الإعلان ليبقى معروضًا.',
+        'bell' => 'سيُزال «:title» من السوق في :date. إذا كان الغرض لا يزال لديك، فجدّد الإعلان ليبقى معروضًا.',
+    ],
+    'ending_many' => [
+        'subject' => 'بعض أغراضك في السوق ينتهي عرضها قريبًا',
+        'body' => 'ستُزال هذه الأغراض من السوق قريبًا. جدّد إعلانات الأغراض التي لا تزال لديك لتبقى معروضة.',
+        'bell' => 'سيُزال بعض أغراضك من السوق قريبًا. جدّد إعلانات الأغراض التي لا تزال لديك لتبقى معروضة.',
+    ],
+    'ended_one' => [
+        'subject' => 'انتهى هذا الإعلان: :title',
+        'body' => 'بلغ <strong>:title</strong> تاريخ الانتهاء وهو غير معروض الآن. إذا كان الغرض لا يزال لديك، فجدّد الإعلان لإعادته إلى العرض.',
+        'bell' => 'بلغ «:title» تاريخ الانتهاء وهو غير معروض الآن. إذا كان الغرض لا يزال لديك، فجدّد الإعلان لإعادته إلى العرض.',
+    ],
+    'ended_many' => [
+        'subject' => 'انتهت بعض إعلاناتك في السوق',
+        'body' => 'بلغت هذه الأغراض تاريخ الانتهاء وهي غير معروضة الآن. جدّد إعلانات الأغراض التي لا تزال لديك لإعادتها إلى العرض.',
+        'bell' => 'بلغت بعض أغراضك تاريخ الانتهاء وهي غير معروضة الآن. جدّد إعلانات الأغراض التي لا تزال لديك لإعادتها إلى العرض.',
+    ],
+    'see_items' => 'عرض أغراضك',
     'see_details' => 'عرض التفاصيل',
     'complete_purchase' => 'إكمال الشراء',
     'see_offers' => 'عرض عروضك',

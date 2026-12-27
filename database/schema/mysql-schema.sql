@@ -13895,6 +13895,26 @@ CREATE TABLE `marketplace_listing_creation_receipts` (
   CONSTRAINT `marketplace_listing_creation_receipts_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `marketplace_listing_expiry_notices`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `marketplace_listing_expiry_notices` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `tenant_id` bigint(20) unsigned NOT NULL,
+  `marketplace_listing_id` bigint(20) unsigned NOT NULL,
+  `event` varchar(20) NOT NULL,
+  `item_expires_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `bell_at` timestamp NULL DEFAULT NULL,
+  `email_at` timestamp NULL DEFAULT NULL,
+  `email_attempts` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_mpl_expiry_notice` (`marketplace_listing_id`,`event`,`item_expires_at`),
+  KEY `idx_mpl_expiry_notice_tenant` (`tenant_id`),
+  CONSTRAINT `fk_mpl_expiry_notice_listing` FOREIGN KEY (`marketplace_listing_id`) REFERENCES `marketplace_listings` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `marketplace_listings`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;

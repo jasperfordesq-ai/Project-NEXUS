@@ -69,6 +69,9 @@
     <div class="nexus-alpha-card-list">
       {% for item in listings %}
         {% include "marketplace/_listing-card.njk" %}
+        {% if item.showsEndDate %}
+          <p class="govuk-body-s nexus-alpha-meta">{{ t("listings.expires_on", { date: item.expires_at | formatDate }) }}</p>
+        {% endif %}
         {% if item.isRejected %}
           {% include "marketplace/_rejected-notice.njk" %}
         {% endif %}
@@ -76,7 +79,7 @@
           <a class="govuk-link govuk-!-margin-right-3" href="{{ urlFor('/marketplace/' + (item.id | string)) }}">{{ t("govuk_alpha_commerce.my_listings.action_view") }}<span class="govuk-visually-hidden"> — {{ item.title }}</span></a>
           <a class="govuk-link govuk-!-margin-right-3" href="{{ urlFor('/marketplace/' + (item.id | string) + '/edit') }}">{{ t("govuk_alpha_commerce.my_listings.action_edit") }}<span class="govuk-visually-hidden"> — {{ item.title }}</span></a>
           <a class="govuk-link govuk-!-margin-right-3" href="{{ urlFor('/marketplace/' + (item.id | string) + '/photos') }}">{{ t("govuk_alpha_commerce.photos.action") }}<span class="govuk-visually-hidden"> — {{ item.title }}</span></a>
-          {% if tab == 'expired' %}
+          {% if item.canRenew %}
             <form method="post" action="{{ urlFor('/marketplace/' + (item.id | string) + '/renew') }}" class="nexus-alpha-inline-form" novalidate>
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
               {# The renew handler has always read duration_days (clamped to 90); the

@@ -443,6 +443,7 @@
     "stat_revenue": "Omzet",
     "action_edit": "Bewerken",
     "action_renew": "Verlengen",
+    "on_show_until": "Zichtbaar tot {{date}}",
     "action_remove": "Verwijderen",
     "views_count_aria": "{{count}} weergaven",
     "renewed_success": "Vermelding succesvol vernieuwd",

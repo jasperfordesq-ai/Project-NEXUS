@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'Voor u gereserveerd: :title',
@@ -82,6 +83,27 @@ return [
         'body' => 'Voor <strong>:name</strong> hoeft u <strong>:title</strong> niet meer te bezorgen. Er zijn geen tijdcredits verstuurd.',
         'bell' => 'Voor :name hoeft u ‘:title’ niet meer te bezorgen.',
     ],
+    'ending_one' => [
+        'subject' => 'Eindigt op :date: :title',
+        'body' => '<strong>:title</strong> wordt op <strong>:date</strong> van de marktplaats gehaald. Hebt u het item nog, verleng dan de advertentie om die zichtbaar te houden.',
+        'bell' => '‘:title’ wordt op :date van de marktplaats gehaald. Hebt u het item nog, verleng dan de advertentie om die zichtbaar te houden.',
+    ],
+    'ending_many' => [
+        'subject' => 'Enkele van uw items op de marktplaats eindigen binnenkort',
+        'body' => 'Deze items worden binnenkort van de marktplaats gehaald. Verleng de items die u nog hebt om ze zichtbaar te houden.',
+        'bell' => 'Enkele van uw items worden binnenkort van de marktplaats gehaald. Verleng de items die u nog hebt om ze zichtbaar te houden.',
+    ],
+    'ended_one' => [
+        'subject' => 'Deze advertentie is verlopen: :title',
+        'body' => '<strong>:title</strong> heeft de einddatum bereikt en is niet zichtbaar. Hebt u het item nog, verleng dan de advertentie om die terug te plaatsen.',
+        'bell' => '‘:title’ heeft de einddatum bereikt en is niet zichtbaar. Hebt u het item nog, verleng dan de advertentie om die terug te plaatsen.',
+    ],
+    'ended_many' => [
+        'subject' => 'Enkele van uw advertenties op de marktplaats zijn verlopen',
+        'body' => 'Deze items hebben de einddatum bereikt en zijn niet zichtbaar. Verleng de items die u nog hebt om ze terug te plaatsen.',
+        'bell' => 'Enkele van uw items hebben de einddatum bereikt en zijn niet zichtbaar. Verleng de items die u nog hebt om ze terug te plaatsen.',
+    ],
+    'see_items' => 'Uw items bekijken',
     'see_details' => 'Details bekijken',
     'complete_purchase' => 'Uw aankoop afronden',
     'see_offers' => 'Uw biedingen bekijken',

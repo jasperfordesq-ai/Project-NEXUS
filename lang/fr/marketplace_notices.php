@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'Réservé pour vous : :title',
@@ -82,6 +83,27 @@ return [
         'body' => '<strong>:name</strong> n’a plus besoin que vous livriez <strong>:title</strong>. Aucun crédit-temps n’a été envoyé.',
         'bell' => ':name n’a plus besoin que vous livriez « :title ».',
     ],
+    'ending_one' => [
+        'subject' => 'Se termine le :date : :title',
+        'body' => '<strong>:title</strong> sera retiré de la place de marché le <strong>:date</strong>. Si vous avez toujours cet objet, renouvelez l\'annonce pour qu\'elle reste visible.',
+        'bell' => '« :title » sera retiré de la place de marché le :date. Si vous avez toujours cet objet, renouvelez l\'annonce pour qu\'elle reste visible.',
+    ],
+    'ending_many' => [
+        'subject' => 'Certaines de vos annonces se terminent bientôt',
+        'body' => 'Ces objets seront bientôt retirés de la place de marché. Renouvelez les annonces de ceux que vous avez toujours pour qu\'elles restent visibles.',
+        'bell' => 'Certains de vos objets seront bientôt retirés de la place de marché. Renouvelez les annonces de ceux que vous avez toujours pour qu\'elles restent visibles.',
+    ],
+    'ended_one' => [
+        'subject' => 'Cette annonce est terminée : :title',
+        'body' => 'L\'annonce <strong>:title</strong> est arrivée à sa date de fin et n\'est pas visible. Si vous avez toujours cet objet, renouvelez-la pour la remettre en ligne.',
+        'bell' => 'L\'annonce « :title » est arrivée à sa date de fin et n\'est pas visible. Si vous avez toujours cet objet, renouvelez-la pour la remettre en ligne.',
+    ],
+    'ended_many' => [
+        'subject' => 'Certaines de vos annonces sont terminées',
+        'body' => 'Ces annonces sont arrivées à leur date de fin et ne sont pas visibles. Renouvelez celles des objets que vous avez toujours pour les remettre en ligne.',
+        'bell' => 'Certaines de vos annonces sont arrivées à leur date de fin et ne sont pas visibles. Renouvelez celles des objets que vous avez toujours pour les remettre en ligne.',
+    ],
+    'see_items' => 'Voir vos objets',
     'see_details' => 'Voir les détails',
     'complete_purchase' => 'Terminer votre achat',
     'see_offers' => 'Voir vos offres',

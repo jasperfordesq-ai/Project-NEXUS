@@ -443,6 +443,7 @@
     "stat_revenue": "売上",
     "action_edit": "編集",
     "action_renew": "更新",
+    "on_show_until": "{{date}} まで掲載",
     "action_remove": "削除",
     "views_count_aria": "{{count}}回の閲覧",
     "renewed_success": "リスティングを更新しました",

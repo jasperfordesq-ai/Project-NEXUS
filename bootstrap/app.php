@@ -615,6 +615,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
             ->onOneServer()
             ->name('marketplace-expire-listings');
 
+        // Marketplace: tell sellers an item is about to end or has ended, hourly but not at night
+        $schedule->command('marketplace:send-expiry-notices')
+            ->cron('0 8-20 * * *')
+            ->withoutOverlapping(30)
+            ->onOneServer()
+            ->name('marketplace-send-expiry-notices');
+
         $schedule->command('marketplace:complete-orders')
             ->everyFifteenMinutes()
             ->withoutOverlapping(10)

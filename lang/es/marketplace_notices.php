@@ -5,7 +5,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 // Marketplace notices for items given away or collected in person, where
-// nothing is posted, and for members who deliver for each other.
+// nothing is posted, for members who deliver for each other, and for items
+// that reach their end date.
 return [
     'claimed_buyer' => [
         'subject' => 'Reservado para usted: :title',
@@ -82,6 +83,27 @@ return [
         'body' => '<strong>:name</strong> ya no necesita que usted entregue <strong>:title</strong>. No se han enviado créditos de tiempo.',
         'bell' => ':name ya no necesita que usted entregue «:title».',
     ],
+    'ending_one' => [
+        'subject' => 'Termina el :date: :title',
+        'body' => '<strong>:title</strong> dejará de mostrarse en el mercado el <strong>:date</strong>. Si todavía tiene el artículo, renueve el anuncio para que siga visible.',
+        'bell' => '«:title» dejará de mostrarse en el mercado el :date. Si todavía tiene el artículo, renueve el anuncio para que siga visible.',
+    ],
+    'ending_many' => [
+        'subject' => 'Algunos de sus artículos del mercado terminan pronto',
+        'body' => 'Estos artículos dejarán de mostrarse pronto en el mercado. Renueve los que todavía tenga para que sigan visibles.',
+        'bell' => 'Algunos de sus artículos dejarán de mostrarse pronto en el mercado. Renueve los que todavía tenga para que sigan visibles.',
+    ],
+    'ended_one' => [
+        'subject' => 'Este anuncio ha terminado: :title',
+        'body' => '<strong>:title</strong> ha llegado a su fecha de fin y no está visible. Si todavía tiene el artículo, renueve el anuncio para volver a mostrarlo.',
+        'bell' => '«:title» ha llegado a su fecha de fin y no está visible. Si todavía tiene el artículo, renueve el anuncio para volver a mostrarlo.',
+    ],
+    'ended_many' => [
+        'subject' => 'Algunos de sus anuncios del mercado han terminado',
+        'body' => 'Estos artículos han llegado a su fecha de fin y no están visibles. Renueve los que todavía tenga para volver a mostrarlos.',
+        'bell' => 'Algunos de sus artículos han llegado a su fecha de fin y no están visibles. Renueve los que todavía tenga para volver a mostrarlos.',
+    ],
+    'see_items' => 'Ver sus artículos',
     'see_details' => 'Ver los detalles',
     'complete_purchase' => 'Completar la compra',
     'see_offers' => 'Ver sus ofertas',
