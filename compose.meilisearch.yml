@@ -23,11 +23,14 @@
 #   2. Fill it (the live search is untouched):
 #        sudo docker exec -e MEILISEARCH_HOST=http://nexus-meilisearch-next:7700 \
 #          nexus-<colour>-php-app php scripts/sync_search_index.php --all-tenants
-#   3. Stop the temporary container, then: stop the live container, rename it to
-#      nexus-meilisearch-v1-7, and
+#   3. Stop and remove the temporary container, then
 #        sudo docker compose -f compose.meilisearch.yml up -d meilisearch
+#      Compose REPLACES the live container, whatever it has been renamed to
+#      (seen in production, 27 Dec 2026). Only its volume is kept.
 #   4. Run the fill once more against the live name, for edits made meanwhile.
-# Going back: stop the new one, rename the old one back, start it, then step 4.
+# Going back: put the previous image AND the previous volume name in this file
+# (v1.7 used `nexus-meili-data`), run step 3's command, then step 4.
+# Applied in production 27 Dec 2026: v1.7.6 -> v1.60.2, one second without search.
 #
 # compose.yml (local development) still names v1.7: move it with production.
 #

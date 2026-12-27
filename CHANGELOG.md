@@ -246,6 +246,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Production support programs updated (F-762, 27 December 2026).** MariaDB 10.11.20, Redis 7.4.12 and Meilisearch 1.60.2 are live, and the host runs Ubuntu kernel 7.0.0-1027 after a restart. `compose.meilisearch.yml` now gives the way back that works: Compose replaces a renamed container, so only the old volume is kept.
 - **Date library updated:** `nesbot/carbon` 3.15.2 → 3.17.0, which no longer takes very long over a deliberately long date text (GHSA-5cvh-686p-h46c, GHSA-3hfg-7jjg-93f8; F-763).
 - **Support programs: updates prepared for the live server (27 Dec 2026)** — MariaDB 10.11.20, Redis 7.4.12, ClamAV 1.4.7 and Meilisearch 1.60.2, each pinned to an exact version. `compose.database.yml` and `compose.meilisearch.yml` define the live database and search again, with the steps to apply and undo them; no deploy applies either file, nor `compose.redis.yml`. The next deploy updates ClamAV by itself.
 - **Marketplace: the distance to an item no longer gives away where its seller is.** It is measured from the same rounded position as the pin on the map. Until now several requests from different places could narrow it down (F-746).
