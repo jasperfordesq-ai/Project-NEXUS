@@ -1,0 +1,73 @@
+# Copyright © 2024–2026 Jasper Ford
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Author: Jasper Ford
+# See NOTICE file for attribution and acknowledgements.
+#
+# =============================================================================
+# PRODUCTION MariaDB (`nexus-php-db`) — the one database both colours share
+# =============================================================================
+#
+# Outlives both blue/green colours, so it is not in compose.bluegreen.yml. Its
+# definition was lost when compose.prod.yml was deleted (f86e500e8); this file
+# restores it with the settings the running container has.
+#
+# No deploy applies this file. The exact version is pinned so that an update is
+# a decision, not whatever `mariadb:10.11` means on the day.
+#
+# 🔴 APPLYING IT RECREATES THE DATABASE CONTAINER: a few seconds without a
+# database, for every community. Only with the owner's say-so, and only after a
+# fresh backup has been taken and checked:
+#   cd /opt/nexus-php && sudo docker compose -f compose.database.yml up -d db
+# The data is on the external volume and is not touched by the recreate.
+# Going back: put the previous version in `image:` and run the same command
+# (10.11.20 -> 10.11.15 rehearsed 2026-12-27, all 798 tables identical).
+# That holds inside 10.11 only; never step back across a major version.
+#
+# 🔴 Never add --remove-orphans, and never run a bare `docker compose up` in
+# /opt/nexus-php (compose.yml is the LOCAL DEVELOPMENT file).
+# =============================================================================
+
+name: nexus-php
+
+services:
+  db:
+    image: mariadb:10.11.20
+    container_name: nexus-php-db
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=1G
+      - --innodb-log-file-size=256M
+      - --max-connections=150
+    environment:
+      # Read only when the volume is empty; they do not change existing accounts.
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is not set}
+      MARIADB_DATABASE: ${DB_NAME:?DB_NAME is not set}
+      MARIADB_USER: ${DB_USER:?DB_USER is not set}
+      MARIADB_PASSWORD: ${DB_PASS:?DB_PASS is not set}
+    volumes:
+      - nexus-php-db-data:/var/lib/mysql
+    networks:
+      - nexus-php-internal
+    # Not published to the host: only the containers on nexus-php-internal use it.
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+
+networks:
+  nexus-php-internal:
+    external: true
+
+volumes:
+  nexus-php-db-data:
+    external: true

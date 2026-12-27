@@ -44,7 +44,7 @@ name: nexus-php
 
 services:
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     container_name: nexus-php-redis
     restart: unless-stopped
     command: >

@@ -1,0 +1,73 @@
+# Copyright © 2024–2026 Jasper Ford
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Author: Jasper Ford
+# See NOTICE file for attribution and acknowledgements.
+#
+# =============================================================================
+# PRODUCTION Meilisearch (`nexus-meilisearch`) — the search both colours share
+# =============================================================================
+#
+# Outlives both blue/green colours, so it is not in compose.bluegreen.yml. Its
+# definition was lost when compose.prod.yml was deleted (f86e500e8).
+#
+# No deploy applies this file. Only with the owner's say-so.
+#
+# 🔴 MEILISEARCH CANNOT OPEN ANOTHER VERSION'S DATA. The volume name therefore
+# carries the version: a new version gets a new, empty volume, which is filled
+# from the database. The previous volume stays as it was, which is the way back.
+#
+# Changing version without leaving search empty:
+#   1. Start the new version on its new volume under a temporary name:
+#        sudo docker compose -f compose.meilisearch.yml run -d --no-deps \
+#          --name nexus-meilisearch-next meilisearch
+#   2. Fill it (the live search is untouched):
+#        sudo docker exec -e MEILISEARCH_HOST=http://nexus-meilisearch-next:7700 \
+#          nexus-<colour>-php-app php scripts/sync_search_index.php --all-tenants
+#   3. Stop the temporary container, then: stop the live container, rename it to
+#      nexus-meilisearch-v1-7, and
+#        sudo docker compose -f compose.meilisearch.yml up -d meilisearch
+#   4. Run the fill once more against the live name, for edits made meanwhile.
+# Going back: stop the new one, rename the old one back, start it, then step 4.
+#
+# compose.yml (local development) still names v1.7: move it with production.
+#
+# 🔴 Never add --remove-orphans, and never run a bare `docker compose up` in
+# /opt/nexus-php (compose.yml is the LOCAL DEVELOPMENT file).
+# =============================================================================
+
+name: nexus-php
+
+services:
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.2
+    container_name: nexus-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILISEARCH_KEY:?MEILISEARCH_KEY is not set}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - nexus-meili-data-v1-60:/meili_data
+    networks:
+      - nexus-php-internal
+    # Not published to the host: only the containers on nexus-php-internal use it.
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+
+networks:
+  nexus-php-internal:
+    external: true
+
+volumes:
+  nexus-meili-data-v1-60:
+    name: nexus-meili-data-v1-60

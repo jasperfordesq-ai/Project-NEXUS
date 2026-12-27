@@ -245,6 +245,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Support programs: updates prepared for the live server (27 Dec 2026)** — MariaDB 10.11.20, Redis 7.4.12, ClamAV 1.4.7 and Meilisearch 1.60.2, each pinned to an exact version. `compose.database.yml` and `compose.meilisearch.yml` define the live database and search again, with the steps to apply and undo them; no deploy applies either file, nor `compose.redis.yml`. The next deploy updates ClamAV by itself.
 - **Marketplace: the distance to an item no longer gives away where its seller is.** It is measured from the same rounded position as the pin on the map. Until now several requests from different places could narrow it down (F-746).
 - **Marketplace: members with a block between them no longer see each other's items, shops, coupons or delivery requests,** in lists, search, near me, saved items, groups, the assistant or by direct link (F-747, F-741, F-757, F-758). An order already made stays open to both.
 - **Marketplace: a member's surname is no longer suggested or shown as their public shop name** (F-748).

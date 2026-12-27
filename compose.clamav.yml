@@ -43,7 +43,7 @@ name: nexus-php
 
 services:
   clamav:
-    image: clamav/clamav:1.4.3
+    image: clamav/clamav:1.4.7
     container_name: nexus-php-clamav
     restart: unless-stopped
     environment:
