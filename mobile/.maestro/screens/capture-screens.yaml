@@ -222,14 +222,6 @@ appId: ie.project.nexus
     timeout: 8000
 - takeScreenshot: 10-courses
 
-- openLink: nexus://clubs
-- extendedWaitUntil:
-    visible: "Clubs & Associations"
-    timeout: 20000
-- waitForAnimationToEnd:
-    timeout: 8000
-- takeScreenshot: 11-clubs
-
 - openLink: nexus://venues
 - extendedWaitUntil:
     visible: "Partner venues"

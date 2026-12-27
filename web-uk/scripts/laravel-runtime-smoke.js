@@ -192,7 +192,7 @@ const DEFAULT_SIGNED_GATED_PAGE_PATHS = [
   { path: '/group-exchanges/1', status: 403 },
   { path: '/messages/groups/33', status: 403 },
   { path: '/resources/10/delete', status: 403 },
-  { path: '/clubs', status: 404 },
+  { path: '/clubs', status: 403 },
   { path: '/coupons/1', status: 403 },
   { path: '/coupons/2', status: 403 },
   { path: '/marketplace/coupons', status: 403 },

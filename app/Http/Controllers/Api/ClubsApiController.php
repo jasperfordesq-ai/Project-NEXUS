@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  *
  * AG15: Swiss civic life is built around Vereine. This controller exposes
  * a read-only, publicly accessible directory of vol_organizations where
- * org_type = 'club'.
+ * org_type = 'club'. It belongs to Caring Community (owner, 27 Dec 2026), so it
+ * is refused while that feature is off, like the other Verein endpoints.
  *
  * Endpoints:
  *   GET /api/v2/clubs   — paginated list, optional ?search=
@@ -37,6 +38,10 @@ class ClubsApiController extends BaseApiController
      */
     public function index(): JsonResponse
     {
+        if (!TenantContext::hasFeature('caring_community')) {
+            return $this->respondWithError('FEATURE_DISABLED', __('api.service_unavailable'), null, 403);
+        }
+
         $tenantId = TenantContext::getId();
 
         $search  = $this->query('search');

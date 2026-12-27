@@ -44,6 +44,8 @@ const mockUser = {
   role: 'super_admin',
 };
 
+const mockHasFeature = vi.fn((_key: string) => true);
+
 vi.mock('@/contexts', () =>
   createMockContexts({
     useAuth: () => ({ user: mockUser, isAuthenticated: true }),
@@ -52,7 +54,7 @@ vi.mock('@/contexts', () =>
       hasModule: vi.fn((_key: string) => true),
       tenant: { id: 2, name: 'Test', slug: 'test' },
       tenantPath: (p: string) => `/test${p}`,
-      hasFeature: vi.fn(() => true),
+      hasFeature: mockHasFeature,
     }),
   })
 );
@@ -70,7 +72,7 @@ async function adminComponentsMock(importOriginal: <T>() => Promise<T>) {
   const actual = await importOriginal<typeof import('../../components')>();
   return {
     ...actual,
-    PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
+    PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => <><h1>{title}</h1>{actions}</>,
     EmptyState: ({ title }: { title: string }) => <div data-testid="empty-state">{title}</div>,
     // DataTable: source passes `data` (not `items`) — mirror the real prop name
     DataTable: ({ data, columns, topContent }: {
@@ -135,6 +137,7 @@ const makeOk = (data: unknown, meta = {}) => ({ success: true, data, meta });
 describe('VolunteerOrganizations', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mockHasFeature.mockImplementation(() => true);
     mockAdminVolunteering.getOrganizations.mockResolvedValue(makeOk([makeOrg()]));
     mockAdminVolunteering.getOrgTransactions.mockResolvedValue(makeOk([], { has_more: false }));
     mockAdminVolunteering.getOrgMembers.mockResolvedValue(makeOk([]));
@@ -153,6 +156,19 @@ describe('VolunteerOrganizations', () => {
     await waitFor(() => {
       expect(screen.getByTestId('empty-state')).toBeInTheDocument();
     });
+  });
+
+  // Clubs belong to Caring Community (owner, 27 Dec 2026), so an administrator is
+  // only offered "Club" as a type while that switch is on.
+  it.each([[true], [false]])('offers the club type only with Caring Community on (%s)', async (enabled) => {
+    mockHasFeature.mockImplementation((feature: string) => feature !== 'caring_community' || enabled);
+    const { VolunteerOrganizations } = await import('./VolunteerOrganizations');
+    render(<VolunteerOrganizations />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Create organisation' }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryAllByText('Organisation type').length > 0).toBe(enabled);
   });
 
   it('renders organization row with name', async () => {

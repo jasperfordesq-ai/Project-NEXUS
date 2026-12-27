@@ -383,4 +383,9 @@ describe('accessible shell tenant gating', () => {
       description: t('clubs.description')
     });
   });
+
+  it.each([[{ caring_community: false }], [{}]])('leaves Clubs out while Caring Community is off (%j)', (features) => {
+    const links = buildExploreLinks({ tenant: { has_clubs: true, features } });
+    expect(links.map((item) => item.href)).not.toContain('/clubs');
+  });
 });

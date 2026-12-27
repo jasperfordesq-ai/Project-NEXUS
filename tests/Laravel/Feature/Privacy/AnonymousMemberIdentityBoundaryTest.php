@@ -155,6 +155,14 @@ class AnonymousMemberIdentityBoundaryTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        // The directory is only served while Caring Community is on.
+        $raw = DB::table('tenants')->where('id', $this->testTenantId)->value('features');
+        $features = json_decode($raw ?: '{}', true, 512, JSON_THROW_ON_ERROR);
+        $features['caring_community'] = true;
+        DB::table('tenants')->where('id', $this->testTenantId)
+            ->update(['features' => json_encode($features, JSON_THROW_ON_ERROR)]);
+        TenantContext::setById($this->testTenantId);
+
         $response = $this->apiGet('/v2/clubs');
 
         $response->assertOk();

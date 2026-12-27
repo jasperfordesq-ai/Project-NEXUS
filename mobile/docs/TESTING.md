@@ -344,7 +344,7 @@ that happens, no iOS runtime claim is verified — see
 
 Ten flows in `.maestro/` drive the real app on a real device or emulator: login,
 logout, browse listings, browse groups, view events, messages, profile/explore,
-search, registration, and the expanded Courses, Podcasts, Clubs and Partner venues
+search, registration, and the expanded Courses, Podcasts and Partner venues
 entry points. Every root journey invokes a shared isolated setup, so any flow can
 run first, last or alone.
 

@@ -79,6 +79,12 @@ describe('App route feature gates', () => {
     expect(protectedRoutesSource).toMatch(/<Route path="thank-yous" element=\{\s*<FeatureGate features=\{\['appreciations', 'community_thank_you_page'\]\} redirect="\/dashboard">[\s\S]*?<CommunityThankYousPage \/>[\s\S]*?<\/FeatureGate>/);
   });
 
+  // Owner, 27 Dec 2026: clubs are part of Caring Community and must not be
+  // reachable while it is off. Redirects, so the page never names the module.
+  it('gates the clubs directory behind Caring Community', () => {
+    expect(appSource).toMatch(/<Route path="clubs" element=\{\s*<FeatureGate feature="caring_community" redirect="\/">\s*<ErrorBoundary><ClubsPage \/><\/ErrorBoundary>\s*<\/FeatureGate>/);
+  });
+
   it('keeps auth-entry routes out of the full app route registry', () => {
     expect(appSource).not.toContain('@/components/layout/AuthLayout');
     expect(appSource).not.toMatch(/@\/pages\/auth\/(?:LoginPage|RegisterPage|ForgotPasswordPage|ResetPasswordPage|VerifyEmailPage|VerifyIdentityPage|OauthCallbackPage)/);

@@ -890,6 +890,7 @@ local Web UK process at `WEB_UK_BASE_URL=http://127.0.0.1:6510`, started with
 `LARAVEL_BASE_URL=http://127.0.0.1:8088`. A 2026-07-10 follow-up corrected the
 current default scope so the local `hour-timebank` no-active-club fixture checks
 signed `/clubs` as gated `404` rather than as a 2xx module/body-text page.
+(Since 2026-12-27 `/clubs` needs `caring_community`, so that check expects `403`.)
 Because the local all-in-one command
 can mix slow Laravel page sweeps with stateful gated checks, the certification
 is split by bucket: `SMOKE_MODULE_PAGE_CHUNK=1/8` through `8/8` covers all

@@ -627,8 +627,12 @@ export function AppRoutes() {
         } />
         </Route>
 
-        {/* Clubs & Associations directory (AG15) â€” public, no feature gate */}
-        <Route path="clubs" element={<ErrorBoundary><ClubsPage /></ErrorBoundary>} />
+        {/* Clubs & Associations directory (AG15): no sign-in needed, part of Caring Community */}
+        <Route path="clubs" element={
+          <FeatureGate feature="caring_community" redirect="/">
+            <ErrorBoundary><ClubsPage /></ErrorBoundary>
+          </FeatureGate>
+        } />
 
         {/* Advertiser self-serve portal (AG56/AG57) */}
         <Route path="advertise/campaigns" element={

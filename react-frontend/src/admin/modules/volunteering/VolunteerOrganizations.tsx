@@ -41,7 +41,7 @@ import X from 'lucide-react/icons/x';
 import Mail from 'lucide-react/icons/mail';
 import Hourglass from 'lucide-react/icons/hourglass';
 import { usePageTitle } from '@/hooks';
-import { useAuth, useToast } from '@/contexts';
+import { useAuth, useTenant, useToast } from '@/contexts';
 import { adminVolunteering } from '../../api/adminApi';
 import { DataTable, type Column } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
@@ -116,6 +116,9 @@ export function VolunteerOrganizations() {
   usePageTitle(t('volunteering.volunteer_organizations_title'));
   const toast = useToast();
   const { user } = useAuth();
+  const { hasFeature } = useTenant();
+  // Clubs are part of Caring Community; without it every organisation is an organisation.
+  const canCreateClubs = hasFeature('caring_community');
   const canManageOrgWallet = Boolean(
     user?.is_super_admin ||
     user?.is_god ||
@@ -954,18 +957,20 @@ export function VolunteerOrganizations() {
                   variant="secondary"
                   placeholder={t('volunteering.website_placeholder')}
                 />
-                <Select
-                  label={t('volunteering.org_type_label')}
-                  selectedKeys={new Set([createForm.org_type])}
-                  onSelectionChange={(keys) => {
-                    const val = Array.from(keys)[0] as 'organisation' | 'club';
-                    setCreateForm(prev => ({ ...prev, org_type: val || 'organisation' }));
-                  }}
-                  variant="secondary"
-                >
-                  <SelectItem key="organisation" id="organisation">{t('volunteering.org_type_organisation')}</SelectItem>
-                  <SelectItem key="club" id="club">{t('volunteering.org_type_club')}</SelectItem>
-                </Select>
+                {canCreateClubs && (
+                  <Select
+                    label={t('volunteering.org_type_label')}
+                    selectedKeys={new Set([createForm.org_type])}
+                    onSelectionChange={(keys) => {
+                      const val = Array.from(keys)[0] as 'organisation' | 'club';
+                      setCreateForm(prev => ({ ...prev, org_type: val || 'organisation' }));
+                    }}
+                    variant="secondary"
+                  >
+                    <SelectItem key="organisation" id="organisation">{t('volunteering.org_type_organisation')}</SelectItem>
+                    <SelectItem key="club" id="club">{t('volunteering.org_type_club')}</SelectItem>
+                  </Select>
+                )}
                 {createForm.org_type === 'club' && (
                   <Input
                     label={t('volunteering.meeting_schedule_label')}

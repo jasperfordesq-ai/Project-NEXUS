@@ -19,6 +19,7 @@ import SearchInput from '@/components/ui/SearchInput';
 import { getClubs, type Club, type ClubsPage } from '@/lib/api/clubs';
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import ErrorState from '@/components/ui/ErrorState';
+import { withRouteGate } from '@/components/withRouteGate';
 import { isRefusalStatus } from '@/lib/api/refusal';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
@@ -90,11 +91,13 @@ function ClubsScreen() {
   );
 }
 
-export default function ClubsRoute() {
+function ClubsRoute() {
   const { user } = useAuth();
   const { tenant } = useTenant();
   return <ClubsScreen key={`${tenant?.id ?? tenant?.slug ?? 'no-tenant'}:${user?.id ?? 'no-user'}`} />;
 }
+
+export default withRouteGate(ClubsRoute, 'clubs');
 
 function ClubCard({ club }: { club: Club }) {
   const openExternal = useOpenExternalUrl();

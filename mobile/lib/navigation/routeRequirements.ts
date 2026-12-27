@@ -260,6 +260,9 @@ export const ROUTE_REQUIREMENTS: Readonly<Record<string, RouteRequirement>> = {
   'federation-partners': F('federation'),
   'federation-settings': F('federation'),
 
+  // Clubs belong to Caring Community (owner, 27 Dec 2026), as on the server and both websites.
+  clubs: F('caring_community'),
+
   // ---- venues, identity, settings, notifications -----------------------------------
   venues: F('partner_venues'),
   'venue-pass': F('partner_venues'),
@@ -282,7 +285,6 @@ export const UNGATED_ROUTES: Readonly<Record<string, string>> = {
   // modals
   'quick-create': 'Menu of create actions; hides its own entries per module.',
   activity: 'Personal activity log — core account surface, ungated in React.',
-  clubs: 'Clubs are ungated in React (no feature flag exists for them).',
   endorsements: 'Skills and endorsements are ungated in React.',
   skills: 'Alias of endorsements.',
   'help-faqs': 'Support content must stay reachable regardless of modules.',

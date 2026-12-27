@@ -827,7 +827,7 @@ function createWebServer(requests, {
       ['/group-exchanges/1', 403],
       ['/messages/groups/33', 403],
       ['/resources/10/delete', 403],
-      ['/clubs', 404],
+      ['/clubs', 403],
       ['/coupons/1', 403],
       ['/coupons/2', 403],
       ['/marketplace/coupons', 403],
@@ -1117,7 +1117,7 @@ describe('Laravel runtime smoke harness', () => {
     ]));
   });
 
-  it('treats the no-active-club fixture as a gated 404 instead of a 2xx module page', () => {
+  it('treats clubs, switched off with Caring Community, as a gated 403 instead of a 2xx module page', () => {
     const options = resolveOptions({}, {});
 
     expect(options.modulePagePaths).not.toContain('/clubs');
@@ -1125,7 +1125,7 @@ describe('Laravel runtime smoke harness', () => {
       { path: '/clubs', text: 'Clubs' }
     ]));
     expect(options.gatedPagePaths).toEqual(expect.arrayContaining([
-      { path: '/clubs', status: 404 }
+      { path: '/clubs', status: 403 }
     ]));
   });
 
@@ -2117,7 +2117,7 @@ describe('Laravel runtime smoke harness', () => {
       'gated-page-group-exchanges-1-returns-403': true,
       'gated-page-messages-groups-33-returns-403': true,
       'gated-page-resources-10-delete-returns-403': true,
-      'gated-page-clubs-returns-404': true,
+      'gated-page-clubs-returns-403': true,
       'gated-page-coupons-1-returns-403': true,
       'gated-page-coupons-2-returns-403': true,
       'gated-page-groups-484-image-returns-403': true,
@@ -2195,7 +2195,7 @@ describe('Laravel runtime smoke harness', () => {
     expect(checkByName['gated-page-group-exchanges-1-returns-403'].status).toBe(403);
     expect(checkByName['gated-page-messages-groups-33-returns-403'].status).toBe(403);
     expect(checkByName['gated-page-resources-10-delete-returns-403'].status).toBe(403);
-    expect(checkByName['gated-page-clubs-returns-404'].status).toBe(404);
+    expect(checkByName['gated-page-clubs-returns-403'].status).toBe(403);
     expect(checkByName['gated-page-coupons-1-returns-403'].status).toBe(403);
     expect(checkByName['gated-page-coupons-2-returns-403'].status).toBe(403);
     expect(checkByName['gated-page-groups-484-image-returns-403'].status).toBe(403);

@@ -1257,7 +1257,8 @@ describe('shared accessible frontend shell', () => {
     expect(api.getExplore).toHaveBeenCalledWith('test-token');
     expect(api.getListings).not.toHaveBeenCalled();
     expect(api.getEvents).not.toHaveBeenCalled();
-    expect(api.getClubs).toHaveBeenCalledWith({ per_page: 1 });
+    // Clubs belong to Caring Community, which is off unless a community turns it on.
+    expect(api.getClubs).not.toHaveBeenCalled();
     expect(response.text).toContain('Explore');
     expect(response.text).toContain('class="nexus-alpha-card-list');
     // Since f3450c8b8 (22 Oct 2026) the exchange_workflow FEATURE is the only
@@ -1265,8 +1266,7 @@ describe('shared accessible frontend shell', () => {
     expect(response.text).toContain('href="/exchanges"');
     expect(response.text).toContain('AI assistant');
     expect(response.text).toContain('Polls');
-    expect(response.text).toContain('Clubs');
-    expect(response.text).toContain('href="/clubs"');
+    expect(response.text).not.toContain('href="/clubs"');
     expect(response.text).not.toContain('Marketplace');
     expect(response.text).toContain('Partner communities');
     expect(response.text).toContain('Popular Listings');
@@ -1295,7 +1295,8 @@ describe('shared accessible frontend shell', () => {
         features: {
           connections: true,
           events: true,
-          volunteering: true
+          volunteering: true,
+          caring_community: true
         },
         has_clubs: false
       }
@@ -17740,9 +17741,28 @@ describe('shared accessible frontend shell', () => {
     expect(response.text).not.toContain('Club pages will follow the Laravel accessible frontend contract.');
   });
 
+  it('refuses clubs while the community has Caring Community off', async () => {
+    const api = require('../src/lib/api');
+    api.getTenantBootstrap.mockResolvedValue({
+      data: { id: 2, name: 'Acme Timebank', slug: 'acme', modules: {}, features: { caring_community: false } }
+    });
+    api.getClubs.mockResolvedValue({ data: [{ id: 9, name: 'Tenant Velo Club' }] });
+
+    const response = await request(app)
+      .get('/acme/accessible/clubs')
+      .set('Cookie', signedCookieHeader());
+
+    expect(response.status).toBe(403);
+    expect(response.text).not.toContain('Tenant Velo Club');
+    expect(api.getClubs).not.toHaveBeenCalled();
+  });
+
   it('keeps Laravel clubs redirects and search form inside the shared tenant mount', async () => {
     const api = require('../src/lib/api');
 
+    api.getTenantBootstrap.mockResolvedValue({
+      data: { id: 2, name: 'Acme Timebank', slug: 'acme', modules: {}, features: { caring_community: true } }
+    });
     api.getClubs.mockResolvedValueOnce({
       data: [
         {

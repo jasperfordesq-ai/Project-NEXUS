@@ -353,6 +353,7 @@ const exploreLinks = [
     descriptionKey: 'clubs.description',
     href: '/clubs',
     tenantKey: 'has_clubs',
+    featureKey: 'caring_community',
     status: 'placeholder'
   },
 ];

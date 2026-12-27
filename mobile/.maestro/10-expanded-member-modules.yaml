@@ -3,8 +3,8 @@
 #
 # Smoke the member-facing entry points added by the native parity completion.
 # Contextual/token routes (receipts, invitations and QR check-ins) are covered by
-# their screen/API/native-intent suites; this device flow proves that the four
-# catalogue modules are reachable through ordinary in-app navigation and render
+# their screen/API/native-intent suites; this device flow proves that the three
+# catalogue modules (Clubs left on 27 Dec 2026: hidden while Caring Community is off) are reachable through ordinary in-app navigation and render
 # against the real Laravel API.
 
 appId: ie.project.nexus
@@ -40,23 +40,6 @@ appId: ie.project.nexus
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: expanded-02-podcasts
-
-- openLink: "nexus://feed"
-- extendedWaitUntil:
-    visible: "Community Feed"
-    timeout: 30000
-- tapOn: "More"
-- scrollUntilVisible:
-    element: "Clubs & Associations"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "Clubs & Associations"
-- extendedWaitUntil:
-    visible: "Clubs & Associations"
-    timeout: 20000
-- waitForAnimationToEnd:
-    timeout: 8000
-- takeScreenshot: expanded-03-clubs
 
 - openLink: "nexus://feed"
 - extendedWaitUntil:

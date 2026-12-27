@@ -57,12 +57,17 @@ jest.mock('@/components/ui/LoadingSpinner', () => () => null);
 jest.mock('@/lib/api/clubs', () => ({ getClubs: jest.fn() }));
 
 import ClubsScreen from './clubs';
+import { requirementForRoute } from '@/lib/navigation/routeRequirements';
 import { getClubs } from '@/lib/api/clubs';
 import { ApiResponseError } from '@/lib/api/client';
 
 const page = (items: unknown[]) => ({ items, page: 1, total: items.length, hasMore: false });
 
 describe('ClubsScreen', () => {
+  it('belongs to Caring Community, so it is refused while that switch is off', () => {
+    expect(requirementForRoute('clubs')).toEqual({ features: ['caring_community'] });
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);

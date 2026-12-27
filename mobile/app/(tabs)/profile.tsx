@@ -72,7 +72,7 @@ const DISCOVER: MenuItem[] = [
   { labelKey: 'jobs', descriptionKey: 'navDescriptions.jobs', icon: 'briefcase-outline', route: '/(modals)/jobs', tone: '#2563eb', featureGate: 'job_vacancies' },
   { labelKey: 'skills', descriptionKey: 'navDescriptions.skills', icon: 'ribbon-outline', route: '/(modals)/skills' as Href, tone: '#10b981' },
   // Local places, having a say, and learning.
-  { labelKey: 'clubs:title', descriptionKey: 'clubs:subtitle', icon: 'people-circle-outline', route: '/(modals)/clubs' as Href, tone: '#0f766e' },
+  { labelKey: 'clubs:title', descriptionKey: 'clubs:subtitle', icon: 'people-circle-outline', route: '/(modals)/clubs' as Href, tone: '#0f766e', featureGate: 'caring_community' },
   { labelKey: 'venues:directory.title', descriptionKey: 'venues:directory.intro', icon: 'location-outline', route: '/(modals)/venues' as Href, tone: '#ea580c', featureGate: 'partner_venues' },
   { labelKey: 'ideation', descriptionKey: 'navDescriptions.ideation', icon: 'bulb-outline', route: '/(modals)/ideation' as Href, tone: '#f59e0b', featureGate: 'ideation_challenges' },
   { labelKey: 'polls', descriptionKey: 'navDescriptions.polls', icon: 'stats-chart-outline', route: '/(modals)/polls' as Href, tone: '#7c3aed', featureGate: 'polls' },

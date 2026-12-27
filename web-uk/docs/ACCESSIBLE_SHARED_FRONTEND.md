@@ -242,7 +242,7 @@ parameterised pages (`/federation/listings/1/1`, `/federation/partners/1`,
 `/marketplace/slots/1/edit`, `/me/collections/1`,
 `/search/saved/1/delete`, and `/volunteering/certificates/ABC123/download`)
 redirect to `/login?status=auth-required`, and signed gated `/clubs` returns
-`404` for the local no-active-club fixture. The harness
+`403` because Caring Community is off (`404` until 2026-12-27). The harness
 defaults to Laravel's local E2E fixture
 (`e2e.user.a@project-nexus.local`, `TestPassword123!`, tenant slug
 `hour-timebank`).

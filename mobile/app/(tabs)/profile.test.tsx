@@ -595,7 +595,7 @@ describe('MoreScreen (More tab)', () => {
   });
 
   it('hides More menu buttons when their backend feature is disabled', () => {
-    mockHasFeature.mockImplementation((feature: string) => !['marketplace', 'events', 'groups', 'volunteering', 'blog', 'ai_chat', 'federation', 'courses', 'podcasts', 'partner_venues'].includes(feature));
+    mockHasFeature.mockImplementation((feature: string) => !['marketplace', 'events', 'groups', 'volunteering', 'blog', 'ai_chat', 'federation', 'courses', 'podcasts', 'partner_venues', 'caring_community'].includes(feature));
 
     const { getByLabelText, queryByText } = render(<MoreScreen />);
 
@@ -611,7 +611,8 @@ describe('MoreScreen (More tab)', () => {
     expect(queryByText('Courses')).toBeNull();
     expect(queryByText('Podcasts')).toBeNull();
     expect(queryByText('Partner venues')).toBeNull();
-    expect(queryByText('Clubs & Associations')).toBeTruthy();
+    // Clubs belong to Caring Community (owner, 27 Dec 2026).
+    expect(queryByText('Clubs & Associations')).toBeNull();
     fireEvent.press(getByLabelText('My Space'));
     expect(queryByText('Wallet')).toBeTruthy();
   });

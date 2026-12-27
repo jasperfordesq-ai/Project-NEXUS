@@ -26,7 +26,7 @@ const {
   getExplore,
   getExploreForYou
 } = require('../lib/api');
-const { buildExploreLinks } = require('../lib/accessible-shell');
+const { buildExploreLinks, flagEnabled } = require('../lib/accessible-shell');
 const { gateContext } = require('../lib/help-guides');
 const { formatLocaleDate, formatLocaleNumber } = require('../lib/localization');
 const { asyncRoute } = require('../lib/routeHelpers');
@@ -118,7 +118,10 @@ async function applyExploreCardEvidence(req, res) {
   let hasClubs = false;
   let probeFailed = false;
   try {
-    hasClubs = dataList(await getClubs({ per_page: 1 })).length > 0;
+    // Laravel refuses the clubs list while Caring Community is off, so do not ask.
+    if (flagEnabled(routedTenantFrom(req), 'caring_community', 'features', false)) {
+      hasClubs = dataList(await getClubs({ per_page: 1 })).length > 0;
+    }
   } catch (error) {
     if (isAuthError(error)) throw error;
     // Leave the Clubs card gated off (its design default) and flag the outage.

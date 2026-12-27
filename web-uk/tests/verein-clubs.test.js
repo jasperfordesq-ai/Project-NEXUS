@@ -58,13 +58,9 @@ const adminApp = () => createApp('/clubs', [vereinAdminRoutes], { before: [parse
 
 describe('club pages are gated like React', () => {
   it.each([
-    '/me/verein-invitations', '/me/verein-dues', '/clubs/7/admin/dues', '/clubs/7/admin/import'
+    '/me/verein-invitations', '/me/verein-dues', '/clubs/7/admin/dues', '/clubs/7/admin/import', '/clubs'
   ])('%s needs caring_community', (pathname) => {
     expect(routeGatesForPath(pathname).map((gate) => gate.featureKey)).toContain('caring_community');
-  });
-
-  it('leaves the public clubs directory ungated', () => {
-    expect(routeGatesForPath('/clubs').map((gate) => gate.featureKey)).not.toContain('caring_community');
   });
 });
 
