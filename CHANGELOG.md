@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Overnight phone test:** it closes the "Pixel Launcher isn't responding" message that hid the app, builds the app code before the emulator starts, and brings the "Create account" link into view before tapping it. Our own app not responding still fails the test.
 - **Backups: the monthly restore test removes its temporary database completely.** The test loads a backup into a throwaway database to prove it can be restored. It removed the database but left its stored data on the server; now both go, whether the test passes or fails.
 - **Marketplace: one free item could be claimed by several members at once**, because a free item counted as unlimited unless the giver typed a number.
 - **Phone app, marketplace: "Buy" was offered where a community has card payments switched off** (the usual setting), and pressing it led to a false "Recover an earlier purchase" page. A price in time credits showed a raw code instead of words, and items that were sold or had run out could not be edited or renewed.

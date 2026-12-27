@@ -19,6 +19,11 @@ const openLogin = fs.readFileSync(
   path.resolve(mobileRoot, '.maestro', 'subflows', 'open-login.yaml'),
   'utf8',
 );
+const launchSmoke = fs.readFileSync(path.resolve(mobileRoot, '.maestro', '00-launch-smoke.yaml'), 'utf8');
+const registrationFlow = fs.readFileSync(
+  path.resolve(mobileRoot, '.maestro', '09-registration-flow.yaml'),
+  'utf8',
+);
 const savedCollectionFlowPath = path.resolve(
   mobileRoot,
   '.maestro',
@@ -40,12 +45,25 @@ describe('Android device screenshot evidence', () => {
     expect(tour).toContain('visible: "Welcome back"');
   });
 
-  it('dismisses an API 36 System UI ANR before testing the app underneath', () => {
-    for (const flow of [openLogin, tour]) {
-      expect(flow).toContain('(System UI|Process system) isn.t responding');
+  it("dismisses the phone's own not-responding sheets, however often, and never ours", () => {
+    for (const flow of [launchSmoke, openLogin, tour]) {
+      const sheets = [...flow.matchAll(/\(([^()]*)\) isn\.t responding/g)].map((match) => match[1]);
+      expect(sheets.length).toBeGreaterThan(0);
+      expect(new Set(sheets)).toEqual(new Set(['System UI|Process system|Pixel Launcher']));
+      expect(flow).toMatch(/- repeat:\s+times: 4\s+while:\s+notVisible: "Select your timebank\|Welcome back"/);
       expect(flow).toContain('- tapOn: "^Wait$"');
       expect(flow).toContain('visible: "Select your timebank|Welcome back"');
     }
+  });
+
+  it('builds the app code before the emulator starts competing for the machine', () => {
+    const warmed = workflow.indexOf('.virtual-metro-entry.bundle?platform=android&dev=true');
+    expect(warmed).toBeGreaterThan(workflow.indexOf('- name: Start Metro'));
+    expect(warmed).toBeLessThan(workflow.indexOf('- name: Run the thirteen flows on an emulator'));
+  });
+
+  it('brings the Create account link into view before tapping it', () => {
+    expect(registrationFlow).toMatch(/- scrollUntilVisible:\s+element: "Create account"[\s\S]*?- tapOn: "Create account"/);
   });
 
   it('cannot report green when the listing tour or artifact is missing', () => {

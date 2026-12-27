@@ -32,15 +32,21 @@ appId: ie.project.nexus
 # branch, and then waited for login while the app was actually on the picker.
 # Run 33283006194 exposed a separate emulator fault: its System UI ANR sheet
 # covered the correctly rendered picker despite hide_error_dialogs=1. Dismiss
-# that platform-owned sheet explicitly, then prove the app destination.
-- extendedWaitUntil:
-    visible: "Select your timebank|Welcome back|(System UI|Process system) isn.t responding"
-    timeout: 60000
-- runFlow:
-    when:
-      visible: "(System UI|Process system) isn.t responding"
+# that platform-owned sheet explicitly, as often as it returns, then prove the app
+# destination. Pixel Launcher raised the same sheet on 26 and 27 December 2026.
+- repeat:
+    times: 4
+    while:
+      notVisible: "Select your timebank|Welcome back"
     commands:
-      - tapOn: "^Wait$"
+      - extendedWaitUntil:
+          visible: "Select your timebank|Welcome back|(System UI|Process system|Pixel Launcher) isn.t responding"
+          timeout: 60000
+      - runFlow:
+          when:
+            visible: "(System UI|Process system|Pixel Launcher) isn.t responding"
+          commands:
+            - tapOn: "^Wait$"
 - extendedWaitUntil:
     visible: "Select your timebank|Welcome back"
     timeout: 60000

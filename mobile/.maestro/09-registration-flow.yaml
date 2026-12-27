@@ -57,7 +57,13 @@ appId: ie.project.nexus
 # 2. Assert we are on the login screen
 - assertVisible: "Welcome back"
 
-# 4. Tap "Create account" link to navigate to the registration screen
+# 4. Tap "Create account" link to navigate to the registration screen. The link sits
+#    under the other sign-in choices and can start below the edge of the screen.
+- scrollUntilVisible:
+    element: "Create account"
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
 - tapOn: "Create account"
 
 # 5. Wait for the registration screen to load

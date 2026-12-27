@@ -338,6 +338,23 @@ jobs:
           cat "$RUNNER_TEMP/metro.log"
           exit 1
 
+      # Without this the first launch waits for Metro to build the whole app while the
+      # emulator is still starting on the same processors: on 27 December 2026 the first
+      # screen took 77 of the 90 seconds allowed. The address is the one a debug build asks
+      # for, so the work is kept and the launch only has to download it.
+      - name: Build the app code before the emulator starts
+        run: |
+          start=$(date +%s)
+          url='http://127.0.0.1:8081/.expo/.virtual-metro-entry.bundle?platform=android&dev=true&lazy=true&minify=false&app=ie.project.nexus&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server'
+          if ! curl -sS --fail-with-body --max-time 600 -o "$RUNNER_TEMP/app.bundle" "$url"; then
+            echo "::error::Metro could not build the app code"
+            head -c 2000 "$RUNNER_TEMP/app.bundle" || true
+            tail -50 "$RUNNER_TEMP/metro.log"
+            exit 1
+          fi
+          echo "Built $(stat -c %s "$RUNNER_TEMP/app.bundle") bytes in $(( $(date +%s) - start ))s"
+          rm "$RUNNER_TEMP/app.bundle"
+
       # KVM is available on GitHub-hosted Ubuntu runners; without it the emulator
       # falls back to software CPU emulation and is far too slow to finish.
       - name: Enable KVM
