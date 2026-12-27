@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Helpers\HtmlSanitizer;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
 use Illuminate\Support\Facades\DB;
@@ -417,7 +418,10 @@ class MentionService
             return 0;
         }
 
-        $preview = mb_substr(strip_tags($text), 0, 100);
+        // A post is stored as HTML; a comment is plain text.
+        $preview = $entityType === 'post'
+            ? HtmlSanitizer::postExcerpt($text, 100)
+            : mb_substr(strip_tags($text), 0, 100);
         self::createMentions($entityId, $entityType, $mentionerId, array_values($resolved), $preview);
 
         return count($resolved);

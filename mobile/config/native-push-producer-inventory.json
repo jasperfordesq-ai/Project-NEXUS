@@ -2474,9 +2474,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/MentionService.php:186:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/MentionService.php:187:NotificationDispatcher::fanOutPush",
             "file": "app/Services/MentionService.php",
-            "line": 186,
+            "line": 187,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $mentionedUserId",
@@ -2656,9 +2656,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/SocialNotificationService.php:113:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/SocialNotificationService.php:114:NotificationDispatcher::fanOutPush",
             "file": "app/Services/SocialNotificationService.php",
-            "line": 113,
+            "line": 114,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $contentOwnerId",
@@ -2669,9 +2669,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/SocialNotificationService.php:178:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/SocialNotificationService.php:179:NotificationDispatcher::fanOutPush",
             "file": "app/Services/SocialNotificationService.php",
-            "line": 178,
+            "line": 179,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $contentOwnerId",
@@ -2682,9 +2682,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/SocialNotificationService.php:243:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/SocialNotificationService.php:244:NotificationDispatcher::fanOutPush",
             "file": "app/Services/SocialNotificationService.php",
-            "line": 243,
+            "line": 244,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $commentOwnerId",
@@ -2695,9 +2695,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/SocialNotificationService.php:300:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/SocialNotificationService.php:301:NotificationDispatcher::fanOutPush",
             "file": "app/Services/SocialNotificationService.php",
-            "line": 300,
+            "line": 301,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $contentOwnerId",

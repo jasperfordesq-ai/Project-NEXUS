@@ -400,7 +400,7 @@ function KbCard({ article }: { article: KbArticle }) {
           </View>
           <View className="min-w-0 flex-1 gap-1">
             <Text className="text-base font-bold" style={{ color: theme.text }} numberOfLines={2}>{article.title}</Text>
-            {article.content_preview ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={3}>{stripHtml(article.content_preview)}</Text> : null}
+            {article.content_preview ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={3}>{plainPreview(article.content_preview)}</Text> : null}
             {article.category_name ? <Chip size="sm" variant="secondary" className="self-start"><Chip.Label>{article.category_name}</Chip.Label></Chip> : null}
           </View>
         </View>
@@ -421,8 +421,9 @@ function fileIcon(path: string): IoniconName {
   return 'document-outline';
 }
 
-function stripHtml(value: string): string {
-  return value.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+/** The API sends the preview as text, so a "<" in it is a word, not a tag: remove nothing. */
+function plainPreview(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
 }
 
 export default withRouteGate(ResourcesScreen, 'resources');

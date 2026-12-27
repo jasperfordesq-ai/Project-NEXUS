@@ -43,14 +43,13 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { formatRelativeTime } from '@/lib/helpers';
-import { htmlToPlainText } from '@/lib/sanitize';
 
 /**
- * A saved feed post's title is the post's content, which can be stored as HTML.
- * Show it as one line of plain words so the markup never appears on screen.
+ * Show a title as one line. The API sends a saved feed post's words as plain text
+ * (HtmlSanitizer::postExcerpt), so a "<" here is a word, not a tag: remove nothing.
  */
 function bookmarkTitleText(title: string | null): string {
-  return htmlToPlainText(title).replace(/\s+/g, ' ').trim();
+  return (title ?? '').replace(/\s+/g, ' ').trim();
 }
 
 interface BookmarkItem {

@@ -70,7 +70,7 @@
         {{ t("groups.discussions.started_by", { name: discussion.authorName }) }}{% if discussion.createdAtLabel %}<span aria-hidden="true"> · </span><time datetime="{{ discussion.createdAt }}">{{ discussion.createdAtLabel }}</time>{% endif %}
       </p>
     {% endif %}
-    <div class="govuk-body" dir="auto">{{ discussion.content | striptags | nl2br | safe }}</div>
+    <div class="govuk-body" dir="auto">{{ discussion.content | nl2br | safe }}</div>
     {% if discussion.content %}{{ translateBlock(null, "govuk_alpha_feed.translate.discussion_button", "", "discussion-translation", discussion.cachedTranslation, discussion.content) }}{% endif %}
   </article>
 
@@ -87,7 +87,7 @@
             {{ t("polish_groups.reply_posted_by", { name: message.authorName }) }}{% if message.createdAtLabel %}<span aria-hidden="true"> · </span><time datetime="{{ message.createdAt }}">{{ message.createdAtLabel }}</time>{% endif %}
           </p>
         {% endif %}
-        <div class="govuk-body govuk-!-margin-bottom-0" dir="auto">{{ message.content | striptags | nl2br | safe }}</div>
+        <div class="govuk-body govuk-!-margin-bottom-0" dir="auto">{{ message.content | nl2br | safe }}</div>
         {% if message.content %}{{ translateBlock(message.id, "govuk_alpha_feed.translate.reply_button", message.authorName or "", "reply-translation-" + (message.id | string), message.cachedTranslation, message.content) }}{% endif %}
       </article>
     {% endfor %}

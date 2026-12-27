@@ -10,7 +10,7 @@
  */
 
 import { Fragment } from 'react';
-import { sanitizeMemberPost } from '@/lib/sanitize';
+import { decodeStoredText, sanitizeMemberPost } from '@/lib/sanitize';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTenant } from '@/contexts';
@@ -141,10 +141,11 @@ export function FeedContentRenderer({
     );
   }
 
-  // Plain text content (legacy) — render with whitespace preservation and clickable hashtags
+  // No tags: a post typed as plain text (accessible site, phone app, legacy). It is still
+  // stored escaped, so decode it or "tea & cake" reads "tea &amp; cake".
   return (
     <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
-      <TextWithHashtagsAndMentions text={content} tenantPath={tenantPath} />
+      <TextWithHashtagsAndMentions text={decodeStoredText(content)} tenantPath={tenantPath} />
       {truncated && detailPath && (
         <Link
           to={detailPath}

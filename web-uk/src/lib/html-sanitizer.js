@@ -112,7 +112,8 @@ function withHeadingAnchors(html) {
       const id = existing ? existing[1] : slugFor(label, headings.length);
       if (existing) used.add(id);
 
-      headings.push({ id, label, level: tag.toLowerCase() === 'h2' ? 2 : 3 });
+      // The label is printed as text; the id keeps its old form so saved links still work.
+      headings.push({ id, label: htmlToPlainText(label), level: tag.toLowerCase() === 'h2' ? 2 : 3 });
       return existing
         ? match
         : `<${tag}${attribs} id="${id}">${inner}</${tag}>`;
@@ -122,19 +123,45 @@ function withHeadingAnchors(html) {
   return { html: rendered, headings };
 }
 
+/**
+ * The words of some HTML, as TEXT: "Bath & Wells", not "Bath &amp; Wells".
+ *
+ * 🔴 The answer can therefore hold a real "<". Print it escaped, as `{{ }}` and
+ * `nl2br` do, and never with `| safe` alone. sanitize-html answers in HTML, and
+ * until 27 Dec 2026 this passed that on: every page then escaped it a second time
+ * and showed "&amp;", and translations were asked for with "&amp;" in them.
+ */
 function htmlToPlainText(value) {
   const safeLayoutHtml = sanitizeHtml(String(value || '').replaceAll('\0', ''), {
-    allowedTags: ['p', 'br'],
+    allowedTags: ['p', 'br', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
     allowedAttributes: {},
     nonTextTags: ['style', 'script', 'textarea', 'option', 'noscript']
   });
 
   return safeLayoutHtml
-    .replaceAll('</p>', '\n\n')
-    .replaceAll('<p>', '')
+    // Without a break after each item, a list reads "MilkBread".
+    .replaceAll('<li>', '• ')
+    .replaceAll('</li>', '\n')
+    .replace(/<\/(?:p|blockquote|h[1-6])>/g, '\n\n')
+    .replace(/<(?:p|blockquote|h[1-6])>/g, '')
     .replaceAll('<br />', '\n')
     .replaceAll('<br>', '\n')
+    // The three characters sanitize-html escapes in text, "&" last or "&amp;lt;" becomes "<".
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&')
     .trim();
 }
 
-module.exports = { sanitizeCmsHtml, sanitizeDiffHtml, withHeadingAnchors, htmlToPlainText };
+/**
+ * Typed words, ready for an API field that is HTML (feed posts, group discussions).
+ *
+ * 🔴 Those fields go through Laravel's strip_tags, which drops everything after a bare
+ * "<": "We <3 our helpers" was saved as "We". Not for plain-text fields (comments,
+ * messages, titles), where a reader would see the "&lt;".
+ */
+function plainTextToHtml(value) {
+  return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+module.exports = { sanitizeCmsHtml, sanitizeDiffHtml, withHeadingAnchors, htmlToPlainText, plainTextToHtml };

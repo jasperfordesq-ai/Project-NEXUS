@@ -29,7 +29,7 @@ const {
   callUgcTranslateApi,
   ApiError
 } = require('../lib/api');
-const { htmlToPlainText } = require('../lib/html-sanitizer');
+const { htmlToPlainText, plainTextToHtml } = require('../lib/html-sanitizer');
 const { POST_REACTION_TYPES, COMMENT_REACTION_TYPES } = require('../lib/feed-reactions');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { translationFailureStatus: sharedTranslationFailureStatus } = require('../lib/translate-failure');
@@ -224,8 +224,8 @@ router.post('/posts', asyncRoute(async (req, res) => {
     return redirectTo(res, FEED_PATH);
   }
 
-  // Plain text, sent as typed: the API stores line breaks and bare links as they are
-  // (HtmlSanitizer::sanitizeMemberPost keeps text; LinkPreviewService reads the URLs).
+  // Typed as plain text and sent as escaped text (plainTextToHtml, below): the API stores
+  // line breaks and bare links as they are, and LinkPreviewService reads the URLs.
   const content = trimmed(req.body.content, 5000);
   const imageAlt = trimmed(req.body.image_alt, 500);
   // "Publish later" (React PostTab schedule): optional, but half-entered is an error.
@@ -260,7 +260,7 @@ router.post('/posts', asyncRoute(async (req, res) => {
   let status = schedule.value ? 'post-scheduled' : 'post-created';
   try {
     const payload = {
-      content,
+      content: plainTextToHtml(content),
       visibility: 'public'
     };
     if (schedule.value) {
@@ -305,14 +305,16 @@ router.post('/posts/:id(\\d+)/update', asyncRoute(async (req, res) => {
     return redirectTo(res, feedStatusRedirect('auth-required'));
   }
 
-  const content = trimmed(req.body.content, 5000);
+  // The API's own limit (FeedService::MAX_POST_LENGTH): a post from the website can be
+  // longer than this site's composer allows, and cutting it here would delete the end.
+  const content = trimmed(req.body.content, 50000);
   if (content === '') {
     return redirectTo(res, feedStatusRedirect('post-empty'));
   }
 
   let status = 'post-updated';
   try {
-    await updateFeedPostV2(token, id, { content });
+    await updateFeedPostV2(token, id, { content: plainTextToHtml(content) });
   } catch (error) {
     if (redirectAuthIfNeeded(error, res, req)) return undefined;
     status = 'post-update-failed';

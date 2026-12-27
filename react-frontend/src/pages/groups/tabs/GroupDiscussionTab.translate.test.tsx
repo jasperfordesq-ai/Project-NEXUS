@@ -103,6 +103,12 @@ describe('GroupDiscussionTab — Translate on discussions and replies', () => {
     expect(screen.getAllByRole('button', { name: /^translate/i })).toHaveLength(2);
   });
 
+  it('shows "&" and "<" in an unformatted reply as they were typed', async () => {
+    const reply = { ...expanded.messages![0]!, content: 'We &lt;3 tea &amp; cake' };
+    render(<GroupDiscussionTab {...props} expandedDiscussion={{ ...expanded, messages: [reply] }} />);
+    expect(await screen.findByText('We <3 tea & cake')).toBeInTheDocument();
+  });
+
   it('sends the post as words, shows the translation, and restores the formatted original', async () => {
     mockPost.mockResolvedValueOnce({
       success: true,

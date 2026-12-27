@@ -175,6 +175,10 @@ function normalizeFeedPost(row, context = null) {
     createdAt: trimmed(row && (row.created_at || row.createdAt)),
     content: contentParagraphs.join('\n\n'),
     contentParagraphs,
+    // The words sent for translation. The translate routes make them the same way, from the
+    // API's own text, so the two agree. Already text: never pass it to htmlToPlainText again.
+    translationText: htmlToPlainText(row && row.content).slice(0, 8000).trim(),
+    isTruncated: !!(row && row.content_truncated),
     media: feedMedia(row),
     mediaExtra: Math.max(0, rawMedia.length - 4),
     group: row && row.group,
@@ -488,7 +492,7 @@ router.get('/posts/:id(\\d+)', asyncRoute(withTokenRefresh(async (req, res) => {
   if (req.session && req.session.feedTranslation) {
     const stored = req.session.feedTranslation;
     delete req.session.feedTranslation;
-    if (stored && Number(stored.postId) === id && trimmed(stored.text) && await validSavedTranslation(req, res, token, stored, 'feed_post', id, { body: htmlToPlainText(item.content || '').slice(0, 8000).trim() })) {
+    if (stored && Number(stored.postId) === id && trimmed(stored.text) && await validSavedTranslation(req, res, token, stored, 'feed_post', id, { body: item.translationText })) {
       translation = { text: trimmed(stored.text, 10000), locale: trimmed(stored.locale, 10) || 'en' };
     }
   }
@@ -509,7 +513,7 @@ router.get('/posts/:id(\\d+)', asyncRoute(withTokenRefresh(async (req, res) => {
   }
 
   await translateCommentTree(req, res, token, comments);
-  const cachedTranslation = !itemUnavailable ? await translateFields(req, res, token, { type: 'feed_post', id, fields: { body: htmlToPlainText(item.content || '').slice(0, 8000).trim() } }) : null;
+  const cachedTranslation = !itemUnavailable ? await translateFields(req, res, token, { type: 'feed_post', id, fields: { body: item.translationText } }) : null;
   if (!translation && cachedTranslation) translation = { text: cachedTranslation.fields.body, locale: cachedTranslation.locale };
   res.render('feed/post', {
     title: (res.locals.t ? res.locals.t('govuk_alpha.feed_t1.permalink_title') : 'Post'),
@@ -821,14 +825,23 @@ router.get('/', asyncRoute(withTokenRefresh(async (req, res) => {
     : null;
   for (const post of posts) {
     post.isOwn = post.type === 'post' && currentUserId !== null && post.authorId === currentUserId;
+    post.canEdit = post.isOwn;
+    post.editText = post.content;
   }
+  // 🔴 The list carries only the first 500 characters of a post. Saving the edit form with
+  // those would delete the rest, so read the whole post, or offer no form.
+  await Promise.all(posts.filter((post) => post.isOwn && post.isTruncated).map(async (post) => {
+    const full = dataFrom(await getFeedPostV2(token, post.id).catch(() => null));
+    post.canEdit = !!full && typeof full.content === 'string' && !full.content_truncated;
+    if (post.canEdit) post.editText = normalizeFeedPost(full).content;
+  }));
   const meta = collectionMeta(feedResult);
   const tenant = req.accessibleRouting?.tenant || res.locals.tenant || {};
   const status = trimmed(req.query.status);
   const statusMessage = withFeedRefusal(req, feedIndexStatusMessage(status, req.t || res.locals.t));
 
   await Promise.all(posts.map(async post => {
-    if (post.type === 'post') post.cachedTranslation = await translateFields(req, res, token, { type: 'feed_post', id: post.id, fields: { body: htmlToPlainText(post.content || '').slice(0, 8000).trim() } });
+    if (post.type === 'post') post.cachedTranslation = await translateFields(req, res, token, { type: 'feed_post', id: post.id, fields: { body: post.translationText } });
   }));
   res.render('feed/index', {
     title: res.locals.t('govuk_alpha.feed.title'),

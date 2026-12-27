@@ -443,5 +443,21 @@ export function htmlToPlainText(html: string | null | undefined): string {
   return decoder.value.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/**
+ * Undo the escaping of a post stored without any formatting ("tea &amp; cake").
+ *
+ * For text already known to hold no tags. It removes nothing: `htmlToPlainText` would read
+ * "children <under 5 welcome" as an unclosed tag and drop the rest. React escapes the result.
+ */
+export function decodeStoredText(text: string): string {
+  return text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
 /** Exposed for tests / advanced callers that need to share the URL guard. */
 export const __testing = { isSafeUrl };

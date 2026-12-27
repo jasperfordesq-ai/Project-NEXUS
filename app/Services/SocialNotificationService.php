@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Helpers\HtmlSanitizer;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
 use Illuminate\Support\Facades\DB;
@@ -689,10 +690,10 @@ class SocialNotificationService
             switch ($contentType) {
                 case 'post':
                 case 'feed_post':
-                    $text = (string) DB::table('feed_posts')
+                    $text = HtmlSanitizer::postExcerpt(DB::table('feed_posts')
                         ->where('id', $contentId)
                         ->where('tenant_id', $tenantId)
-                        ->value('content');
+                        ->value('content'), 1000);
                     break;
 
                 case 'blog_post':

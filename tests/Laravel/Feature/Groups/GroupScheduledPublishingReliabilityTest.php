@@ -174,7 +174,7 @@ final class GroupScheduledPublishingReliabilityTest extends TestCase
         $scheduledId = $this->insertScheduled([
             'post_type' => 'discussion',
             'title' => 'Canonical scheduled discussion',
-            'content' => 'This goes through the canonical discussion service.',
+            'content' => 'We <3 tea & cake, from the canonical discussion service.',
         ]);
 
         self::assertSame(1, GroupScheduledPostService::publishDue());
@@ -189,9 +189,11 @@ final class GroupScheduledPublishingReliabilityTest extends TestCase
             ->where('group_id', $this->group->id)
             ->where('title', 'Canonical scheduled discussion')
             ->count());
-        self::assertSame(1, DB::table('group_posts')
-            ->where('discussion_id', $scheduled->published_resource_id)
-            ->count());
+        // Typed as plain text, stored as HTML: nothing after the "<" may be lost.
+        self::assertSame(
+            ['We &lt;3 tea &amp; cake, from the canonical discussion service.'],
+            DB::table('group_posts')->where('discussion_id', $scheduled->published_resource_id)->pluck('content')->all()
+        );
 
         $delivery = DB::table('group_webhook_deliveries')
             ->where('webhook_id', $webhookId)

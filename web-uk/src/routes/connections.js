@@ -53,11 +53,7 @@ function asList(value) {
 }
 
 function trimmed(value, limit = null) {
-  // The sanitiser answers in HTML ("Bath &amp; Wells") and the templates escape again,
-  // so undo it here or the page shows "&amp;".
-  const text = htmlToPlainText(value)
-    .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
-    .replace(/\s+/g, ' ').trim();
+  const text = htmlToPlainText(value).replace(/\s+/g, ' ').trim();
   if (limit === null || text.length <= limit) return text;
   return `${text.slice(0, Math.max(0, limit - 3)).trimEnd()}...`;
 }

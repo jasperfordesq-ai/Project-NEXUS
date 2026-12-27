@@ -320,7 +320,8 @@ class KnowledgeBaseService
                     'id'              => (int) $a->id,
                     'title'           => $a->title,
                     'slug'            => $a->slug,
-                    'content_preview' => strip_tags($a->content_preview ?? ''),
+                    // Stored as HTML, sent as text: without decoding, readers see "&amp;".
+                    'content_preview' => html_entity_decode(strip_tags($a->content_preview ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                     'category_name'   => \App\Services\Translation\TaxonomyNameLocalizer::nameFor('categories', $a->category_id ?? null, $a->category_name),
                     'views_count'     => (int) $a->views_count,
                     'helpfulness'     => $total > 0 ? round(((int) $a->helpful_yes / $total) * 100, 1) : null,

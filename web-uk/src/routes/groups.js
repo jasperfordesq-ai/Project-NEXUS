@@ -6,7 +6,7 @@
 const express = require('express');
 const { confirmFirst } = require('../lib/confirm-action');
 const fs = require('fs/promises');
-const { htmlToPlainText } = require('../lib/html-sanitizer');
+const { htmlToPlainText, plainTextToHtml } = require('../lib/html-sanitizer');
 const {
   getGroups,
   getGroup,
@@ -452,7 +452,8 @@ function normalizeDiscussion(item) {
   return {
     id: positiveInteger(raw.id),
     title: trimmed(raw.title || '') || 'View discussion',
-    content: trimmed(raw.content || ''),
+    // Stored as HTML, shown as text. Already converted: never pass it to htmlToPlainText again.
+    content: htmlToPlainText(raw.content),
     authorName: trimmed(author.name || raw.author_name || raw.authorName || ''),
     replyCount: Number(raw.reply_count ?? raw.replyCount ?? raw.replies_count ?? raw.repliesCount ?? 0) || 0,
     isPinned: checked(raw.is_pinned ?? raw.isPinned),
@@ -1062,7 +1063,7 @@ function discussionPayload(body) {
     return null;
   }
 
-  return { title, content };
+  return { title, content: plainTextToHtml(content) };
 }
 
 function discussionFormValues(body) {
@@ -2208,7 +2209,7 @@ router.get('/:id(\\d+)/discussions/:discussionId(\\d+)', requireAuth, asyncRoute
     const stored = req.session.discussionTranslation;
     delete req.session.discussionTranslation;
     const source = stored.messageId === null ? discussion : messages.find(message => Number(message.id) === Number(stored.messageId));
-    if (source && Number(stored.discussionId) === Number(discussionId) && trimmed(stored.text) && await validSavedTranslation(req, res, req.token, stored, stored.messageId === null ? 'group_discussion' : 'group_discussion_reply', source.id, { body: htmlToPlainText(source.content || '').slice(0, 8000).trim() })) {
+    if (source && Number(stored.discussionId) === Number(discussionId) && trimmed(stored.text) && await validSavedTranslation(req, res, req.token, stored, stored.messageId === null ? 'group_discussion' : 'group_discussion_reply', source.id, { body: source.content.slice(0, 8000).trim() })) {
       translation = {
         messageId: positiveInteger(stored.messageId),
         text: trimmed(stored.text, 10000),
@@ -2217,8 +2218,8 @@ router.get('/:id(\\d+)/discussions/:discussionId(\\d+)', requireAuth, asyncRoute
     }
   }
 
-  discussion.cachedTranslation = await translateFields(req, res, req.token, { type: 'group_discussion', id: discussion.id, fields: { body: htmlToPlainText(discussion.content || '').slice(0, 8000).trim() } });
-  for (const message of messages) message.cachedTranslation = await translateFields(req, res, req.token, { type: 'group_discussion_reply', id: message.id, fields: { body: htmlToPlainText(message.content || '').slice(0, 8000).trim() } });
+  discussion.cachedTranslation = await translateFields(req, res, req.token, { type: 'group_discussion', id: discussion.id, fields: { body: discussion.content.slice(0, 8000).trim() } });
+  for (const message of messages) message.cachedTranslation = await translateFields(req, res, req.token, { type: 'group_discussion_reply', id: message.id, fields: { body: message.content.slice(0, 8000).trim() } });
   return res.render('groups/discussion-detail', {
     title: discussion.title,
     activeNav: 'explore',
@@ -2972,7 +2973,7 @@ router.post('/:id(\\d+)/discussions/:discussionId(\\d+)/reply', requireAuth, asy
     rememberDiscussionForm(req, id, discussionId, values);
     return discussionRedirect(res, id, discussionId, 'reply-failed', '#discussion-replies');
   }, async (token) => {
-    await callGroup(token, 'POST', `/${encodeURIComponent(id)}/discussions/${encodeURIComponent(discussionId)}/messages`, { content });
+    await callGroup(token, 'POST', `/${encodeURIComponent(id)}/discussions/${encodeURIComponent(discussionId)}/messages`, { content: plainTextToHtml(content) });
     return res.redirect(discussionRedirect(res, id, discussionId, 'reply-posted', '#discussion-replies'));
   });
 }));
@@ -3022,7 +3023,7 @@ router.post('/:id(\\d+)/feed', requireAuth, asyncRoute(async (req, res) => {
         altText: entry.altText
       })));
       const payload = {
-        content,
+        content: plainTextToHtml(content),
         visibility: 'public',
         group_id: id
       };

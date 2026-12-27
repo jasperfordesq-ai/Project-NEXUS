@@ -135,4 +135,23 @@ class KnowledgeBaseServiceTest extends TestCase
         $result = $this->service->search('test');
         $this->assertSame([], $result);
     }
+
+    /** The preview is text: "&amp;" from the stored HTML must not reach the reader. */
+    public function test_search_preview_is_plain_text(): void
+    {
+        $id = DB::table('knowledge_base_articles')->insertGetId([
+            'tenant_id' => $this->testTenantId,
+            'title' => 'Previewword guide',
+            'slug' => 'previewword-guide-' . uniqid(),
+            'content' => '<p>Offers &amp; requests <strong>explained</strong></p>',
+            'content_type' => 'html',
+            'is_published' => 1,
+            'created_by' => \App\Models\User::factory()->forTenant($this->testTenantId)->create()->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $items = collect($this->service->searchPage('Previewword')['items'])->keyBy('id');
+        $this->assertSame('Offers & requests explained', $items[$id]['content_preview']);
+    }
 }

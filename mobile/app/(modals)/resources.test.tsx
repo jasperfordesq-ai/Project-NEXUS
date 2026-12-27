@@ -185,7 +185,7 @@ describe('ResourcesScreen', () => {
     };
     const kbState = {
       data: {
-        items: [{ id: 7, title: 'Using time credits', content_preview: 'How credits work.', category_name: 'Basics' }],
+        items: [{ id: 7, title: 'Using time credits', content_preview: 'Press <Enter> & go.', category_name: 'Basics' }],
       },
       isLoading: false,
       error: null,

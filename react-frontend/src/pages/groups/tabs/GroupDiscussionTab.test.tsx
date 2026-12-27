@@ -87,6 +87,7 @@ vi.mock('@/components/social/SocialInteractionPanel', () => ({
 
 vi.mock('@/components/ui/SafeHtml', () => ({
   SafeHtml: ({ content }: { content?: string }) => <div data-testid="safe-html">{content}</div>,
+  containsHtml: (text: string) => /<[a-z][\s\S]*>/i.test(text),
 }));
 
 // Stub motion so AnimatePresence/motion.div render immediately in jsdom
@@ -310,10 +311,7 @@ describe('GroupDiscussionTab', () => {
       />
     );
 
-    await waitFor(() => {
-      const safeHtmlEls = screen.getAllByTestId('safe-html');
-      expect(safeHtmlEls.length).toBeGreaterThan(0);
-    });
+    expect(await screen.findByText('Discussion body here')).toBeInTheDocument();
   });
 
   it('renders the root body exactly once and never conflates it with replies', async () => {
@@ -330,9 +328,7 @@ describe('GroupDiscussionTab', () => {
       />
     );
 
-    const rootBodies = screen.getAllByTestId('safe-html')
-      .filter((element) => element.textContent === 'Unique root body');
-    expect(rootBodies).toHaveLength(1);
+    expect(screen.getAllByText('Unique root body')).toHaveLength(1);
   });
 
   it('loads earlier replies only when the server supplies another reply cursor', async () => {
@@ -373,12 +369,8 @@ describe('GroupDiscussionTab', () => {
       />
     );
     expect(screen.getByText('Bob')).toBeInTheDocument();
-    // "Doing great!" is inside SafeHtml stub
-    const safeHtmlEls = screen.getAllByTestId('safe-html');
-    const contents = safeHtmlEls.map((el) => el.textContent);
-    expect(contents.some((c) => c?.includes('Doing great!'))).toBe(true);
-    const replyBody = safeHtmlEls.find((element) => element.textContent?.includes('Doing great!'));
-    expect(replyBody?.closest('.border-s-2')).toHaveClass('ms-3', 'ps-3');
+    const replyBody = screen.getByText('Doing great!');
+    expect(replyBody.closest('.border-s-2')).toHaveClass('ms-3', 'ps-3');
   });
 
   it('shows loading spinner when expandedLoading is true', async () => {

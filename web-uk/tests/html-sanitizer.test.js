@@ -3,7 +3,9 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-const { htmlToPlainText, sanitizeCmsHtml, sanitizeDiffHtml } = require('../src/lib/html-sanitizer');
+const nunjucks = require('nunjucks');
+const { nl2br } = require('../src/lib/nl2br');
+const { htmlToPlainText, plainTextToHtml, sanitizeCmsHtml, sanitizeDiffHtml } = require('../src/lib/html-sanitizer');
 
 describe('htmlToPlainText', () => {
   test('preserves readable paragraph boundaries while removing markup', () => {
@@ -13,9 +15,42 @@ describe('htmlToPlainText', () => {
 
   test('drops non-text elements and nested tag-filter bypasses', () => {
     expect(htmlToPlainText('<scr<script>ipt>alert(1)</scr</script>ipt><p>Safe text</p>'))
-      .toBe('ipt&gt;alert(1)ipt&gt;Safe text');
+      .toBe('ipt>alert(1)ipt>Safe text');
     expect(htmlToPlainText('<script>alert(1)</script><style>body{display:none}</style><p>Safe</p>'))
       .toBe('Safe');
+  });
+
+  test.each([
+    ['typed plainly', 'Bath & Wells', 'Bath & Wells'],
+    ['from formatted text', '<p>Bath &amp; Wells</p>', 'Bath & Wells'],
+    ['a heart', 'I <3 tea', 'I <3 tea'],
+    ['escaped by the writer', '&amp;lt;b&amp;gt;', '&lt;b&gt;']
+  ])('answers in text, not HTML: %s', (_label, input, expected) => {
+    expect(htmlToPlainText(input)).toBe(expected);
+  });
+
+  test('typed words survive being saved and opened again', () => {
+    for (const typed of ['We <3 tea & cake', 'use <token> here', 'write &amp; for &', 'line one\nline two']) {
+      expect(htmlToPlainText(plainTextToHtml(typed))).toBe(typed);
+    }
+  });
+
+  test('keeps the items of a list, and a heading, apart', () => {
+    expect(htmlToPlainText('<h3>Bring</h3><ul><li><span>Milk</span></li><li>Bread</li></ul><blockquote>Thanks</blockquote><p>Ann</p>'))
+      .toBe('Bring\n\n• Milk\n• Bread\nThanks\n\nAnn');
+  });
+
+  // Text can hold "<script>", so both ways the pages print it must escape it.
+  test('hostile text cannot become markup on a page', () => {
+    const text = htmlToPlainText('&lt;script&gt;alert(1)&lt;/script&gt; & "x"');
+    const env = new nunjucks.Environment(null, { autoescape: true });
+    env.addFilter('nl2br', nl2br);
+
+    for (const template of ['{{ text }}', '{{ text | nl2br | safe }}']) {
+      const html = env.renderString(template, { text });
+      expect(html).not.toMatch(/<script/i);
+      expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;');
+    }
   });
 });
 

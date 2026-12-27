@@ -487,7 +487,9 @@ final class GroupScheduledPostService
             } else {
                 $published = GroupService::createDiscussion((int) $post->group_id, (int) $post->user_id, [
                     'title' => (string) $post->title,
-                    'content' => (string) $post->content,
+                    // Typed in a plain text box, but a discussion is stored as HTML: a bare "<"
+                    // would lose every word after it.
+                    'content' => htmlspecialchars((string) $post->content, ENT_NOQUOTES, 'UTF-8'),
                 ]);
                 $resourceType = 'discussion';
             }

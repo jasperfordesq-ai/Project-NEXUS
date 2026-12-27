@@ -134,8 +134,8 @@ describe('BookmarksPage', () => {
     });
   });
 
-  it('shows a saved post stored as HTML as plain words, never as tags', async () => {
-    // A feed post's title is its content, and some posts were saved with markup in it.
+  it('shows every word of a saved post, also after a "<"', async () => {
+    // The API sends the post's words as plain text; stripping "tags" again would lose some.
     mockApi.get.mockImplementation((url: string) => {
       if (url.startsWith('/v2/bookmark-collections')) {
         return Promise.resolve(makeCollectionsResponse());
@@ -144,8 +144,7 @@ describe('BookmarksPage', () => {
         makeBookmarkResponse([
           makeBookmark({
             bookmarkable_type: 'post',
-            title:
-              '<p class="mb-1 leading-relaxed"><span style="white-space: pre-wrap;">Fish &amp; chips</span></p><p>Second line</p>',
+            title: 'Fish & chips, children <under 5 welcome,\nask <ann@example.org>',
           }),
         ])
       );
@@ -155,9 +154,8 @@ describe('BookmarksPage', () => {
     render(<BookmarksPage />);
 
     await waitFor(() => {
-      expect(screen.getByText('Fish & chips Second line')).toBeInTheDocument();
+      expect(screen.getByText('Fish & chips, children <under 5 welcome, ask <ann@example.org>')).toBeInTheDocument();
     });
-    expect(screen.queryByText(/<p|<span|class=/)).not.toBeInTheDocument();
   });
 
   it('renders a bookmark with fallback title when title is null', async () => {

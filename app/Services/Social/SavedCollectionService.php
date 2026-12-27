@@ -7,6 +7,7 @@
 namespace App\Services\Social;
 
 use App\Core\TenantContext;
+use App\Helpers\HtmlSanitizer;
 use App\Models\Social\SavedCollection;
 use App\Models\Social\SavedItem;
 use App\Support\SavedItemVisibility;
@@ -300,7 +301,9 @@ class SavedCollectionService
                     ->get();
                 foreach ($rows as $r) {
                     if (SavedItemVisibility::canView($type, (int) $r->id, $viewerId)) {
-                        $previews[$type][$r->id] = ['title' => $r->title ?? null];
+                        // A feed post has no title of its own; the start of its words stands in.
+                        $title = $r->title ?? null;
+                        $previews[$type][$r->id] = ['title' => $type === 'post' ? HtmlSanitizer::postExcerpt($title) : $title];
                     }
                 }
             } catch (\Throwable $e) {

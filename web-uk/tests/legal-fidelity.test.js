@@ -595,6 +595,13 @@ describe('heading anchors', () => {
     expect(headings[0].id).toBe('using-time-credits');
   });
 
+  it('shows "&" in the contents list as "&", and keeps the old anchor', () => {
+    const { headings } = withHeadingAnchors('<h2>Fees &amp; charges</h2>');
+
+    expect(headings[0].label).toBe('Fees & charges');
+    expect(headings[0].id).toBe('fees-amp-charges');
+  });
+
   it('skips an empty heading rather than making a blank contents entry', () => {
     const { headings } = withHeadingAnchors('<h2></h2><h2>Real</h2>');
 

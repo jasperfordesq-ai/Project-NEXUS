@@ -23,9 +23,9 @@ import Send from 'lucide-react/icons/send';
 import Clock from 'lucide-react/icons/clock';
 import ChevronDown from 'lucide-react/icons/chevron-down';
 import ChevronUp from 'lucide-react/icons/chevron-up';
-import { SafeHtml } from '@/components/ui/SafeHtml';
+import { SafeHtml, containsHtml } from '@/components/ui/SafeHtml';
 import { TranslateButton } from '@/components/i18n/TranslateButton';
-import { htmlToPlainText } from '@/lib/sanitize';
+import { decodeStoredText, htmlToPlainText } from '@/lib/sanitize';
 import { EmptyState } from '@/components/feedback';
 import { SocialInteractionPanel } from '@/components/social/SocialInteractionPanel';
 import { useTranslation } from 'react-i18next';
@@ -50,10 +50,13 @@ function TranslatableDiscussionText({ contentType, contentId, content, className
     setTranslated(isTranslated ? text : null);
   }, []);
 
+  // Text typed without formatting is still stored escaped: decode it, or "&" reads "&amp;".
+  const plain = translated ?? (containsHtml(content) ? null : decodeStoredText(content));
+
   return (
     <>
-      {translated !== null
-        ? <div className={className}>{translated}</div>
+      {plain !== null
+        ? <div className={className}>{plain}</div>
         : <SafeHtml content={content} className={className} as={as} />}
       <TranslateButton
         contentType={contentType}

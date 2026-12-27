@@ -62,7 +62,7 @@ function buildApp(mountPath, routers) {
   registerTemplateFilters(env);
   env.addFilter('formatDate', (value) => String(value || ''));
   env.addFilter('formatBladeDateTime', (value) => String(value || ''));
-  env.addFilter('nl2br', (value) => String(value || ''));
+  env.addFilter('nl2br', require('../src/lib/nl2br').nl2br);
   app.set('view engine', 'njk');
   app.set('views', VIEWS);
   app.use(express.urlencoded({ extended: true }));
@@ -166,6 +166,47 @@ describe('translate a comment or reply on a post', () => {
   });
 });
 
+describe('a feed post whose words look like a tag', () => {
+  it('shows and translates every word, and the saved translation is found again', async () => {
+    api.getFeedPostV2.mockResolvedValue({ data: { id: 5, type: 'post', content: '<p>Usa &lt;b&gt; per il grassetto</p>', author: { id: 9, name: 'Ann' } } });
+    api.callUgcTranslateApi.mockResolvedValue({ data: { translated_text: 'Use it for bold' } });
+    const agent = request.agent(feedApp());
+
+    await agent.post('/feed/posts/5/translate').type('form').send({});
+    expect(api.callUgcTranslateApi).toHaveBeenCalledWith('test-token', expect.objectContaining({
+      source_text: 'Usa <b> per il grassetto'
+    }));
+    const page = await agent.get('/feed/posts/5');
+    expect(page.text).toContain('Usa &lt;b&gt; per il grassetto');
+    expect(page.text).toContain('Use it for bold');
+  });
+});
+
+describe('editing your own post from the feed', () => {
+  const row = (extra) => ({ id: 5, type: 'post', author: { id: 1, name: 'Me' }, created_at: '2026-12-01T10:00:00Z', ...extra });
+  const box = (page) => /<textarea[^>]*id="edit-post-5"[^>]*>([\s\S]*?)<\/textarea>/.exec(page.text)?.[1] ?? null;
+
+  beforeEach(() => {
+    api.getFeedHashtags.mockResolvedValue({ data: [] });
+    api.getTenantBootstrap.mockResolvedValue({ data: {} });
+    api.getFeedPosts.mockResolvedValue({ data: [row({ content: 'The first part...', content_truncated: true })], meta: {} });
+  });
+
+  it('puts the whole post in the form when the list carries only its start', async () => {
+    api.getFeedPostV2.mockResolvedValue({ data: row({ content: '<p>The first part and the <b>rest</b> &amp; the end</p>', content_truncated: false }) });
+    const page = await request(feedApp()).get('/feed');
+    expect(box(page)).toBe('The first part and the rest &amp; the end');
+  });
+
+  it('offers no form when the whole post cannot be read', async () => {
+    api.getFeedPostV2.mockRejectedValue(new api.ApiError('down', 500));
+    const page = await request(feedApp()).get('/feed');
+    expect(page.status).toBe(200);
+    expect(page.text).toContain('The first part...');
+    expect(box(page)).toBeNull();
+  });
+});
+
 describe('translate a group discussion or reply', () => {
   const discussionPayload = {
     data: {
@@ -185,6 +226,30 @@ describe('translate a group discussion or reply', () => {
     expect(page.text.match(/action="\/groups\/42\/discussions\/3\/translate"/g)).toHaveLength(2);
     expect(page.text).toContain(t('govuk_alpha_feed.translate.discussion_button'));
     expect(page.text).toContain(t('govuk_alpha_feed.translate.reply_by', { name: 'Luis' }));
+  });
+
+  it('shows "&" and "<" as typed, keeps paragraphs apart, and saves the right translation', async () => {
+    api.callGroupApi.mockResolvedValue({
+      data: {
+        discussion: { id: 3, title: 'Tea', content: '<p>Bath &amp; Wells</p><p>We &lt;3 &lt;b&gt;tea&lt;/b&gt;</p>', author: { name: 'Ana' } },
+        messages: [{ id: 100, content: 'tea &amp; cake', author: { name: 'Luis' }, created_at: '2026-10-30T11:00:00Z' }]
+      }
+    });
+    api.callUgcTranslateApi.mockResolvedValue({ data: { translated_text: 'Un té' } });
+    const agent = request.agent(groupsApp());
+
+    // Page source: "&amp;" is read as "&"; "&amp;amp;" is the fault.
+    const page = await agent.get('/groups/42/discussions/3');
+    expect(page.text).toContain('Bath &amp; Wells<br><br>We &lt;3 &lt;b&gt;tea&lt;/b&gt;');
+    expect(page.text).toContain('tea &amp; cake');
+    expect(page.text).not.toContain('&amp;amp;');
+
+    await agent.post('/groups/42/discussions/3/translate').type('form').send({});
+    expect(api.callUgcTranslateApi).toHaveBeenCalledWith('test-token', expect.objectContaining({
+      source_text: 'Bath & Wells\n\nWe <3 <b>tea</b>'
+    }));
+    const translated = await agent.get('/groups/42/discussions/3?status=translate-done');
+    expect(translated.text).toContain('Un té');
   });
 
   it('translates the discussion itself and shows it once under it', async () => {

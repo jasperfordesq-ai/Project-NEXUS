@@ -469,6 +469,20 @@ class HtmlSanitizer
         return trim($text);
     }
 
+    /**
+     * The start of a member's post as one line of plain words, for a title, a
+     * notice or an activity list. Posts are stored as HTML: sent as they are,
+     * readers see "<p>" and "&amp;". Print the result escaped; it can hold a real "<".
+     */
+    public static function postExcerpt(?string $html, int $length = 160): string
+    {
+        // A space where a line ended, or two paragraphs run into one word.
+        $html = (string) preg_replace('/<(?:br|\/(?:p|div|li|h[1-6]|blockquote))\b[^>]*>/i', ' ', (string) $html);
+        $text = html_entity_decode(self::toPlainText($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return rtrim(mb_substr(trim((string) preg_replace('/\s+/u', ' ', $text)), 0, $length));
+    }
+
     // =========================================================================
     // CMS / Page Builder methods (formerly in Nexus\Core\HtmlSanitizer)
     // =========================================================================

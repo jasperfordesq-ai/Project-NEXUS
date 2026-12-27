@@ -8,6 +8,7 @@ namespace App\Services;
 
 use App\Core\TenantContext;
 use App\Enums\GroupStatus;
+use App\Helpers\HtmlSanitizer;
 use App\Models\Comment;
 use App\Models\Connection;
 use App\Models\EventRsvp;
@@ -103,6 +104,7 @@ class MemberActivityService
             ->orderByDesc('created_at')
             ->limit($limit)
             ->get();
+        $posts->each(fn ($post) => $post->description = HtmlSanitizer::postExcerpt($post->description, 300));
         $items = $items->merge($posts);
 
         // Exchanges. The member who gave the help is the one paid.
@@ -157,6 +159,7 @@ class MemberActivityService
         if ($filterForViewer) {
             $posts = $posts->filter(fn ($post) => FeedItemTables::canView('post', (int) $post->id, $viewerId));
         }
+        $posts->each(fn ($post) => $post->description = HtmlSanitizer::postExcerpt($post->description, 300));
         $items = $items->merge($posts);
 
         // Exchanges with user names — exchange partners and hours, so only for

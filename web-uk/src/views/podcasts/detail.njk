@@ -46,7 +46,7 @@
     <p class="govuk-body-l">{{ show.summary }}</p>
   {% endif %}
   {% if show.description %}
-    <div class="govuk-body" dir="auto">{{ show.description | striptags | nl2br | safe }}</div>
+    <div class="govuk-body" dir="auto">{{ show.description | nl2br | safe }}</div>
   {% endif %}
 
   {% if show.rssEnabled %}

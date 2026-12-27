@@ -1123,6 +1123,27 @@ describe('shared accessible frontend shell', () => {
     expect(response.text).not.toContain('href="/acme/accessible/volunteering"');
   });
 
+  it.each(['/dashboard', '/feed'])('%s shows "&" and "<" in a post as they were typed, and never as markup', async (page) => {
+    const api = require('../src/lib/api');
+    api.getFeedPosts.mockResolvedValue({
+      data: [{
+        id: 5,
+        type: 'post',
+        content: '<p>Bath &amp; Wells, I &lt;3 tea &lt;script&gt;alert(1)&lt;/script&gt;</p>',
+        author: { id: 9, name: 'Ada' },
+        created_at: '2026-12-01T10:00:00Z'
+      }],
+      meta: { has_more: false }
+    });
+
+    const response = await request(app).get(page).set('Cookie', signedCookieHeader());
+
+    // In the page's source "&amp;" is what a reader sees as "&"; "&amp;amp;" is the fault.
+    expect(response.text).toContain('Bath &amp; Wells, I &lt;3 tea &lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(response.text).not.toContain('&amp;amp;');
+    expect(response.text).not.toContain('<script>alert(1)');
+  });
+
   it('does not invent dashboard level, XP or badges when the Laravel gamification profile is unavailable', async () => {
     const api = require('../src/lib/api');
 
@@ -15269,13 +15290,14 @@ describe('shared accessible frontend shell', () => {
       .type('form')
       .send({
         _csrf: csrfMatch[1],
-        content: ' Community update '
+        content: ' We <3 tea & cake '
       });
 
     expect(response.status).toBe(302);
     expect(response.headers.location).toBe('/feed?status=post-created');
+    // Escaped: this API field is HTML, and a bare "<" loses everything after it.
     expect(api.createFeedPostV2).toHaveBeenCalledWith('test-token', {
-      content: 'Community update',
+      content: 'We &lt;3 tea &amp; cake',
       visibility: 'public'
     });
   });
@@ -15797,9 +15819,9 @@ describe('shared accessible frontend shell', () => {
       .post('/feed/posts/42/update')
       .set('Cookie', `token=${encodeURIComponent(signedToken)}`)
       .type('form')
-      .send({ _csrf: csrfMatch[1], content: ' Updated post ' });
+      .send({ _csrf: csrfMatch[1], content: ' We <3 our helpers & friends ' });
     expect(updateResponse.headers.location).toBe('/feed?status=post-updated');
-    expect(api.updateFeedPostV2).toHaveBeenCalledWith('test-token', 42, { content: 'Updated post' });
+    expect(api.updateFeedPostV2).toHaveBeenCalledWith('test-token', 42, { content: 'We &lt;3 our helpers &amp; friends' });
 
     const deleteResponse = await agent
       .post('/feed/posts/42/delete')
@@ -23020,26 +23042,26 @@ describe('shared accessible frontend shell', () => {
 
     const discussionResponse = await post('/groups/42/discussions/new', {
       title: ' Monthly plan ',
-      content: ' Talk through the plan. '
+      content: ' Tea & a <3 plan. '
     });
     expect(discussionResponse.headers.location).toBe('/groups/42/discussions/33?status=discussion-created');
     expect(api.callGroupApi).toHaveBeenLastCalledWith('test-token', 'POST', '/42/discussions', {
       title: 'Monthly plan',
-      content: 'Talk through the plan.'
+      content: 'Tea &amp; a &lt;3 plan.'
     });
 
     const discussionReplyResponse = await post('/groups/42/discussions/33/reply', {
-      content: ' Count me in. '
+      content: ' Me & Sam <3 it. '
     });
     expect(discussionReplyResponse.headers.location).toBe('/groups/42/discussions/33?status=reply-posted#discussion-replies');
     expect(api.callGroupApi).toHaveBeenLastCalledWith('test-token', 'POST', '/42/discussions/33/messages', {
-      content: 'Count me in.'
+      content: 'Me &amp; Sam &lt;3 it.'
     });
 
-    const feedResponse = await post('/groups/42/feed', { content: ' Working bee on Friday. ' });
+    const feedResponse = await post('/groups/42/feed', { content: ' Working bee & <3 on Friday. ' });
     expect(feedResponse.headers.location).toBe('/groups/42?status=group-posted#group-feed');
     expect(api.createFeedPostV2).toHaveBeenLastCalledWith('test-token', {
-      content: 'Working bee on Friday.',
+      content: 'Working bee &amp; &lt;3 on Friday.',
       visibility: 'public',
       group_id: 42
     });

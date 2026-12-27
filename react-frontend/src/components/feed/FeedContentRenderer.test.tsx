@@ -55,6 +55,17 @@ describe('FeedContentRenderer', () => {
     expect(el.className).toContain('whitespace-pre-wrap');
   });
 
+  it('shows "&" and "<" in an unformatted post as they were typed', () => {
+    const { container } = render(<FeedContentRenderer content={'We &lt;3 tea &amp; cake\n&lt;b&gt;now&lt;/b&gt;'} />);
+    expect(container.querySelector('p')?.textContent).toBe('We <3 tea & cake\n<b>now</b>');
+    expect(container.querySelector('b')).not.toBeInTheDocument();
+  });
+
+  it('keeps every word after a "<" in a plain description', () => {
+    const { container } = render(<FeedContentRenderer content="Children <under 5 welcome, all others pay" />);
+    expect(container.querySelector('p')?.textContent).toBe('Children <under 5 welcome, all others pay');
+  });
+
   it('renders HTML content safely via dangerouslySetInnerHTML', () => {
     render(<FeedContentRenderer content="<p>Rich <strong>content</strong></p>" />);
     expect(screen.getByText('content')).toBeInTheDocument();

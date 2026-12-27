@@ -397,6 +397,7 @@
 
                 {% if post.isOwn %}
                   <p class="govuk-body-s govuk-!-margin-bottom-3"><a class="govuk-link govuk-link--no-visited-state" href="{{ urlFor('/feed/posts/' + (post.id | string) + '/stats') }}">{{ t("govuk_alpha_feed.stats.link") }}<span class="govuk-visually-hidden"> {{ postHeading }}</span></a></p>
+                  {% if post.canEdit %}
                   <details class="govuk-details" data-module="govuk-details">
                     <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ t("feed.edit_post") }}</span></summary>
                     <div class="govuk-details__text">
@@ -405,12 +406,13 @@
                         <div class="govuk-form-group">
                           <label class="govuk-label" for="edit-post-{{ post.id }}">{{ t("feed.edit_post_label") }}</label>
                           <div id="edit-post-{{ post.id }}-hint" class="govuk-hint">{{ t("feed.edit_post_hint") }}</div>
-                          <textarea class="govuk-textarea" id="edit-post-{{ post.id }}" name="content" rows="4" aria-describedby="edit-post-{{ post.id }}-hint">{{ post.content }}</textarea>
+                          <textarea class="govuk-textarea" id="edit-post-{{ post.id }}" name="content" rows="4" aria-describedby="edit-post-{{ post.id }}-hint">{{ post.editText }}</textarea>
                         </div>
                         <button class="govuk-button govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("actions.save_changes") }}</button>
                       </form>
                     </div>
                   </details>
+                  {% endif %}
                   <details class="govuk-details" data-module="govuk-details">
                     <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ t("feed.delete_post") }}</span></summary>
                     <div class="govuk-details__text">

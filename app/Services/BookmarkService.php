@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Helpers\HtmlSanitizer;
 use App\Models\Bookmark;
 use App\Models\BookmarkCollection;
 use App\Support\SavedItemVisibility;
@@ -167,7 +168,8 @@ class BookmarkService
 
             foreach ($rows as $id => $title) {
                 if (SavedItemVisibility::canView($type, (int) $id, $viewerId)) {
-                    $titles[$type][$id] = $title;
+                    // A feed post has no title of its own; the start of its words stands in.
+                    $titles[$type][$id] = $type === 'post' ? HtmlSanitizer::postExcerpt($title) : $title;
                 }
             }
         }
