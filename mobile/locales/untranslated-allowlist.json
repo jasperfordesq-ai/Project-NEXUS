@@ -6,7 +6,9 @@
     "members.json:nearby.radiusOption": "International kilometre unit",
     "profile.json:matchPreferences.thresholds.distance_value": "International kilometre unit template",
     "events.json:page.calendarGoogle": "Product name",
-    "gamification.json:shop.xpCost": "A number and XP, the name of the points in the app"
+    "gamification.json:shop.xpCost": "A number and XP, the name of the points in the app",
+    "gamification.json:xp": "A number and XP, the name of the points in the app",
+    "gamification.json:challenges.xpReward": "A number and XP, the name of the points in the app"
   },
   "byLocale": {
     "de": {
@@ -120,7 +122,6 @@
       "Bonus": "German noun, spelled the same",
       "Check-ins": "Everyday German word, borrowed from English",
       "Cookies": "Everyday German word, borrowed from English",
-      "Details": "German noun, spelled the same",
       "Download": "Everyday German word, borrowed from English",
       "Feed": "Everyday German word, borrowed from English",
       "Hybrid": "German adjective, spelled the same",
@@ -150,7 +151,8 @@
       "Website": "Everyday German word, borrowed from English",
       "Wiki": "Everyday German word, borrowed from English",
       "Workshop": "Everyday German word, borrowed from English",
-      "Wow": "Everyday German word, borrowed from English"
+      "Wow": "Everyday German word, borrowed from English",
+      "Elite": "German noun, spelled the same"
     },
     "es": {
       "Audio": "Spanish noun, spelled the same",
@@ -169,7 +171,6 @@
       "Podcasts": "Everyday Spanish word, borrowed from English",
       "Social": "Spanish adjective, spelled the same",
       "Spam": "Everyday Spanish word, borrowed from English",
-      "Total": "Spanish noun, spelled the same",
       "Wiki": "Everyday Spanish word, borrowed from English"
     },
     "fr": {
@@ -249,7 +250,6 @@
       "Social": "French adjective, spelled the same",
       "Sources": "French noun, spelled the same",
       "Spam": "Everyday French word, borrowed from English",
-      "Total": "French noun, spelled the same",
       "Transaction": "French noun, spelled the same",
       "Transactions": "French noun, spelled the same",
       "Type": "French noun, spelled the same",
@@ -257,7 +257,9 @@
       "Vibration": "French noun, spelled the same",
       "Volume": "French noun, spelled the same",
       "Wiki": "Everyday French word, borrowed from English",
-      "Important": "French adjective, spelled the same"
+      "Important": "French adjective, spelled the same",
+      "Centurion": "French noun, spelled the same",
+      "Novice": "French noun, spelled the same"
     },
     "it": {
       "Account": "Everyday Italian word, borrowed from English",
@@ -313,10 +315,11 @@
       "Podcasts": "Everyday Portuguese word, borrowed from English",
       "Social": "Portuguese adjective, spelled the same",
       "Spam": "Everyday Portuguese word, borrowed from English",
-      "Total": "Portuguese noun, spelled the same",
       "Trailer": "Everyday Portuguese word, borrowed from English",
       "Volume": "Portuguese noun, spelled the same",
-      "Wiki": "Everyday Portuguese word, borrowed from English"
+      "Wiki": "Everyday Portuguese word, borrowed from English",
+      "Elite": "Portuguese noun, spelled the same",
+      "Check-ins": "Loanword the Portuguese goals wording uses throughout"
     }
   }
 }
