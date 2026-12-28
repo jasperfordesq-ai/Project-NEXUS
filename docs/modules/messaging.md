@@ -102,14 +102,14 @@ Every thread response carries `meta.synced_at` (the server's clock, taken before
 
 `POST /api/v2/messages` requires `recipient_id` plus either `body` or an `attachments[]` file upload. It rejects client-supplied `voice_url` and `audio_url` pointers; voice messages must use the dedicated multipart route below. A JSON `attachments` array (url/path/name/mime metadata) is ignored: attachment rows come only from files uploaded with the request, persisted through `MessageService::sendWithUploadedAttachments()`, which re-resolves each staged path in the tenant's private store. Generic `MessageService::send()` drops any `attachments` key.
 
-- `body` is validated server-side with `HtmlSanitizer::stripAll()` (all HTML stripped before storage).
+- `body` is cleaned server-side with `HtmlSanitizer::toPlainText()`: anything shaped like a tag goes (`<` straight before a letter, up to the next `>`), every other `<` is kept, and an address in angle brackets keeps its words. It is stored as plain text, so print it escaped.
 - Maximum body length: **10,000 characters**.
 - Rate limit: 30 requests per 60 seconds per user (key `messages_send`).
 - Sending a message awards XP via `GamificationService` (non-blocking; a failure is logged and does not block delivery).
 
 ### Edit
 
-`PUT /api/v2/messages/{id}` allows the **sender only** to edit a message body within a **24-hour window** from creation. Editing an older message returns `EDIT_EXPIRED` (HTTP 403). The `body` is re-sanitized through `HtmlSanitizer::stripAll()`. The `is_edited` and `edited_at` columns are updated on the `messages` row, and `message.updated` is broadcast to both participants.
+`PUT /api/v2/messages/{id}` allows the **sender only** to edit a message body within a **24-hour window** from creation. Editing an older message returns `EDIT_EXPIRED` (HTTP 403). The `body` is cleaned by the same rule as a new message, and an edit with no words left is refused (HTTP 422). The `is_edited` and `edited_at` columns are updated on the `messages` row, and `message.updated` is broadcast to both participants.
 
 ### Delete
 

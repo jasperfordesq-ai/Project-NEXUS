@@ -62,6 +62,13 @@ function trimmed(value, limit = null) {
   return limit === null ? text : text.slice(0, limit);
 }
 
+/** The API's own limit. Cutting the text here instead sent part of it and said "sent". */
+const MESSAGE_MAX_LENGTH = 10000;
+
+function isTooLong(body) {
+  return Array.from(body).length > MESSAGE_MAX_LENGTH;
+}
+
 function bladeLimit(value, limit = 180) {
   const characters = Array.from(trimmed(value));
   if (characters.length <= limit) return characters.join('');
@@ -431,6 +438,7 @@ const DIRECT_SUCCESS_STATUS_KEYS = {
 
 const DIRECT_ERROR_STATUS_KEYS = {
   'message-empty': 'govuk_alpha.messages.empty_message',
+  'message-too-long': 'govuk_alpha_messages.status.group_message_too_long',
   'message-disabled': 'govuk_alpha.messages.disabled_detail',
   'message-failed': 'govuk_alpha.messages.failed',
   'message-edit-forbidden': 'govuk_alpha.messages.edit_forbidden',
@@ -571,7 +579,7 @@ function directConversationFrom(result, userId, currentUserId, t = null) {
     return {
       ...message,
       id: messageId || message.id,
-      body: String(message.body || message.content || '').slice(0, 10000),
+      body: String(message.body || message.content || ''),
       displaySenderName: senderName(message, currentUserId, t, otherUser && otherUser.name),
       isOwn,
       isDeleted,
@@ -944,10 +952,11 @@ router.post('/:userId(\\d+)/m/:messageId(\\d+)/edit', asyncRoute(async (req, res
 
   const userId = Number(req.params.userId);
   const messageId = Number(req.params.messageId);
-  const body = trimmed(req.body.body, 10000);
+  const body = trimmed(req.body.body);
   if (body === '') {
     return redirectTo(res, messageRedirect(userId, 'message-empty'));
   }
+  if (isTooLong(body)) return redirectTo(res, messageRedirect(userId, 'message-too-long'));
 
   let status = 'message-edited';
   try {
@@ -1147,9 +1156,9 @@ router.post('/groups/:conversationId(\\d+)', asyncRoute(async (req, res) => {
   if (!token) return redirectTo(res, loginRedirect());
 
   const conversationId = Number(req.params.conversationId);
-  const body = trimmed(req.body.body, 10000);
+  const body = trimmed(req.body.body);
   if (body === '') return redirectTo(res, groupRedirect(conversationId, 'group-message-empty'));
-  if (String(req.body.body || '').length > 10000) return redirectTo(res, groupRedirect(conversationId, 'group-message-too-long'));
+  if (isTooLong(body)) return redirectTo(res, groupRedirect(conversationId, 'group-message-too-long'));
 
   let status = 'group-message-sent';
   try {
@@ -1543,7 +1552,7 @@ router.get('/:id(\\d+)', requireAuth, asyncRoute(async (req, res) => {
 
 // Send message
 router.post('/:id(\\d+)', requireAuth, audit.messageSend(), asyncRoute(async (req, res) => {
-  const content = trimmed(req.body.body || req.body.content, 10000);
+  const content = trimmed(req.body.body || req.body.content);
   const conversationId = req.params.id;
   const recipientId = Number(conversationId);
   const attachments = uploadedFiles(req, 'attachments');
@@ -1554,6 +1563,10 @@ router.post('/:id(\\d+)', requireAuth, audit.messageSend(), asyncRoute(async (re
 
   if (!content && attachments.length === 0) {
     return redirectTo(res, messageRedirect(recipientId, 'message-empty'));
+  }
+  if (isTooLong(content)) {
+    await removeUploadedFiles(attachments);
+    return redirectTo(res, messageRedirect(recipientId, 'message-too-long'));
   }
 
   // Mirror Laravel's MessageAttachmentUploader limits (MAX_FILES and the allowed

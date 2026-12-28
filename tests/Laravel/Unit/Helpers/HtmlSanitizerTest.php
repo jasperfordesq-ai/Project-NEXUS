@@ -276,6 +276,17 @@ class HtmlSanitizerTest extends TestCase
         $this->assertSame('I <3 timebanking & 2 > 1', HtmlSanitizer::toPlainText('I <3 timebanking & 2 > 1'));
     }
 
+    public function test_toPlainText_keeps_an_address_written_in_angle_brackets(): void
+    {
+        $this->assertSame(
+            'Ann ann@example.org, mailto:bo@example.org, https://example.org/a?b=c, www.example.org',
+            HtmlSanitizer::toPlainText('Ann <ann@example.org>, <mailto:bo@example.org>, <https://example.org/a?b=c>, <www.example.org>')
+        );
+        // Anything with a space, a quote or a slash in it is a tag, whatever else it holds.
+        $this->assertSame('x', HtmlSanitizer::toPlainText('<a/onclick=b@c>x</a><img alt=a@b.c src=x>'));
+        $this->assertSame('x', HtmlSanitizer::toPlainText('<<https://e.example>img src=x>x'));
+    }
+
     // -------------------------------------------------------
     // sanitizeMemberPost() — F-569 (E-093): member posts keep only what
     // their editor can make; injected headings, images and tables go.

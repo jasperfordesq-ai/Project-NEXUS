@@ -3094,7 +3094,7 @@ class FederationV2Controller extends BaseApiController
                         (int) $receiverId,
                         $userId,
                         $tenantId,
-                        substr($body, 0, 200),
+                        mb_substr($body, 0, 1000),
                         (int) $receiverTenantId
                     );
 

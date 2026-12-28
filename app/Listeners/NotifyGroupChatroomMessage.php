@@ -10,6 +10,7 @@ namespace App\Listeners;
 
 use App\Core\TenantContext;
 use App\Events\GroupChatroomMessagePosted;
+use App\Helpers\HtmlSanitizer;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -100,7 +101,9 @@ class NotifyGroupChatroomMessage implements ShouldQueue
                 ->first();
             $groupRealName = $group->name ?? null;
 
-            $previewBody = mb_substr(strip_tags($messageBody), 0, 120);
+            // Cut first: a chatroom body has no length limit, and cleaning nested
+            // brackets takes time that grows with the square of its length.
+            $previewBody = mb_substr(HtmlSanitizer::toPlainText(mb_substr($messageBody, 0, 2000)), 0, 120);
             $link    = '/groups/' . $event->groupId . '/chat?chatroom_id=' . $event->chatroomId;
 
             // All active group members EXCEPT the sender and anyone who muted

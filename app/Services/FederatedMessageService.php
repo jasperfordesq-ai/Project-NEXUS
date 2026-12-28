@@ -193,10 +193,10 @@ class FederatedMessageService
     ): array {
         try {
             // Sanitize and limit external input
-            $senderName = substr($senderName, 0, 255);
-            $partnerName = substr($partnerName, 0, 255);
-            $subject = substr($subject ?? '', 0, 500);
-            $body = substr($body, 0, 10000);
+            $senderName = mb_substr($senderName, 0, 255);
+            $partnerName = mb_substr($partnerName, 0, 255);
+            $subject = mb_substr($subject ?? '', 0, 255);
+            $body = mb_substr($body, 0, 10000);
             $externalMessageId = $externalMessageId ? substr($externalMessageId, 0, 255) : null;
 
             $receiver = DB::table('users')->where('id', $receiverUserId)->where('tenant_id', TenantContext::getId())->where('status', 'active')->first();

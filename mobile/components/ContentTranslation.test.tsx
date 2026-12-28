@@ -121,3 +121,9 @@ test('no translation control for English text read in English, one for Spanish',
   const spanish = render(<ContentTranslation contentType="post" contentId={2} fields={{ body: 'Mi vecina mayor estaría encantada de recibir una llamada cada semana, ¿alguien tiene veinte minutos?' }} />);
   expect(spanish.getByLabelText('ugcTranslation.translate')).toBeTruthy();
 });
+test.each(['message', 'group_chatroom_message'])('a %s is translated with every word that was typed', async contentType => {
+  const body = 'Mensaje: menores de <12 y mayores de >70 & familias';
+  const screen = render(<UgcTranslationPreferencesProvider><ContentTranslation contentType={contentType} contentId={9} fields={{ body }} /></UgcTranslationPreferencesProvider>);
+  await screen.findByText('Hola');
+  expect(api.post).toHaveBeenCalledWith('/api/v2/ugc-translate', expect.objectContaining({ source_text: body }));
+});

@@ -9,6 +9,7 @@ namespace App\Listeners;
 use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
 use App\Events\MessageSent;
+use App\Helpers\HtmlSanitizer;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
 use App\Models\User;
@@ -125,8 +126,9 @@ class NotifyMessageReceived implements ShouldQueue
                     'thread_id' => 'message:' . (int) $senderId,
                 ];
                 $rawBody = (string) ($event->message->body ?? '');
-                if (!$event->message->is_voice && trim(strip_tags($rawBody)) !== '') {
-                    $pushContext['preview'] = strip_tags($rawBody);
+                $rawBody = HtmlSanitizer::toPlainText($rawBody);
+                if (!$event->message->is_voice && $rawBody !== '') {
+                    $pushContext['preview'] = $rawBody;
                 }
 
                 $emailEnabled = true;
@@ -189,9 +191,8 @@ class NotifyMessageReceived implements ShouldQueue
     {
         $messageUrl = EmailTemplateBuilder::tenantUrl($link);
 
-        // Get a safe preview of the message body (strip HTML, truncate)
-        $rawBody = $event->message->body ?? '';
-        $preview = strip_tags($rawBody);
+        // The first words of the message. They can hold a "<": blockquote() escapes them.
+        $preview = HtmlSanitizer::toPlainText((string) ($event->message->body ?? ''));
         $preview = mb_strlen($preview) > 200 ? mb_substr($preview, 0, 200) . '…' : $preview;
 
         // Get recipient name for greeting

@@ -6,6 +6,8 @@
 
 namespace App\Support\Push;
 
+use App\Helpers\HtmlSanitizer;
+
 /**
  * The lock-screen copy catalogue for native (Expo / FCM) push.
  *
@@ -259,7 +261,8 @@ final class PushCopy
     /** Strip tags, control characters and line breaks; collapse runs of whitespace. */
     private static function plainText(string $value): string
     {
-        $value = strip_tags($value);
+        // Not strip_tags(): it drops everything after a bare "<" ("We <3 you").
+        $value = HtmlSanitizer::toPlainText($value);
         $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $value = (string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $value);
 

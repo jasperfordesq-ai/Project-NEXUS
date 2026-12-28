@@ -334,13 +334,15 @@ router.post('/messages', asyncRoute(async (req, res) => {
     return redirectTo(res, statusRedirect('/federation/members', 'message-failed'));
   }
 
-  const body = trimmed(req.body.body, 10000);
+  const body = trimmed(req.body.body);
   const context = trimmed(req.body.context);
   const backPath = context === 'conversation'
     ? (status) => conversationRedirect(receiverId, receiverTenantId, status)
     : (status) => memberRedirect(receiverId, receiverTenantId, status);
 
   if (body === '') return redirectTo(res, backPath('message-empty'));
+  // Never cut it to fit: part of the message went out and the page said "sent".
+  if (Array.from(body).length > 10000) return redirectTo(res, backPath('message-too-long'));
 
   const payload = {
     receiver_id: receiverId,

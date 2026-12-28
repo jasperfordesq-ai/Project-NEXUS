@@ -10,6 +10,7 @@ namespace App\Services;
 
 use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
+use App\Helpers\HtmlSanitizer;
 use App\I18n\LocaleContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -60,12 +61,11 @@ class FederationEmailService
                 LocaleContext::withLocale($recipient, function () use (&$sent, $recipient, $recipientTenantId, $sender, $senderTenant, $messagePreview) {
                 $senderName = $sender ? UserDisplayName::resolve($sender) : __('emails.common.fallback_federation_member');
                 $tenantName = $senderTenant->name ?? __('emails.common.fallback_partner_community');
-                $preview = mb_substr(strip_tags($messagePreview), 0, 200);
+                $preview = mb_substr(HtmlSanitizer::toPlainText($messagePreview), 0, 200);
 
                 $recipientName = UserDisplayName::resolve($recipient);
                 $safeSenderName = htmlspecialchars($senderName, ENT_QUOTES, 'UTF-8');
                 $safeTenantName = htmlspecialchars($tenantName, ENT_QUOTES, 'UTF-8');
-                $safePreview = htmlspecialchars($preview, ENT_QUOTES, 'UTF-8');
 
                 $subject = __('emails.federation.message_subject', ['sender' => $senderName]);
 
@@ -75,11 +75,12 @@ class FederationEmailService
                     ->previewText(__('emails.federation.message_preview', ['sender' => $senderName, 'community' => $tenantName]))
                     ->greeting($recipientName)
                     ->paragraph(__('emails.federation.message_body', ['sender' => $safeSenderName, 'community' => $safeTenantName]))
+                    // infoCard/blockquote escape at render time.
                     ->infoCard([
-                        __('emails.federation.label_from') => $safeSenderName,
-                        __('emails.federation.label_community') => $safeTenantName,
+                        __('emails.federation.label_from') => $senderName,
+                        __('emails.federation.label_community') => $tenantName,
                     ])
-                    ->blockquote($safePreview)
+                    ->blockquote($preview)
                     ->button(__('emails.federation.read_reply'), EmailTemplateBuilder::tenantUrl('/messages'))
                     ->render();
 
@@ -154,7 +155,6 @@ class FederationEmailService
                 $recipientName = UserDisplayName::resolve($recipient);
                 $safeSenderName = htmlspecialchars($senderName, ENT_QUOTES, 'UTF-8');
                 $safeTenantName = htmlspecialchars($tenantName, ENT_QUOTES, 'UTF-8');
-                $safeDescription = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
 
                 $subject = __('emails.federation.transaction_received_subject', ['amount' => $amount]);
 
@@ -165,9 +165,9 @@ class FederationEmailService
                     ->greeting($recipientName)
                     ->paragraph(__('emails.federation.transaction_received_body', ['sender' => $safeSenderName, 'community' => $safeTenantName]))
                     ->infoCard([
-                        __('emails.federation.label_from') => "{$safeSenderName} ({$safeTenantName})",
+                        __('emails.federation.label_from') => "{$senderName} ({$tenantName})",
                         __('emails.federation.label_amount') => __('emails.federation.hours', ['amount' => $amount]),
-                        __('emails.federation.label_description') => $safeDescription,
+                        __('emails.federation.label_description') => $description,
                     ])
                     ->button(__('emails.federation.view_wallet'), self::walletUrl($transactionId))
                     ->render();
@@ -221,10 +221,9 @@ class FederationEmailService
             try {
                 LocaleContext::withLocale($recipient, function () use (&$sent, $recipient, $recipientTenantId, $senderName, $partnerName, $messagePreview) {
                     $recipientName = UserDisplayName::resolve($recipient);
-                    $preview = mb_substr(strip_tags($messagePreview), 0, 200);
+                    $preview = mb_substr(HtmlSanitizer::toPlainText($messagePreview), 0, 200);
                     $safeSenderName = htmlspecialchars($senderName, ENT_QUOTES, 'UTF-8');
                     $safePartnerName = htmlspecialchars($partnerName, ENT_QUOTES, 'UTF-8');
-                    $safePreview = htmlspecialchars($preview, ENT_QUOTES, 'UTF-8');
 
                     $subject = __('emails.federation.message_subject', ['sender' => $senderName]);
 
@@ -234,11 +233,12 @@ class FederationEmailService
                         ->previewText(__('emails.federation.message_preview', ['sender' => $senderName, 'community' => $partnerName]))
                         ->greeting($recipientName)
                         ->paragraph(__('emails.federation.message_body', ['sender' => $safeSenderName, 'community' => $safePartnerName]))
+                        // infoCard/blockquote escape at render time.
                         ->infoCard([
-                            __('emails.federation.label_from') => $safeSenderName,
-                            __('emails.federation.label_community') => $safePartnerName,
+                            __('emails.federation.label_from') => $senderName,
+                            __('emails.federation.label_community') => $partnerName,
                         ])
-                        ->blockquote($safePreview)
+                        ->blockquote($preview)
                         ->button(__('emails.federation.read_reply'), EmailTemplateBuilder::tenantUrl('/federation/messages'))
                         ->render();
 
@@ -288,7 +288,6 @@ class FederationEmailService
                     $recipientName = UserDisplayName::resolve($recipient);
                     $safeSenderName = htmlspecialchars($senderName, ENT_QUOTES, 'UTF-8');
                     $safePartnerName = htmlspecialchars($partnerName, ENT_QUOTES, 'UTF-8');
-                    $safeDescription = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
 
                     $subject = __('emails.federation.transaction_received_subject', ['amount' => $amount]);
 
@@ -299,9 +298,9 @@ class FederationEmailService
                         ->greeting($recipientName)
                         ->paragraph(__('emails.federation.transaction_received_body', ['sender' => $safeSenderName, 'community' => $safePartnerName]))
                         ->infoCard([
-                            __('emails.federation.label_from') => "{$safeSenderName} ({$safePartnerName})",
+                            __('emails.federation.label_from') => "{$senderName} ({$partnerName})",
                             __('emails.federation.label_amount') => __('emails.federation.hours', ['amount' => $amount]),
-                            __('emails.federation.label_description') => $safeDescription,
+                            __('emails.federation.label_description') => $description,
                         ])
                         ->button(__('emails.federation.view_wallet'), self::walletUrl($transactionId))
                         ->render();
@@ -415,9 +414,6 @@ class FederationEmailService
                 $tenantName = $recipientTenant->name ?? __('emails.common.fallback_partner_community');
 
                 $senderName = UserDisplayName::resolve($sender);
-                $safeRecipientName = htmlspecialchars($recipientName, ENT_QUOTES, 'UTF-8');
-                $safeTenantName = htmlspecialchars($tenantName, ENT_QUOTES, 'UTF-8');
-                $safeDescription = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
 
                 $subject = __('emails.federation.transaction_confirmed_subject', ['amount' => $amount]);
 
@@ -428,9 +424,9 @@ class FederationEmailService
                     ->greeting($senderName)
                     ->paragraph(__('emails.federation.transaction_confirmed_body'))
                     ->infoCard([
-                        __('emails.federation.label_to') => "{$safeRecipientName} ({$safeTenantName})",
+                        __('emails.federation.label_to') => "{$recipientName} ({$tenantName})",
                         __('emails.federation.label_amount') => __('emails.federation.hours', ['amount' => $amount]),
-                        __('emails.federation.label_description') => $safeDescription,
+                        __('emails.federation.label_description') => $description,
                         __('emails.federation.label_new_balance') => __('emails.federation.hours', ['amount' => $newBalance]),
                     ])
                     ->button(__('emails.federation.view_wallet'), self::walletUrl($transactionId))

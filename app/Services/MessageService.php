@@ -981,8 +981,8 @@ class MessageService
             return [];
         }
 
-        // Server-side XSS prevention: strip all HTML from messages (plain text only)
-        $content = \App\Helpers\HtmlSanitizer::stripAll(trim($data['body'] ?? ($data['content'] ?? '')));
+        // Plain text only. Never strip_tags(): it cut "We <3 you" down to "We".
+        $content = \App\Helpers\HtmlSanitizer::toPlainText((string) ($data['body'] ?? ($data['content'] ?? '')));
         $voiceUrl = $data['voice_url'] ?? ($data['audio_url'] ?? null);
         $isVoice = !empty($data['is_voice']) || !empty($voiceUrl);
 
@@ -1934,8 +1934,13 @@ class MessageService
             return null;
         }
 
-        // Server-side XSS prevention: strip all HTML (consistent with send())
-        $newBody = \App\Helpers\HtmlSanitizer::stripAll($newBody);
+        // Plain text only, by the same rule as send().
+        $newBody = \App\Helpers\HtmlSanitizer::toPlainText($newBody);
+        if ($newBody === '') {
+            // Nothing but markup: saving it would blank the message without a trace.
+            self::$errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api.message_body_required')];
+            return null;
+        }
 
         $message->body = $newBody;
 

@@ -184,4 +184,30 @@ class NotifyMessageReceivedTest extends TestCase
         $listener = new NotifyMessageReceived();
         $listener->handle($event);
     }
+
+    public function test_email_and_preview_keep_the_words_after_a_less_than_sign_and_stay_escaped(): void
+    {
+        $sender = new User();
+        $sender->id = 10;
+        $sender->first_name = 'Bob';
+
+        $message = new Message();
+        $message->receiver_id = 20;
+        $message->body = 'We <3 tea & cake <img src=x onerror=alert(1)';
+        $message->is_voice = false;
+
+        $this->dispatcherAlias
+            ->shouldReceive('dispatch')
+            ->once()
+            ->withArgs(function (...$args): bool {
+                self::assertStringContainsString('We &lt;3 tea &amp; cake &lt;img src=x', $args[6]);
+                self::assertStringNotContainsString('<img src=x', $args[6]);
+                self::assertSame('We <3 tea & cake <img src=x onerror=alert(1)', $args[11]['preview']);
+
+                return true;
+            })
+            ->andReturn(true);
+
+        (new NotifyMessageReceived())->handle(new MessageSent($message, $sender, 42, $this->testTenantId));
+    }
 }

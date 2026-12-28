@@ -25,6 +25,12 @@ import { useTextLanguages, writtenInReaderLanguage } from '@/lib/textLanguage/de
  */
 const PRIVATE_CONTENT_TYPES: ReadonlySet<string> = new Set(['message']);
 
+/**
+ * Typed into a plain box and stored as typed, never as HTML. `toPlainText` would drop
+ * what sits between a "<" and a later ">", so the translation would miss those words.
+ */
+const TYPED_CONTENT_TYPES: ReadonlySet<string> = new Set(['message', 'group_chatroom_message']);
+
 type Props = {
   contentType: string;
   contentId: string | number;
@@ -52,7 +58,8 @@ export default function ContentTranslation({ contentType, contentId, fields, com
   // Translate the plain text a reader sees: stored descriptions are HTML, and
   // the web clients send plain text, so this also shares their cached results.
   const entries = Object.entries(fields)
-    .map(([field, value]): [string, unknown] => [field, typeof value === 'string' ? toPlainText(value) : value])
+    .map(([field, value]): [string, unknown] => [field, typeof value !== 'string' ? value
+      : TYPED_CONTENT_TYPES.has(contentType) ? value.trim() : toPlainText(value)])
     .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && Boolean(entry[1].trim()));
   const companionEntries = Object.entries(companionFields ?? {})
     .map(([field, value]): [string, unknown] => [field, typeof value === 'string' ? toPlainText(value) : value])

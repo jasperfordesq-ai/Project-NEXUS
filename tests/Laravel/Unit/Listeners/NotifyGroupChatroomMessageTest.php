@@ -534,4 +534,18 @@ class NotifyGroupChatroomMessageTest extends TestCase
             'Idempotency "done" cache key must be set after a successful fanout'
         );
     }
+
+    public function test_the_notice_keeps_the_words_after_a_less_than_sign(): void
+    {
+        (new NotifyGroupChatroomMessage())->handle(new GroupChatroomMessagePosted(
+            tenantId: 2,
+            groupId: $this->groupId,
+            chatroomId: 1,
+            // The tail would take over a minute to clean: only the start may be read.
+            message: ['id' => 9099, 'user_id' => $this->senderId, 'body' => 'We <3 <b>tea</b> & cake ' . str_repeat('<', 200000) . str_repeat('a>', 200000)],
+        ));
+
+        $this->assertStringContainsString('We <3 tea & cake', (string) DB::table('notifications')
+            ->where('user_id', $this->member1Id)->where('type', 'group_chatroom_message')->value('message'));
+    }
 }

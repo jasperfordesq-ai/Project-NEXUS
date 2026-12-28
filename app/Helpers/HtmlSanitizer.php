@@ -435,7 +435,7 @@ class HtmlSanitizer
      * What a member typed into a PLAIN text box, kept as words only.
      *
      * F-568 (E-093, Cyphere stored-HTML-injection retest of F-562, 6 Oct 2026).
-     * Comments and listing / event descriptions are typed into boxes with no
+     * Messages, comments and listing / event descriptions are typed into boxes with no
      * formatting toolbar, so markup in them is never intentional and must never
      * be stored as markup: `<a href="https://google.com">Click here to
      * re-authenticate</a>` is stored as "Click here to re-authenticate", `<h1>`
@@ -446,6 +446,10 @@ class HtmlSanitizer
      * opened a tag. Only tag-shaped runs (`<x…>`, `</x…>`, `<!…>`, `<?…>`) and
      * comments are removed, repeatedly, so `<<a>a href=…>` cannot survive one
      * pass as a fresh tag. Script and style bodies go with their tags.
+     *
+     * An e-mail or web address in angle brackets ("Ann <ann@example.org>") is how
+     * mail programs write one, never a tag: only its brackets go. The result can
+     * still hold a "<", so print it escaped.
      *
      * @param string $html The text as submitted
      * @return string Plain text, trimmed
@@ -459,6 +463,7 @@ class HtmlSanitizer
         $text = str_replace("\0", '', $html);
         $text = (string) preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $text);
         $text = (string) preg_replace('/<style\b[^>]*>.*?<\/style>/is', '', $text);
+        $text = (string) preg_replace('/<((?:mailto:)?[^\s<>"\'=\/:@]+@[^\s<>"\'=\/:@]+|(?:https?:\/\/|www\.)[^\s<>"\']+)>/i', '$1', $text);
 
         do {
             $before = $text;

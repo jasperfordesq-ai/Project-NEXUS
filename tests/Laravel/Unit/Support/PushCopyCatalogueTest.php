@@ -189,4 +189,12 @@ class PushCopyCatalogueTest extends TestCase
         $this->assertFalse(PushCopy::isTimeSensitive('comment'));
         $this->assertFalse(PushCopy::isTimeSensitive('new_topic'));
     }
+
+    public function test_a_message_preview_keeps_the_words_after_a_less_than_sign(): void
+    {
+        $context = ['actor' => 'Alice', 'preview' => 'We <3 <b>tea</b> & cake'];
+
+        $this->assertSame('We <3 tea & cake', PushCopy::sanitiseContext($context)['preview']);
+        $this->assertStringContainsString('We <3 tea & cake', PushCopy::render('new_message', $context)['body']);
+    }
 }

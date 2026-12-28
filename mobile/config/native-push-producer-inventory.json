@@ -1161,9 +1161,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyGroupChatroomMessage.php:193:NotificationDispatcher::fanOutPush",
+            "id": "app/Listeners/NotifyGroupChatroomMessage.php:196:NotificationDispatcher::fanOutPush",
             "file": "app/Listeners/NotifyGroupChatroomMessage.php",
-            "line": 193,
+            "line": 196,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -1200,9 +1200,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyMessageReceived.php:144:NotificationDispatcher::dispatch",
+            "id": "app/Listeners/NotifyMessageReceived.php:146:NotificationDispatcher::dispatch",
             "file": "app/Listeners/NotifyMessageReceived.php",
-            "line": 144,
+            "line": 146,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$recipientId",
@@ -1213,9 +1213,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyMessageReceived.php:160:NotificationDispatcher::fanOutPush",
+            "id": "app/Listeners/NotifyMessageReceived.php:162:NotificationDispatcher::fanOutPush",
             "file": "app/Listeners/NotifyMessageReceived.php",
-            "line": 160,
+            "line": 162,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $recipientId",

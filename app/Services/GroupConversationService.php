@@ -650,7 +650,7 @@ class GroupConversationService
             return null;
         }
 
-        $body = \App\Helpers\HtmlSanitizer::stripAll(trim($body));
+        $body = \App\Helpers\HtmlSanitizer::toPlainText($body);
         if (empty($body)) {
             self::$errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api.message_body_required')];
             return null;
