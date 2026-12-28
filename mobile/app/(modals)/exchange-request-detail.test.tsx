@@ -18,6 +18,8 @@ const mockShowToast = jest.fn();
 const mockBack = jest.fn();
 const mockPush = jest.fn();
 let mockMessagesOn = true;
+let mockDirectOn = true;
+const mockConfig = jest.fn();
 let mockViewerId = 674;
 let mockRouteId = '61';
 let mockTenantSlug = 'hour-timebank';
@@ -39,14 +41,12 @@ jest.mock('react-i18next', () => ({
         'requests.status.pending_confirmation': 'Awaiting confirmation',
         'requests.status.completed': 'Completed',
         'requests.awaitingOther': 'You have confirmed. Waiting for the other member.',
-        'requests.noActions': 'Nothing to do here right now.',
         'requests.confirmationsLabel': 'Confirmations',
         'requests.notConfirmedYet': 'Not confirmed yet',
         'requests.acceptedToast': 'Request accepted',
         'requests.confirmedToast': 'Hours confirmed',
         'requests.actionFailedTitle': 'That did not work',
         'requests.actionFailedFallback': 'Please try again.',
-        'requests.hoursInvalidTitle': 'Check the hours',
         'requests.hoursInvalidBody': 'Enter the hours given.',
         'requests.confirmSheetTitle': 'Confirm hours',
         'requests.untitledListing': 'Untitled listing',
@@ -77,13 +77,15 @@ jest.mock('@/lib/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: mockViewerId } }),
 }));
 jest.mock('@/lib/hooks/useTenant', () => ({
-  useTenant: () => ({ tenant: { slug: mockTenantSlug }, hasModule: (name: string) => name !== 'messages' || mockMessagesOn }),
+  useTenant: () => ({ tenant: { slug: mockTenantSlug }, hasModule: (name: string) => name !== 'messages' || mockMessagesOn, hasFeature: (name: string) => name !== 'direct_messaging' || mockDirectOn }),
 }));
 jest.mock('@/lib/hooks/useTheme', () => ({
   useTheme: () => ({ bg: '#fff', surface: '#f8f9fa', text: '#000', border: '#ddd', warning: '#aa4c00' }),
 }));
 jest.mock('@/lib/haptics', () => ({
   notificationAsync: jest.fn(),
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' },
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
 const mockDispute = jest.fn();
@@ -94,6 +96,8 @@ jest.mock('@/lib/api/exchangeRequests', () => {
     // 🔴 The action rules are NOT mocked. They are the thing worth testing here: which
     // buttons a member is offered has to follow the server's own guards, or a tap 403s.
     exchangeRequestActions: actual.exchangeRequestActions,
+    exchangeSides: actual.exchangeSides,
+    EXCHANGE_STATUSES: actual.EXCHANGE_STATUSES,
     getExchangeRequest: jest.fn(),
     acceptExchangeRequest: (...a: unknown[]) => mockAccept(...a),
     declineExchangeRequest: (...a: unknown[]) => mockDecline(...a),
@@ -107,6 +111,7 @@ jest.mock('@/lib/api/exchangeRequests', () => {
     disputeExchangeRequest: (...a: unknown[]) => mockDispute(...a),
   };
 });
+jest.mock('@/lib/api/exchanges', () => ({ getExchangeWorkflowConfig: () => mockConfig() }));
 jest.mock('@/lib/api/describeApiError', () => ({
   describeApiError: (_error: unknown, fallback: string) => fallback,
 }));
@@ -214,6 +219,8 @@ beforeEach(() => {
   mockRouteId = '61';
   mockTenantSlug = 'hour-timebank';
   mockMessagesOn = true;
+  mockDirectOn = true;
+  mockConfig.mockReset().mockRejectedValue(new Error('no settings'));
   mockAccept.mockResolvedValue({ data: exchange({ status: 'accepted' }) });
   mockConfirm.mockResolvedValue({ data: exchange({ status: 'completed' }) });
 });
@@ -224,6 +231,7 @@ describe('ExchangeRequestDetailScreen', () => {
     mockDecline.mockImplementationOnce(() => new Promise((resolve) => { finishDecline = resolve; }));
     const screen = mount(exchange());
     fireEvent.press(screen.getByTestId('exchange-action-decline'));
+    fireEvent.press(screen.getByTestId('exchange-decline-submit'));
     if (change === 'exchange') mockRouteId = '62';
     else if (change === 'account') mockViewerId = 675;
     else mockTenantSlug = 'another-community';
@@ -249,6 +257,7 @@ describe('ExchangeRequestDetailScreen', () => {
     mockDecline.mockImplementationOnce(() => new Promise((resolve) => { finishDecline = resolve; }));
     const screen = mount(exchange());
     fireEvent.press(screen.getByTestId('exchange-action-decline'));
+    fireEvent.press(screen.getByTestId('exchange-decline-submit'));
     screen.unmount();
     mockRefresh.mockClear();
     await act(async () => finishDecline({ data: exchange({ status: 'declined' }) }));
@@ -339,8 +348,9 @@ describe('ExchangeRequestDetailScreen', () => {
     const { getByTestId } = mount(exchange());
 
     fireEvent.press(getByTestId('exchange-action-decline'));
+    fireEvent.press(getByTestId('exchange-decline-submit'));
 
-    await waitFor(() => expect(mockDecline).toHaveBeenCalledWith(61));
+    await waitFor(() => expect(mockDecline).toHaveBeenCalledWith(61, ''));
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
       expect.objectContaining({ variant: 'danger' }),
     ));
@@ -353,6 +363,7 @@ describe('ExchangeRequestDetailScreen', () => {
     const { getByTestId } = mount(exchange());
 
     fireEvent.press(getByTestId('exchange-action-decline'));
+    fireEvent.press(getByTestId('exchange-decline-submit'));
 
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
   });
@@ -467,11 +478,7 @@ describe('ExchangeRequestDetailScreen', () => {
     fireEvent.changeText(getByTestId('exchange-confirm-hours'), '0');
     fireEvent.press(getByTestId('exchange-confirm-submit'));
 
-    await waitFor(() =>
-      expect(mockShowToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Check the hours' }),
-      ),
-    );
+    expect(getByTestId('exchange-confirm-hours').props.error).toBe('Enter the hours given.');
     // 🔴 The server would reject this anyway; the point is not to spend a round trip and
     // not to show a generic failure for something the app can see is wrong.
     expect(mockConfirm).not.toHaveBeenCalled();
@@ -500,14 +507,14 @@ describe('ExchangeRequestDetailScreen', () => {
     expect(getByText('You have confirmed. Waiting for the other member.')).toBeTruthy();
   });
 
-  it('offers nothing on a completed exchange, and says so', () => {
-    const { getByText, queryByTestId } = mount(
+  it('offers nothing on a completed exchange', () => {
+    const { queryByTestId } = mount(
       exchange({ status: 'completed', final_hours: 1 }),
     );
 
     expect(queryByTestId('exchange-action-confirm')).toBeNull();
     expect(queryByTestId('exchange-action-cancel')).toBeNull();
-    expect(getByText('Nothing to do here right now.')).toBeTruthy();
+    expect(queryByTestId('exchange-waiting')).toBeNull();
   });
 
   /*
@@ -599,5 +606,74 @@ describe('ExchangeRequestDetailScreen', () => {
         expect.objectContaining({ title: 'That did not work', variant: 'danger' }),
       ),
     );
+  });
+
+  it('says who helps, and who the credits go to, from the kind of listing', () => {
+    const offer = mount(exchange());
+    expect(offer.getByText('requests.roleProvider')).toBeTruthy();
+    expect(offer.getByText('requests.creditsToYou')).toBeTruthy();
+    offer.unmount();
+
+    // On a request the owner (the "provider" of the record) is the one who asked for help.
+    const request = mount(exchange({ listing: { id: 513, title: 'Lift to hospital', type: 'request' } }));
+    expect(request.getByText('requests.roleRequester')).toBeTruthy();
+    expect(request.queryByText('requests.creditsToYou')).toBeNull();
+    expect(request.getByText('requests.creditsTo')).toBeTruthy();
+  });
+
+  it('gives the other member no Start button, and says what they are waiting for', () => {
+    mockViewerId = 675;
+    const accepted = mount(exchange({ status: 'accepted' }));
+    expect(accepted.queryByTestId('exchange-action-start')).toBeNull();
+    expect(accepted.getByText('requests.waiting.start')).toBeTruthy();
+    accepted.unmount();
+    expect(mount(exchange({ status: 'in_progress' })).queryByTestId('exchange-action-complete')).toBeNull();
+  });
+
+  it('asks before declining, and passes the reason on', async () => {
+    mockDecline.mockResolvedValueOnce(undefined);
+    const { getByTestId } = mount(exchange());
+    fireEvent.press(getByTestId('exchange-action-decline'));
+    expect(mockDecline).not.toHaveBeenCalled();
+    fireEvent.changeText(getByTestId('exchange-decline-reason'), '  Away that week ');
+    fireEvent.press(getByTestId('exchange-decline-submit'));
+    await waitFor(() => expect(mockDecline).toHaveBeenCalledWith(61, 'Away that week'));
+  });
+
+  it('says so when the hours are further from the proposed ones than the server records', async () => {
+    mockConfig.mockResolvedValue({ data: { exchange_workflow_enabled: true, max_hour_variance_percent: 25 } });
+    const { getByTestId } = mount(exchange({ status: 'pending_confirmation', proposed_hours: 2 }));
+    fireEvent.press(getByTestId('exchange-action-confirm'));
+    await waitFor(() => expect(getByTestId('exchange-confirm-hours').props.helper).toBe('requests.hoursAllowed'));
+    fireEvent.changeText(getByTestId('exchange-confirm-hours'), '3');
+    fireEvent.press(getByTestId('exchange-confirm-submit'));
+    expect(getByTestId('exchange-confirm-hours').props.error).toBe('requests.hoursOutside');
+    expect(mockConfirm).not.toHaveBeenCalled();
+    fireEvent.changeText(getByTestId('exchange-confirm-hours'), '2.5');
+    fireEvent.press(getByTestId('exchange-confirm-submit'));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledWith(61, 2.5));
+  });
+
+  it('has no message button where direct messages are switched off', () => {
+    mockDirectOn = false;
+    expect(mount(exchange({ status: 'in_progress' })).queryByTestId('exchange-message')).toBeNull();
+  });
+
+  it('opens the listing, and shows the coordinator\'s note', () => {
+    const { getByTestId, getByText } = mount(exchange({ broker_notes: 'Please meet at the hall.' }));
+    fireEvent.press(getByTestId('exchange-listing-link'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/exchange-detail', params: { id: '513' } });
+    expect(getByText('Please meet at the hall.')).toBeTruthy();
+  });
+
+  it('writes the history in words, never as a code', () => {
+    const entry = { actor_role: null, actor_name: null, old_status: null, new_status: null, notes: null, created_at: null };
+    const { getByText, queryByText } = mount(exchange({ status_history: [
+      { ...entry, action: 'status_changed', new_status: 'completed' },
+      { ...entry, action: 'something_new' },
+    ] }));
+    expect(getByText('Completed')).toBeTruthy();
+    expect(getByText('requests.history.status_changed')).toBeTruthy();
+    expect(queryByText('something_new')).toBeNull();
   });
 });

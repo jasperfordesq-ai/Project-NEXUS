@@ -346,35 +346,23 @@
     "skills": "Competenze e tag",
     "skillsPlaceholder": "giardinaggio, trasporti, tutoraggio",
     "extraDetails": "Altri dettagli (facoltativi)",
-    "extraDetailsHint": "Aggiungi note su esperienze, attrezzature o accessibilità quando aiutano i membri a decidere.",
     "serviceDetailsToggle": "Altri dettagli (facoltativi)",
     "experienceLabel": "Esperienza",
-    "experiencePlaceholder": "Seleziona il livello di esperienza",
     "experienceBeginner": "Adatto ai principianti",
     "experienceSome": "Un po' di esperienza utile",
     "experienceExperienced": "Professionista esperto",
     "experienceProfessional": "Professionale / certificato",
     "equipmentLabel": "Attrezzatura",
-    "equipmentPlaceholder": "Seleziona l'attrezzatura necessaria",
     "equipmentProvidedOption": "Fornirò tutto il necessario",
     "equipmentPartial": "Alcune cose richieste da te",
     "equipmentBringOwn": "Dovrai portare il tuo",
     "equipmentNa": "Non applicabile",
     "accessibilityLabel": "Accessibilità",
     "accessibilityPlaceholder": "es. accessibile in sedia a rotelle, anello di induzione disponibile",
-    "editIntro": "Aggiorna i dettagli che le persone vedono prima di rispondere.",
-    "createIntro": "Crea un'offerta o una richiesta chiara per le persone nella tua comunità.",
     "basicsTitle": "Dati principali",
     "deliveryTitle": "Dove e come",
-    "organiseTitle": "Categoria e crediti",
-    "summaryType": "Tipo",
-    "summaryCategory": "Categoria",
-    "summaryNotSet": "Non impostato",
-    "offerTitle": "Offerta",
-    "requestTitle": "Richiesta",
     "titleTooGenericHint": "Un titolo più specifico aiuta i membri a capire cosa viene effettivamente offerto o richiesto.",
     "mediaSection": "Immagine dell'annuncio",
-    "mediaHint": "Aggiungi o sostituisci l'immagine mostrata nella scheda dell'annuncio e nella pagina dei dettagli.",
     "addImage": "Aggiungi immagine",
     "replaceImage": "Sostituisci",
     "removeImage": "Rimuovi",
@@ -394,7 +382,25 @@
     "partialSaveTags": "Non è stato possibile salvare le competenze.",
     "partialSaveImage": "Non è stato possibile salvare la foto.",
     "partialSaveRetry": "Riprova il resto",
-    "partialSaveContinue": "Continua senza"
+    "partialSaveContinue": "Continua senza",
+    "missing": {
+      "title": "titolo",
+      "description": "descrizione",
+      "category": "categoria",
+      "skills": "competenze",
+      "hours": "ore",
+      "place": "luogo"
+    },
+    "footerMissing": "Ancora da completare",
+    "footerPostReady": "Pronto da pubblicare",
+    "footerPostHint": "Gli altri membri lo vedranno appena lo pubblichi.",
+    "footerReviewed": "Un amministratore lo verifica prima che gli altri membri lo vedano.",
+    "footerSaveReady": "Pronto da salvare",
+    "unsavedEditTitle": "Scartare le modifiche?",
+    "skillsHint": "Separale con virgole. Aiutano le persone giuste a trovarti.",
+    "hoursOptionalHint": "Lascia vuoto se preferisci concordare il tempo insieme.",
+    "placeNone": "Nessun luogo nel tuo profilo",
+    "placeAdd": "Aggiungi un luogo"
   },
   "serviceType": {
     "physical_only": "Di persona",
@@ -404,13 +410,17 @@
   },
   "validation": {
     "titleRequired": "Inserisci un titolo.",
-    "titleMinLength": "Utilizza almeno 5 caratteri per il titolo.",
+    "titleMinLength": "Utilizza almeno {{min}} caratteri per il titolo.",
     "descriptionRequired": "Inserisci una descrizione.",
-    "descriptionMinLength": "Utilizza almeno 20 caratteri per la descrizione.",
+    "descriptionMinLength": "Utilizza almeno {{min}} caratteri per la descrizione.",
     "categoryRequired": "Scegli una categoria.",
     "invalidCredits": "Inserisci un numero valido di crediti di tempo.",
     "creditsRange": "Inserisci tra 0,5 e 100 crediti.",
-    "categoriesUnavailable": "È richiesta una categoria, ma non è stato possibile caricarne nessuna. Riprova qui sopra."
+    "categoriesUnavailable": "È richiesta una categoria, ma non è stato possibile caricarne nessuna. Riprova qui sopra.",
+    "descriptionTooLong": "La descrizione è troppo lunga. Accorciala, per favore.",
+    "tooManySkills": "Inserisci al massimo {{max}} competenze.",
+    "hoursRequired": "Indica quante ore richiede.",
+    "placeRequired": "Questa comunità richiede un luogo. Aggiungilo al tuo profilo, per favore."
   },
   "typeLabel": "Tipo: {{type}}",
   "categoryLabel": "Categoria: {{name}}",
@@ -550,7 +560,6 @@
     "hoursValue": "{{count}} ora",
     "hoursValue_one": "{{count}} ora",
     "hoursValue_other": "{{count}} ore",
-    "between": "{{requester}} ha chiesto a {{provider}}",
     "proposedHours": "Proposte: {{count}} ora",
     "proposedHours_one": "Proposta: {{count}} ora",
     "proposedHours_other": "Proposte: {{count}} ore",
@@ -559,20 +568,15 @@
     "finalHours_other": "Concordate: {{count}} ore",
     "noteLabel": "Nota",
     "confirmationsLabel": "Conferme",
-    "requesterLabel": "Ha chiesto aiuto",
-    "providerLabel": "Sta aiutando",
     "confirmedHoursAt": "{{count}} ora il {{when}}",
     "confirmedHoursAt_one": "{{count}} ora il {{when}}",
     "confirmedHoursAt_other": "{{count}} ore il {{when}}",
     "notConfirmedYet": "Non ancora confermato",
     "historyLabel": "Cronologia",
     "awaitingOther": "Hai confermato. In attesa dell'altro membro.",
-    "noActions": "Qui non c'è nulla da fare al momento.",
     "actionFailedTitle": "Non ha funzionato",
     "actionFailedFallback": "Riprova.",
-    "hoursInvalidTitle": "Controlla le ore",
     "hoursInvalidBody": "Inserisci le ore dedicate, come numero maggiore di zero.",
-    "hoursPlaceholder": "Ore",
     "hoursFieldLabel": "Ore dedicate",
     "confirmSheetTitle": "Conferma le ore",
     "confirmSheetBody": "Entrambi i membri confermano. I crediti passano con la seconda conferma.",
@@ -608,8 +612,9 @@
     "history": {
       "request_created": "Richiesta inviata",
       "status_changed": "Stato modificato",
-      "provider_confirmed": "Chi aiuta ha confermato le ore",
-      "requester_confirmed": "Chi ha chiesto aiuto ha confermato le ore"
+      "confirmed": "Ore confermate",
+      "dispute_resolved": "Risolto da un coordinatore",
+      "reversed": "Crediti di tempo restituiti"
     },
     "messageOtherParty": "Invia un messaggio a {{name}}",
     "dispute": {
@@ -631,12 +636,28 @@
     "confirmSheetOtherConfirmed": "L’altro membro ha confermato {{hours}} ore. Una differenza superiore a un quarto d’ora invia questo scambio in revisione invece di completarlo.",
     "confirmSheetOtherConfirmed_one": "L’altro membro ha confermato {{hours}} ora. Una differenza superiore a un quarto d’ora invia questo scambio in revisione invece di completarlo.",
     "confirmSheetOtherConfirmed_other": "L’altro membro ha confermato {{hours}} ore. Una differenza superiore a un quarto d’ora invia questo scambio in revisione invece di completarlo.",
-    "loadMore": "Mostra altri scambi"
+    "loadMore": "Mostra altri scambi",
+    "openListing": "Apri l’annuncio {{title}}",
+    "creditsToYou": "I crediti di tempo vanno a te.",
+    "creditsTo": "I crediti di tempo vanno a {{name}}.",
+    "coordinatorNoteLabel": "Nota del coordinatore",
+    "waiting": {
+      "answer": "In attesa della risposta di {{name}}.",
+      "coordinator": "Prima deve approvarlo un coordinatore.",
+      "start": "{{name}} segnerà l’inizio quando il lavoro comincia.",
+      "review": "Un coordinatore lo sta esaminando. Nessun credito si sposta finché non decide."
+    },
+    "hoursAllowed": "Tra {{min}} e {{max}} ore per questo scambio.",
+    "hoursOutside": "Inserisci tra {{min}} e {{max}} ore. Se sono state davvero di più o di meno, segnala un problema e un coordinatore potrà aiutarti.",
+    "decline": {
+      "title": "Rifiutare questa richiesta?",
+      "body": "{{name}} riceverà un avviso e non si può annullare. Se indichi un motivo, potrebbe vederlo.",
+      "reasonLabel": "Motivo (facoltativo)"
+    }
   },
   "unknownMember": "Membro sconosciuto",
   "mine": {
     "title": "I miei annunci",
-    "description": "Tutto ciò che hai offerto o chiesto, e se gli altri membri possono vederlo.",
     "tabsLabel": "Mostra i tuoi annunci per stato",
     "tab": {
       "live": "Visibili",
@@ -662,7 +683,13 @@
       "closed": "Questo annuncio è chiuso, quindi gli altri membri non possono vederlo."
     },
     "rejectedReason": "Motivo indicato: {{reason}}",
-    "newListing": "Nuovo annuncio"
+    "newListing": "Nuovo annuncio",
+    "group": {
+      "review": "Un amministratore li sta verificando. Gli altri membri li vedranno una volta approvati.",
+      "rejected": "Un amministratore non li ha approvati, quindi gli altri membri non possono vederli.",
+      "expired": "Sono scaduti. Gli altri membri non possono vederli finché non li rinnovi. Aprine uno per rinnovarlo.",
+      "closed": "Sono chiusi, quindi gli altri membri non possono vederli."
+    }
   },
   "thanks": {
     "title": "Grazie!",

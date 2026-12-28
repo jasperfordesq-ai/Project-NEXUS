@@ -22,8 +22,8 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Surface } from 'heroui-native';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import { Card as HeroCard } from 'heroui-native';
 import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
@@ -36,14 +36,18 @@ import {
   declineExchangeRequest,
   disputeExchangeRequest,
   DISPUTE_REASONS,
+  EXCHANGE_STATUSES,
   exchangeRequestActions,
+  exchangeSides,
   getExchangeRequest,
   startExchangeRequest,
   type DisputeReason,
   type ExchangeRequest,
+  type ExchangeRequestHistoryEntry,
   type ExchangeRequestStatus,
   type ExchangeYearThanks,
 } from '@/lib/api/exchangeRequests';
+import { getExchangeWorkflowConfig } from '@/lib/api/exchanges';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { isRefusalStatus } from '@/lib/api/refusal';
 import { useApi } from '@/lib/hooks/useApi';
@@ -52,6 +56,10 @@ import { useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import * as Haptics from '@/lib/haptics';
 import AppTopBar from '@/components/ui/AppTopBar';
+import Avatar from '@/components/ui/Avatar';
+import ChoiceChips, { toOptions } from '@/components/ui/ChoiceChips';
+import { Ionicons } from '@/components/ui/Icon';
+import NativePressable from '@/components/ui/NativePressable';
 import { useAppToast } from '@/components/ui/AppToast';
 import BottomSheet from '@/components/ui/BottomSheet';
 import TextArea from '@/components/ui/TextArea';
@@ -59,12 +67,29 @@ import ErrorState from '@/components/ui/ErrorState';
 import Input from '@/components/ui/Input';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
+import MemberLink from '@/components/MemberLink';
 import ExchangeThanks from '@/components/exchanges/ExchangeThanks';
 import { dateLocale } from '@/lib/utils/dateLocale';
 
 import { formatDecimal, parseDecimalInput } from '@/lib/utils/decimal';
 import { ApiResponseError } from '@/lib/api/client';
 import { withRouteGate } from '@/components/withRouteGate';
+
+/** Still going on: there is something to arrange with the other member. */
+const OPEN_STATUSES: ReadonlySet<ExchangeRequestStatus> = new Set([
+  'pending_provider', 'pending_broker', 'accepted', 'in_progress', 'pending_confirmation', 'disputed',
+]);
+/** From here on somebody can have confirmed hours. */
+const CONFIRMABLE_STATUSES: ReadonlySet<ExchangeRequestStatus> = new Set(['in_progress', 'pending_confirmation', 'completed', 'disputed']);
+/** What the server writes in the history, and the words for it. */
+const HISTORY_KEYS: Record<string, string> = {
+  request_created: 'request_created',
+  provider_confirmed: 'confirmed',
+  requester_confirmed: 'confirmed',
+  dispute_resolved: 'dispute_resolved',
+  reversed: 'reversed',
+};
+
 function formatDateTime(value?: string | null) {
   if (!value) return null;
   const date = new Date(value);
@@ -85,14 +110,13 @@ function ExchangeRequestDetailScreen() {
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
   const params = useLocalSearchParams<{ id?: string }>();
-  const id = Number(params.id);
+  const id = typeof params.id === 'string' && /^\d+$/.test(params.id) ? Number(params.id) : 0;
 
   const { data, isLoading, error, errorStatus, refresh } = useApi(
     () => getExchangeRequest(id),
     [id],
-    { enabled: Number.isFinite(id) && id > 0 },
+    { enabled: id > 0 },
   );
-
 
   // 🔴 Re-read whenever the screen comes back into focus.
   //
@@ -104,22 +128,22 @@ function ExchangeRequestDetailScreen() {
   // same id does not remount the screen, so `useApi`'s dependency array never changes and
   // nothing refetches.
   //
-  // No other screen in this app does this — there was no `useFocusEffect` anywhere before
-  // these two. That is a known gap recorded in the mobile status document, not something
-  // this change sweeps across 60 screens.
+  // Not on the first showing: the page is loading then already.
+  const hasShown = useRef(false);
+  const latestRefresh = useRef(refresh);
+  latestRefresh.current = refresh;
   useFocusEffect(
     useCallback(() => {
-      refresh();
-      // `refresh` is stable per useApi instance; listing it would re-run on every render.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      if (hasShown.current) latestRefresh.current();
+      hasShown.current = true;
     }, []),
   );
 
   const exchange = (data?.data ?? null) as ExchangeRequest | null;
   const viewerId = user?.id ?? null;
-  const thanksPartner = exchange && viewerId
-    ? (exchange.requester?.id === viewerId ? exchange.provider : exchange.requester)
-    : null;
+  const sides = exchange ? exchangeSides(exchange, viewerId) : null;
+  const other = sides?.other;
+  const otherName = other?.name ?? t('requests.withMemberUnknown');
 
   const actions = useMemo(
     () =>
@@ -142,7 +166,14 @@ function ExchangeRequestDetailScreen() {
   // The thank-you shown when THIS member's confirmation completed the exchange (AWID
   // feedback, Nov 2026: "warmth, and community"), with their year so far.
   const [thanks, setThanks] = useState<ExchangeYearThanks | null>(null);
-  const { hasModule } = useTenant();
+  const { hasModule, hasFeature } = useTenant();
+  // Both are needed, as on the website: the button led to a page that refused to send.
+  const canMessage = hasModule('messages') && hasFeature('direct_messaging') && Boolean(other?.id) && other?.id !== viewerId;
+  const openMessages = () => router.push({
+    pathname: '/(modals)/thread',
+    // The name too, or the thread opens titled "Conversation" (B/F-28).
+    params: { recipientId: String(other?.id), ...(other?.name ? { name: other.name } : {}) },
+  } as never);
   const pendingActionRef = useRef(false);
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -158,6 +189,25 @@ function ExchangeRequestDetailScreen() {
   // Pre-filled with the hours already agreed, because that is the answer in most cases and
   // an empty field invites a typo into the one step that moves credits.
   const [hoursInput, setHoursInput] = useState('');
+  const [hoursError, setHoursError] = useState<string | null>(null);
+  const [declineSheetOpen, setDeclineSheetOpen] = useState(false);
+  const [declineReason, setDeclineReason] = useState('');
+  /*
+    🔴 The server moves hours that are too far from the proposed ones to the nearest it allows, and
+    says nothing: somebody who confirmed 3 of 2 proposed had 2.5 recorded. So they are told first.
+  */
+  const [variance, setVariance] = useState<number | null>(null);
+  useEffect(() => {
+    if (!confirmSheetOpen || variance !== null) return;
+    // Without an answer nothing is checked here; the server still decides.
+    void getExchangeWorkflowConfig().then((response) => {
+      const percent = ('data' in response ? response.data : response)?.max_hour_variance_percent;
+      if (mountedRef.current && typeof percent === 'number' && percent >= 0) setVariance(percent / 100);
+    }).catch(() => undefined);
+  }, [confirmSheetOpen, variance]);
+  const allowedHours = exchange && variance !== null && exchange.proposed_hours > 0
+    ? { min: exchange.proposed_hours * Math.max(0, 1 - variance), max: exchange.proposed_hours * (1 + variance) }
+    : null;
 
   const run = useCallback(
     async (key: string, fn: () => Promise<unknown>, successMessage: string): Promise<boolean> => {
@@ -243,18 +293,19 @@ function ExchangeRequestDetailScreen() {
     */
     const suggested = otherPartyConfirmedHours ?? exchange.final_hours ?? exchange.proposed_hours;
     setHoursInput(typeof suggested === 'number' && suggested > 0 ? formatDecimal(suggested, 2) : '');
+    setHoursError(null);
     setConfirmSheetOpen(true);
   }, [exchange, otherPartyConfirmedHours]);
 
-  const submitConfirmation = useCallback(async () => {
+  const submitConfirmation = async () => {
     if (!exchange) return;
     const hours = parseDecimalInput(hoursInput) ?? Number.NaN;
     if (!Number.isFinite(hours) || hours <= 0) {
-      showToast({
-        variant: 'danger',
-        title: t('requests.hoursInvalidTitle'),
-        description: t('requests.hoursInvalidBody'),
-      });
+      setHoursError(t('requests.hoursInvalidBody'));
+      return;
+    }
+    if (allowedHours && (hours < allowedHours.min - 0.005 || hours > allowedHours.max + 0.005)) {
+      setHoursError(t('requests.hoursOutside', { min: formatDecimal(allowedHours.min, 2), max: formatDecimal(allowedHours.max, 2) }));
       return;
     }
     setConfirmSheetOpen(false);
@@ -271,59 +322,32 @@ function ExchangeRequestDetailScreen() {
       t('requests.confirmedToast'),
     );
     if (confirmed && outcome.thanks && mountedRef.current) setThanks(outcome.thanks);
-  }, [exchange, hoursInput, run, showToast, t]);
+  };
 
-  /**
-   * 🔴 There was no way to contact the other person about an exchange.
-   *
-   * Walked on a device 2026-08-22 (journey 3.9): this screen showed the status, the hours,
-   * the confirmations and the history, and offered no route to the person on the other side
-   * of it. Someone who needed to say "I'll be twenty minutes late" had to leave, find the
-   * member, and start a conversation from scratch.
-   *
-   * Matches the website (`react-frontend/src/pages/exchanges/ExchangeDetailPage.tsx`), which
-   * shows this only while the exchange is live — once it is completed, cancelled or expired
-   * there is nothing to arrange, and an ordinary message is the right route instead.
-   */
-  const OPEN_STATUSES: ReadonlySet<ExchangeRequestStatus> = new Set([
-    'pending_provider',
-    'pending_broker',
-    'accepted',
-    'in_progress',
-    'pending_confirmation',
-    'disputed',
-  ]);
+  /** Back to where the member came from, or to their exchanges when a notification opened this. */
+  const leave = () => {
+    if (typeof router.canGoBack === 'function' && !router.canGoBack()) router.replace('/(modals)/exchange-requests' as Href);
+    else router.back();
+  };
 
-  const renderMessageOtherParty = () => {
-    if (!exchange || !viewerId) return null;
-    if (!OPEN_STATUSES.has(exchange.status)) return null;
+  const submitDecline = async () => {
+    if (!exchange) return;
+    setDeclineSheetOpen(false);
+    const hasDeclined = await run('decline', () => declineExchangeRequest(exchange.id, declineReason.trim()), t('requests.declinedToast'));
+    if (hasDeclined) leave();
+  };
 
-    const otherParty = exchange.requester?.id === viewerId ? exchange.provider : exchange.requester;
-    if (!otherParty?.id || otherParty.id === viewerId) return null;
-
-    return (
-      <View className="mt-3">
-        <HeroButton
-          variant="secondary"
-          onPress={() =>
-            router.push({
-              pathname: '/(modals)/thread',
-              // The name too, or the thread opens titled "Conversation" (B/F-28).
-              params: { recipientId: String(otherParty.id), ...(otherParty.name ? { name: otherParty.name } : {}) },
-            } as never)
-          }
-          accessibilityLabel={t('requests.messageOtherParty', {
-            name: otherParty.name ?? t('requests.withMemberUnknown'),
-          })}
-        >
-          <HeroButton.Label>
-            {t('requests.messageOtherParty', {
-              name: otherParty.name ?? t('requests.withMemberUnknown'),
-            })}
-          </HeroButton.Label>
-        </HeroButton>
-      </View>
-    );
+  /** Whose turn it is, when it is not this member's. */
+  const waitingLine = (): string | null => {
+    if (!exchange) return null;
+    if (actions.awaitingOtherConfirmation) return t('requests.awaitingOther');
+    switch (exchange.status) {
+      case 'pending_provider': return actions.canAccept ? null : t('requests.waiting.answer', { name: otherName });
+      case 'pending_broker': return t('requests.waiting.coordinator');
+      case 'accepted': return actions.canStart ? null : t('requests.waiting.start', { name: otherName });
+      case 'disputed': return t('requests.waiting.review');
+      default: return null;
+    }
   };
 
   const renderActions = () => {
@@ -368,6 +392,8 @@ function ExchangeRequestDetailScreen() {
       buttons.push({
         key: 'confirm',
         label: t('requests.actions.confirm'),
+        // One main button: while the work goes on, "Mark as done" is the usual next step.
+        variant: actions.canComplete ? 'secondary' : 'primary',
         onPress: openConfirmSheet,
       });
     }
@@ -376,14 +402,11 @@ function ExchangeRequestDetailScreen() {
         key: 'decline',
         label: t('requests.actions.decline'),
         variant: 'secondary',
-        onPress: () =>
-          void run(
-            'decline',
-            () => declineExchangeRequest(exchange.id),
-            t('requests.declinedToast'),
-          ).then((ok) => {
-            if (ok) router.back();
-          }),
+        // The other member is told, and it cannot be taken back: one tap was too little.
+        onPress: () => {
+          setDeclineReason('');
+          setDeclineSheetOpen(true);
+        },
       });
     }
     if (actions.canReportProblem) {
@@ -408,7 +431,8 @@ function ExchangeRequestDetailScreen() {
             title: t('requests.cancelConfirmTitle'),
             message: t('requests.cancelConfirmMessage'),
             confirmLabel: t('requests.cancelConfirmAction'),
-            cancelLabel: t('common:buttons.cancel'),
+            // "Cancel" beside "Cancel exchange" did not say which of the two leaves it alone.
+            cancelLabel: t('requests.actions.cancelSheet'),
             variant: 'danger',
             onConfirm: () =>
               void run(
@@ -416,7 +440,7 @@ function ExchangeRequestDetailScreen() {
                 () => cancelExchangeRequest(exchange.id),
                 t('requests.cancelledToast'),
               ).then((ok) => {
-                if (ok) router.back();
+                if (ok) leave();
               }),
           }),
       });
@@ -428,21 +452,17 @@ function ExchangeRequestDetailScreen() {
       a button, which silently removed "You have confirmed, waiting for the other member"
       — the one thing they needed to read. State and actions are separate things.
     */
-    const statusLine = actions.awaitingOtherConfirmation
-      ? t('requests.awaitingOther')
-      : buttons.length === 0
-        ? t('requests.noActions')
-        : null;
+    const statusLine = waitingLine();
 
     // Wrapping row with grow-to-fit buttons: the same shape as FormActionFooter, and for
     // the same reason — a fixed row clipped its last button at every screen width.
     return (
       <>
         {statusLine ? (
-          <Text className="mt-4 text-sm text-muted-foreground">{statusLine}</Text>
+          <Text className="text-sm leading-5" style={{ color: theme.text }} testID="exchange-waiting">{statusLine}</Text>
         ) : null}
         {buttons.length > 0 ? (
-          <View className="mt-4 flex-row flex-wrap gap-2">
+          <View className="flex-row flex-wrap gap-2">
             {buttons.map((button) => (
               <HeroButton
                 key={button.key}
@@ -461,27 +481,51 @@ function ExchangeRequestDetailScreen() {
     );
   };
 
-  const confirmationLine = (label: string, at: string | null, hours: number | null) => (
-    <View className="mt-1 flex-row flex-wrap items-center gap-x-2">
-      <Text className="text-sm text-muted-foreground">{label}</Text>
-      <Text className="text-sm text-foreground">
-        {at
-          ? t('requests.confirmedHoursAt', {
-              count: hours ?? 0,
-              when: formatDateTime(at) ?? '',
-            })
-          : t('requests.notConfirmedYet')}
+  const hoursText = (key: string, value: number | null, more: Record<string, unknown> = {}) => {
+    const hours = Number(value) || 0;
+    // `count` stays a number for the plural; `replace` is what is written.
+    return t(key, { count: hours, ...more, replace: { ...more, count: formatDecimal(hours, 2) } });
+  };
+
+  const confirmationLine = (name: string | null, at: string | null, hours: number | null) => (
+    <View className="flex-row flex-wrap items-center gap-x-2">
+      <Text className="text-sm font-semibold" style={{ color: theme.text }}>{name ?? t('requests.withMemberUnknown')}</Text>
+      <Text className="text-sm" style={{ color: theme.textSecondary }}>
+        {at ? hoursText('requests.confirmedHoursAt', hours, { when: formatDateTime(at) ?? '' }) : t('requests.notConfirmedYet')}
       </Text>
     </View>
   );
 
+  const historyText = ({ action, new_status: status }: ExchangeRequestHistoryEntry) => {
+    const key = HISTORY_KEYS[action];
+    if (key) return t(`requests.history.${key}`);
+    // What it changed to says more than that it changed.
+    return status && (EXCHANGE_STATUSES as readonly string[]).includes(status)
+      ? t(`requests.status.${status}`) : t('requests.history.status_changed');
+  };
+
+  const heading = (text: string) => (
+    <Text className="text-base font-bold" style={{ color: theme.text }} accessibilityRole="header">{text}</Text>
+  );
+  const note = (label: string, text: string) => (
+    <View className="gap-1">
+      <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{label}</Text>
+      <Text className="text-sm leading-5" style={{ color: theme.text }}>{text}</Text>
+    </View>
+  );
+  const isUnavailable = id <= 0 || isRefusalStatus(errorStatus);
+  const listingTitle = exchange?.listing?.title;
+  const creditsMove = exchange && sides && exchange.status !== 'cancelled' && exchange.status !== 'expired'
+    ? (sides.viewerHelps ? t('requests.creditsToYou') : t('requests.creditsTo', { name: sides.helper?.name ?? t('requests.withMemberUnknown') }))
+    : null;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <AppTopBar title={t('requests.detailTitle')} backLabel={t('common:back')} />
+      <AppTopBar title={t('requests.detailTitle')} backLabel={t('common:back')} fallbackHref={'/(modals)/exchange-requests' as Href} />
 
       {isLoading && !exchange ? (
         <LoadingSpinner />
-      ) : isRefusalStatus(errorStatus) && !exchange ? (
+      ) : isUnavailable && !exchange ? (
         /* 🔴 An exchange between two other members answers 403/404. Retrying it produces
            the same answer for ever. */
         <View className="px-4">
@@ -503,8 +547,8 @@ function ExchangeRequestDetailScreen() {
         </View>
       ) : (
         <ScrollView
-          className="flex-1 px-4"
-          contentContainerStyle={{ paddingBottom: 40 }}
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 12 }}
           refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} />}
         >
           {thanks ? (
@@ -512,93 +556,131 @@ function ExchangeRequestDetailScreen() {
               neighbours={thanks.neighbours_this_year}
               hours={thanks.hours_this_year}
               onClose={() => setThanks(null)}
-              partnerName={thanksPartner?.name?.split(' ')[0] ?? null}
-              // Only where members can message one another, as on the website.
-              onSendMessage={thanksPartner?.id && hasModule('messages') ? () => router.push({
-                pathname: '/(modals)/thread',
-                params: { recipientId: String(thanksPartner.id), ...(thanksPartner.name ? { name: thanksPartner.name } : {}) },
-              } as never) : null}
+              partnerName={other?.name?.split(' ')[0] ?? null}
+              onSendMessage={canMessage ? openMessages : null}
             />
           ) : null}
-          <Surface variant="secondary" className="mt-4 rounded-2xl p-4">
-            <Chip size="sm" variant="soft">
-              <Chip.Label>{t(`requests.status.${exchange.status}`)}</Chip.Label>
-            </Chip>
-
-            <Text className="mt-3 text-lg font-semibold text-foreground">
-              {exchange.listing?.title ?? t('requests.untitledListing')}
-            </Text>
-
-            <Text className="mt-1 text-sm text-muted-foreground">
-              {t('requests.between', {
-                requester: exchange.requester?.name ?? t('requests.withMemberUnknown'),
-                provider: exchange.provider?.name ?? t('requests.withMemberUnknown'),
-              })}
-            </Text>
-
-            <View className="mt-3">
-              <Text className="text-sm text-muted-foreground">
-                {t('requests.proposedHours', { count: exchange.proposed_hours })}
-              </Text>
-              {exchange.final_hours !== null ? (
-                <Text className="text-sm text-foreground">
-                  {t('requests.finalHours', { count: exchange.final_hours })}
-                </Text>
-              ) : null}
-            </View>
-
-            {exchange.message ? (
-              <View className="mt-3">
-                <Text className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t('requests.noteLabel')}
-                </Text>
-                <Text className="mt-1 text-sm text-foreground">{exchange.message}</Text>
+          <HeroCard variant="default" className="rounded-panel p-0">
+            <HeroCard.Body className="gap-4 p-4">
+              <View className="gap-2">
+                <Chip size="sm" variant="soft" className="self-start" color={exchange.status === 'completed' ? 'success' : 'default'}>
+                  <Chip.Label>{t(`requests.status.${exchange.status}`)}</Chip.Label>
+                </Chip>
+                {listingTitle ? (
+                  <NativePressable
+                    onPress={() => router.push({ pathname: '/(modals)/exchange-detail', params: { id: String(exchange.listing_id) } })}
+                    accessibilityLabel={t('requests.openListing', { title: listingTitle })}
+                    className="w-full"
+                    contentClassName="min-h-12 flex-row items-center gap-2"
+                    testID="exchange-listing-link"
+                  >
+                    <Text className="min-w-0 flex-1 text-lg font-bold" style={{ color: theme.text }}>{listingTitle}</Text>
+                    <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+                  </NativePressable>
+                ) : (
+                  <Text className="text-lg font-bold" style={{ color: theme.text }}>{t('requests.untitledListing')}</Text>
+                )}
               </View>
-            ) : null}
 
-            {renderActions()}
-            {renderMessageOtherParty()}
-          </Surface>
-
-          <Surface variant="secondary" className="mt-4 rounded-2xl p-4">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t('requests.confirmationsLabel')}
-            </Text>
-            {confirmationLine(
-              t('requests.requesterLabel'),
-              exchange.requester_confirmed_at,
-              exchange.requester_confirmed_hours,
-            )}
-            {confirmationLine(
-              t('requests.providerLabel'),
-              exchange.provider_confirmed_at,
-              exchange.provider_confirmed_hours,
-            )}
-          </Surface>
-
-          {Array.isArray(exchange.status_history) && exchange.status_history.length > 0 ? (
-            <Surface variant="secondary" className="mt-4 rounded-2xl p-4">
-              <Text className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t('requests.historyLabel')}
-              </Text>
-              {exchange.status_history.map((entry, index) => (
-                <View key={`${entry.action}-${index}`} className="mb-2">
-                  <Text className="text-sm text-foreground">
-                    {t(`requests.history.${entry.action}`, {
-                      defaultValue: entry.action,
-                    })}
-                  </Text>
-                  <Text className="text-xs text-muted-foreground">
-                    {[entry.actor_name, formatDateTime(entry.created_at)]
-                      .filter(Boolean)
-                      .join(' · ')}
+              <MemberLink
+                memberId={other?.id}
+                name={otherName}
+                details={[sides?.viewerHelps ? t('requests.roleProvider') : t('requests.roleRequester')]}
+                className="w-full"
+                contentClassName="flex-row items-center gap-3"
+                testID="exchange-other-member"
+              >
+                <Avatar uri={other?.avatar} name={other?.name} size={44} decorative />
+                <View className="min-w-0 flex-1">
+                  <Text className="text-base font-semibold" style={{ color: theme.text }}>{otherName}</Text>
+                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>
+                    {sides?.viewerHelps ? t('requests.roleProvider') : t('requests.roleRequester')}
                   </Text>
                 </View>
-              ))}
-            </Surface>
+              </MemberLink>
+
+              <View className="gap-1">
+                <Text className="text-sm leading-5" style={{ color: theme.text }}>
+                  {[
+                    hoursText('requests.proposedHours', exchange.proposed_hours),
+                    exchange.final_hours !== null ? hoursText('requests.finalHours', exchange.final_hours) : null,
+                  ].filter(Boolean).join(' · ')}
+                </Text>
+                {creditsMove ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} testID="exchange-credits">{creditsMove}</Text> : null}
+              </View>
+
+              {exchange.message ? note(t('requests.noteLabel'), exchange.message) : null}
+              {exchange.broker_notes ? note(t('requests.coordinatorNoteLabel'), exchange.broker_notes) : null}
+
+              {renderActions()}
+              {canMessage && OPEN_STATUSES.has(exchange.status) ? (
+                <HeroButton variant="secondary" onPress={openMessages} testID="exchange-message">
+                  <HeroButton.Label>{t('requests.messageOtherParty', { name: otherName })}</HeroButton.Label>
+                </HeroButton>
+              ) : null}
+            </HeroCard.Body>
+          </HeroCard>
+
+          {CONFIRMABLE_STATUSES.has(exchange.status) ? (
+            <HeroCard variant="default" className="rounded-panel p-0">
+              <HeroCard.Body className="gap-2 p-4">
+                {heading(t('requests.confirmationsLabel'))}
+                {confirmationLine(exchange.requester?.name, exchange.requester_confirmed_at, exchange.requester_confirmed_hours)}
+                {confirmationLine(exchange.provider?.name, exchange.provider_confirmed_at, exchange.provider_confirmed_hours)}
+              </HeroCard.Body>
+            </HeroCard>
+          ) : null}
+
+          {Array.isArray(exchange.status_history) && exchange.status_history.length > 0 ? (
+            <HeroCard variant="default" className="rounded-panel p-0">
+              <HeroCard.Body className="gap-2 p-4">
+                {heading(t('requests.historyLabel'))}
+                {exchange.status_history.map((entry, index) => (
+                  <View key={`${entry.action}-${index}`}>
+                    <Text className="text-sm" style={{ color: theme.text }}>{historyText(entry)}</Text>
+                    <Text className="text-xs leading-4" style={{ color: theme.textSecondary }}>
+                      {[entry.actor_name, formatDateTime(entry.created_at)].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                ))}
+              </HeroCard.Body>
+            </HeroCard>
           ) : null}
         </ScrollView>
       )}
+
+      <BottomSheet
+        visible={declineSheetOpen}
+        scrollable
+        onClose={() => setDeclineSheetOpen(false)}
+        title={t('requests.decline.title')}
+      >
+        <View className="gap-3 pt-2">
+          <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('requests.decline.body', { name: otherName })}</Text>
+          <TextArea
+            label={t('requests.decline.reasonLabel')}
+            value={declineReason}
+            onChangeText={setDeclineReason}
+            maxLength={500}
+            containerClassName="mb-0"
+            testID="exchange-decline-reason"
+          />
+          <View className="flex-row flex-wrap gap-2">
+            <HeroButton variant="secondary" onPress={() => setDeclineSheetOpen(false)} style={{ flexGrow: 1, flexBasis: 'auto' }}>
+              <HeroButton.Label>{t('requests.actions.cancelSheet')}</HeroButton.Label>
+            </HeroButton>
+            <HeroButton
+              variant="danger"
+              onPress={() => void submitDecline()}
+              isDisabled={busy !== null || isLoading || Boolean(error)}
+              style={{ flexGrow: 1, flexBasis: 'auto' }}
+              testID="exchange-decline-submit"
+            >
+              <HeroButton.Label>{t('requests.actions.decline')}</HeroButton.Label>
+            </HeroButton>
+          </View>
+        </View>
+      </BottomSheet>
 
       <BottomSheet
         visible={reportSheetOpen}
@@ -614,19 +696,13 @@ function ExchangeRequestDetailScreen() {
             not be left thinking it is.
           */}
           <Text className="text-sm text-muted-foreground">{t('requests.dispute.safetyNote')}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {DISPUTE_REASONS.map((reason) => (
-              <Chip
-                key={reason}
-                variant={reportReason === reason ? 'primary' : 'secondary'}
-                onPress={() => setReportReason(reason)}
-                testID={`exchange-dispute-reason-${reason}`}
-                accessibilityLabel={t(`requests.dispute.reasons.${reason}`)}
-              >
-                <Chip.Label>{t(`requests.dispute.reasons.${reason}`)}</Chip.Label>
-              </Chip>
-            ))}
-          </View>
+          {/* The reasons were 20 dp high, too small to press with any certainty. */}
+          <ChoiceChips
+            options={toOptions(DISPUTE_REASONS, (reason) => t(`requests.dispute.reasons.${reason}`))}
+            selected={reportReason}
+            onSelect={(reason) => { if (reason) setReportReason(reason); }}
+            testID="exchange-dispute-reason"
+          />
           <TextArea
             value={reportDetails}
             onChangeText={setReportDetails}
@@ -672,11 +748,13 @@ function ExchangeRequestDetailScreen() {
             </Text>
           ) : null}
           <Input
-            value={hoursInput}
-            onChangeText={setHoursInput}
-            keyboardType="decimal-pad"
-            placeholder={t('requests.hoursPlaceholder')}
+            label={t('requests.hoursFieldLabel')}
             accessibilityLabel={t('requests.hoursFieldLabel')}
+            value={hoursInput}
+            onChangeText={(text) => { setHoursInput(text); setHoursError(null); }}
+            keyboardType="decimal-pad"
+            helper={allowedHours ? t('requests.hoursAllowed', { min: formatDecimal(allowedHours.min, 2), max: formatDecimal(allowedHours.max, 2) }) : undefined}
+            error={hoursError ?? undefined}
             testID="exchange-confirm-hours"
           />
           <View className="flex-row flex-wrap gap-2">

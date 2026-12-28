@@ -12,21 +12,22 @@
  * only as a notification whose link led to "Listing not found".
  *
  * Split into "waiting on you" and everything else, because the whole point of the screen
- * is that an exchange stalls until somebody acts. The provider accepting, either side
- * starting, and both sides confirming hours are all steps a member must be told about.
+ * is that an exchange stalls until somebody acts. Accepting, starting and finishing are the
+ * listing owner's steps and confirming the hours is both members', and each must be told.
  */
 
 import { useCallback, useMemo, useRef } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useFocusEffect } from 'expo-router';
-import { Spinner, Surface } from 'heroui-native';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { Card as HeroCard, Spinner } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { Chip } from '@/components/ui/StatusChip';
 import { useTranslation } from 'react-i18next';
 
 import {
-  exchangeRequestActions,
+  exchangeNeedsMember,
+  exchangeSides,
   listExchangeRequests,
   type ExchangeRequest,
 } from '@/lib/api/exchangeRequests';
@@ -34,12 +35,14 @@ import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useTheme } from '@/lib/hooks/useTheme';
 import AppTopBar from '@/components/ui/AppTopBar';
-import EmptyState from '@/components/ui/EmptyState';
+import Avatar from '@/components/ui/Avatar';
 import ErrorState from '@/components/ui/ErrorState';
+import ListMessage from '@/components/ui/ListMessage';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import NativePressable from '@/components/ui/NativePressable';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { formatDecimal } from '@/lib/utils/decimal';
 import { withRouteGate } from '@/components/withRouteGate';
 
 function formatDate(value?: string | null) {
@@ -53,14 +56,10 @@ function formatDate(value?: string | null) {
   }).format(date);
 }
 
-/**
- * Status colour. Deliberately three buckets rather than nine: a member reads "needs me",
- * "in flight" or "finished", and nine shades of chip would say less, not more.
- */
-function statusTone(status: ExchangeRequest['status']): 'warning' | 'success' | 'default' {
-  if (status === 'completed') return 'success';
-  if (status === 'cancelled' || status === 'expired' || status === 'disputed') return 'default';
-  return 'warning';
+/** Colour only where it says something: it is this member's turn, or it went well. */
+function statusTone(status: ExchangeRequest['status'], needsMe: boolean): 'warning' | 'success' | 'default' {
+  if (needsMe) return 'warning';
+  return status === 'completed' ? 'success' : 'default';
 }
 
 function ExchangeRequestsScreen() {
@@ -77,7 +76,7 @@ function ExchangeRequestsScreen() {
     the list is grouped into two sections, so an auto-fetch would reshuffle what the member
     is looking at.
   */
-  const { items, isLoading, isLoadingMore, error, hasMore, loadMore, refresh } = usePaginatedApi<
+  const { items, isLoading, isLoadingMore, error, errorCode, hasMore, hasLoadedMore, loadMore, refresh } = usePaginatedApi<
     ExchangeRequest,
     Awaited<ReturnType<typeof listExchangeRequests>>
   >(
@@ -96,12 +95,16 @@ function ExchangeRequestsScreen() {
     [],
   );
 
-  // Re-read on focus, for the same reason as the detail screen: the other member acts on
-  // their own phone, and a stale list hides an exchange that now needs this member.
+  // Re-read on return, for the same reason as the exchange's own screen: the other member acts on
+  // their own phone. Not on the first showing (that loaded it twice), and not once further pages
+  // are loaded, which a re-read would take away; pulling down still does it.
+  const hasShown = useRef(false);
+  const latest = useRef({ refresh, keepsPlace: false });
+  latest.current = { refresh, keepsPlace: Boolean(hasLoadedMore) };
   useFocusEffect(
     useCallback(() => {
-      refresh();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      if (hasShown.current && !latest.current.keepsPlace) latest.current.refresh();
+      hasShown.current = true;
     }, []),
   );
 
@@ -109,10 +112,7 @@ function ExchangeRequestsScreen() {
     const needsMe: ExchangeRequest[] = [];
     const other: ExchangeRequest[] = [];
     for (const item of items) {
-      const actions = exchangeRequestActions(item, viewerId);
-      const actionable =
-        actions.canAccept || actions.canStart || actions.canComplete || actions.canConfirm;
-      (actionable ? needsMe : other).push(item);
+      (exchangeNeedsMember(item, viewerId) ? needsMe : other).push(item);
     }
     return { waiting: needsMe, rest: other };
   }, [items, viewerId]);
@@ -121,62 +121,55 @@ function ExchangeRequestsScreen() {
     router.push({ pathname: '/(modals)/exchange-request-detail', params: { id: String(id) } });
   }, []);
 
-  const renderRow = (item: ExchangeRequest) => {
-    // Whose exchange is this from the member's point of view? The counterparty's name is
-    // the only thing that makes a list of exchanges readable.
-    const isProvider = item.provider_id === viewerId;
-    const counterparty = isProvider ? item.requester?.name : item.provider?.name;
-    const hours = item.final_hours ?? item.proposed_hours;
+  const renderRow = (item: ExchangeRequest, needsMe: boolean) => {
+    const { other, viewerHelps } = exchangeSides(item, viewerId);
+    const title = item.listing?.title ?? t('requests.untitledListing');
+    const status = t(`requests.status.${item.status}`);
+    const hours = Number(item.final_hours ?? item.proposed_hours) || 0;
+    const withWhom = other?.name ? t('requests.withMember', { name: other.name }) : t('requests.withMemberUnknown');
+    const role = viewerHelps ? t('requests.roleProvider') : t('requests.roleRequester');
+    const facts = [t('requests.hoursValue', { count: hours, replace: { count: formatDecimal(hours, 2) } }), formatDate(item.created_at)]
+      .filter(Boolean).join(' · ');
 
     return (
-      <NativePressable
-        key={item.id}
-        onPress={() => openDetail(item.id)}
-        accessibilityRole="button"
-        accessibilityLabel={t('requests.openLabel', {
-          title: item.listing?.title ?? t('requests.untitledListing'),
-        })}
-        className="w-full"
-        testID={`exchange-request-${item.id}`}
-      >
-        <Surface variant="secondary" className="mb-3 rounded-2xl p-4">
-          <View className="mb-2 flex-row flex-wrap items-center gap-2">
-            <Chip color={statusTone(item.status)} size="sm" variant="soft">
-              <Chip.Label>{t(`requests.status.${item.status}`)}</Chip.Label>
-            </Chip>
-            <Chip variant="secondary" size="sm">
-              <Chip.Label>
-                {isProvider ? t('requests.roleProvider') : t('requests.roleRequester')}
-              </Chip.Label>
-            </Chip>
+      <HeroCard key={item.id} variant="default" className="my-1 overflow-hidden rounded-panel p-0" style={{ borderWidth: 1, borderColor: theme.borderSubtle }}>
+        <NativePressable
+          onPress={() => openDetail(item.id)}
+          accessibilityRole="button"
+          accessibilityLabel={[t('requests.openLabel', { title }), status, role, withWhom, facts].join('. ')}
+          className="w-full"
+          contentClassName="flex-row items-start gap-3 p-3"
+          testID={`exchange-request-${item.id}`}
+        >
+          <Avatar uri={other?.avatar} name={other?.name} size={44} decorative />
+          <View className="min-w-0 flex-1 gap-1">
+            <Text className="text-base font-bold leading-6" style={{ color: theme.text }} numberOfLines={2}>{title}</Text>
+            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>{withWhom}</Text>
+            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>{role}</Text>
+            <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+              <Chip color={statusTone(item.status, needsMe)} size="sm" variant="soft">
+                <Chip.Label>{status}</Chip.Label>
+              </Chip>
+              <Text className="text-xs" style={{ color: theme.textSecondary }}>{facts}</Text>
+            </View>
           </View>
-
-          <Text className="text-base font-semibold text-foreground" numberOfLines={2}>
-            {item.listing?.title ?? t('requests.untitledListing')}
-          </Text>
-
-          <Text className="mt-1 text-sm text-muted-foreground" numberOfLines={1}>
-            {counterparty
-              ? t('requests.withMember', { name: counterparty })
-              : t('requests.withMemberUnknown')}
-          </Text>
-
-          <View className="mt-2 flex-row flex-wrap items-center gap-x-3 gap-y-1">
-            <Text className="text-sm text-muted-foreground">
-              {t('requests.hoursValue', { count: hours })}
-            </Text>
-            {formatDate(item.created_at) ? (
-              <Text className="text-sm text-muted-foreground">{formatDate(item.created_at)}</Text>
-            ) : null}
-          </View>
-        </Surface>
-      </NativePressable>
+        </NativePressable>
+      </HeroCard>
     );
   };
 
+  const section = (title: string | null, rows: ExchangeRequest[], needsMe: boolean) => (rows.length === 0 ? null : (
+    <>
+      {title ? (
+        <Text className="mb-1 mt-4 text-sm font-bold" style={{ color: theme.text }} accessibilityRole="header">{title}</Text>
+      ) : null}
+      {rows.map((row) => renderRow(row, needsMe))}
+    </>
+  ));
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <AppTopBar title={t('requests.title')} backLabel={t('common:back')} />
+      <AppTopBar title={t('requests.title')} backLabel={t('common:back')} fallbackHref={'/(tabs)/exchanges' as Href} />
 
       {isLoading && items.length === 0 ? (
         <LoadingSpinner />
@@ -185,7 +178,8 @@ function ExchangeRequestsScreen() {
           <ErrorState
             title={t('requests.loadFailed')}
             subtitle={error}
-            onRetry={refresh}
+            // Switched off in this community: asking again gets the same answer.
+            onRetry={errorCode === 'FEATURE_DISABLED' ? undefined : refresh}
             testID="exchange-requests-error"
           />
         </View>
@@ -196,37 +190,22 @@ function ExchangeRequestsScreen() {
           refreshControl={<RefreshControl refreshing={isLoading && items.length > 0} onRefresh={refresh} />}
         >
           {items.length === 0 ? (
-            <EmptyState
+            <ListMessage
               icon="swap-horizontal-outline"
               title={t('requests.emptyTitle')}
               subtitle={t('requests.emptySubtitle')}
             />
           ) : (
             <>
-              {waiting.length > 0 ? (
-                <>
-                  <Text className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {t('requests.sectionWaiting')}
-                  </Text>
-                  {waiting.map(renderRow)}
-                </>
-              ) : null}
-
-              {rest.length > 0 ? (
-                <>
-                  <Text className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {t('requests.sectionOther')}
-                  </Text>
-                  {rest.map(renderRow)}
-                </>
-              ) : null}
+              {section(t('requests.sectionWaiting'), waiting, true)}
+              {/* With nothing waiting, one list needs no heading to tell it from another. */}
+              {section(waiting.length > 0 ? t('requests.sectionOther') : null, rest, false)}
 
               {error ? (
                 <ErrorState title={t('requests.loadFailed')} subtitle={error} onRetry={() => { if (requestedCursor.current !== null) loadMore(); else refresh(); }} isRetrying={isLoading || isLoadingMore} />
               ) : hasMore ? (
                 <View className="items-center py-3">
                   <HeroButton
-                    size="sm"
                     variant="secondary"
                     isDisabled={isLoadingMore}
                     onPress={loadMore}

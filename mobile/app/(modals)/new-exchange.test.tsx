@@ -128,13 +128,17 @@ jest.mock('@/lib/hooks/useApi', () => ({
 // The server's per-community decision on the AI description buttons. Reset to "on" before
 // each test so the generation tests can press the button; the hidden-by-default tests clear it.
 let mockAiDescriptions: { listings?: boolean } | undefined = { listings: true };
+let mockListingConfig: Record<string, unknown> = {};
+let mockUser: { id: number; location?: string | null } = { id: 1, location: 'Dublin' };
+const mockGetMe = jest.fn();
+jest.mock('@/lib/api/auth', () => ({ getMe: () => mockGetMe() }));
 jest.mock('@/lib/hooks/useTenant', () => ({
-  useTenant: () => ({ tenant: { slug: 'hour-timebank', ai_descriptions: mockAiDescriptions }, hasFeature: () => true, hasModule: () => true }),
+  useTenant: () => ({ tenant: { slug: 'hour-timebank', ai_descriptions: mockAiDescriptions, listing_config: mockListingConfig }, hasFeature: () => true, hasModule: () => true }),
   usePrimaryColor: () => '#6366f1',
 }));
 
 jest.mock('@/lib/hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 1, location: 'Dublin' } }),
+  useAuth: () => ({ user: mockUser }),
 }));
 
 jest.mock('@/lib/hooks/useTheme', () => ({
@@ -198,6 +202,9 @@ import { listingsVersion } from '@/lib/listings/listingChanges';
 import { firePreventedRemoval, isGuardArmed } from '@/lib/test/unsavedGuardHarness';
 
 beforeEach(() => {
+  mockUser = { id: 1, location: 'Dublin' };
+  mockGetMe.mockReset().mockRejectedValue(new Error('offline'));
+  mockListingConfig = {};
   mockAiDescriptions = { listings: true };
   mockUseApi.mockReset().mockReturnValue({
     data: { data: [{ id: 1, name: 'Gardening' }, { id: 2, name: 'Teaching' }] },
@@ -439,11 +446,11 @@ describe('NewExchangeModal', () => {
   });
 
   it('adds optional service details into the saved description', async () => {
-    const { getAllByText, getByPlaceholderText, getByText } = render(<NewExchangeModal />);
+    const { getByPlaceholderText, getByTestId, getByText } = render(<NewExchangeModal />);
     fireEvent.changeText(getByPlaceholderText('What are you offering?'), 'Music lesson');
     fireEvent.changeText(getByPlaceholderText('Add more details...'), 'I can help with beginner guitar.');
     fireEvent.press(getByText('Gardening'));
-    fireEvent.press(getAllByText('Optional service details')[1]);
+    fireEvent.press(getByTestId('new-exchange-details'));
     fireEvent.press(getByText('Beginner-friendly'));
     fireEvent.press(getByText("I'll provide everything needed"));
     fireEvent.changeText(getByPlaceholderText('Accessibility notes'), 'Ground floor room');
@@ -466,6 +473,80 @@ describe('NewExchangeModal', () => {
   Regressions from the 2026-09-05 native-app audit. Each of these was a reproduced
   defect, not a hypothetical: the audit's own fixtures asserted the broken behaviour.
 */
+describe('NewExchangeModal — what the community allows, and what the server refuses', () => {
+  function fill(screen: ReturnType<typeof render>) {
+    fireEvent.changeText(screen.getByTestId('new-exchange-title'), 'Gardening help');
+    fireEvent.changeText(screen.getByTestId('new-exchange-description'), 'I can help with weeding and pruning.');
+  }
+
+  it('offers only requests where offers are switched off, and sends no part that is switched off', async () => {
+    mockListingConfig = { 'listing.allow_offers': false, 'listing.enable_service_type': false, 'listing.enable_skill_tags': false };
+    const screen = render(<NewExchangeModal />);
+    expect(screen.queryByTestId('new-exchange-type')).toBeNull();
+    expect(screen.queryByTestId('new-exchange-service')).toBeNull();
+    expect(screen.queryByTestId('new-exchange-skills')).toBeNull();
+    fill(screen);
+    fireEvent.press(screen.getByText('Teaching'));
+    fireEvent.press(screen.getByText('Post Request'));
+    await waitFor(() => expect(mockCreateExchange).toHaveBeenCalled());
+    expect(mockCreateExchange.mock.calls[0]?.[0]).toMatchObject({ type: 'request' });
+    expect(mockCreateExchange.mock.calls[0]?.[0]).not.toHaveProperty('service_type');
+    expect(mockSetExchangeTags).not.toHaveBeenCalled();
+  });
+
+  it('posts without a category or hours where the community asks for neither', async () => {
+    mockListingConfig = { 'listing.require_category': false };
+    const screen = render(<NewExchangeModal />);
+    fill(screen);
+    fireEvent.changeText(screen.getByTestId('new-exchange-hours'), '');
+    fireEvent.press(screen.getByTestId('new-exchange-submit'));
+    await waitFor(() => expect(mockCreateExchange).toHaveBeenCalledWith(
+      expect.objectContaining({ category_id: null, hours_estimate: null }), 'listing-op-1',
+    ));
+  });
+
+  it('puts the server\'s refusal beside the field it is about', async () => {
+    const { ApiResponseError } = jest.requireMock('@/lib/api/client') as { ApiResponseError: new (message: string) => Error };
+    mockCreateExchange.mockRejectedValue(Object.assign(new ApiResponseError('That title is not allowed.'), { status: 422, field: 'title' }));
+    const screen = render(<NewExchangeModal />);
+    fill(screen);
+    fireEvent.press(screen.getByText('Teaching'));
+    fireEvent.press(screen.getByTestId('new-exchange-submit'));
+    await waitFor(() => expect(screen.getByText('That title is not allowed.')).toBeTruthy());
+    expect(screen.queryByTestId('new-exchange-failure')).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('asks for the location when signing in did not bring it, and never calls that "none"', async () => {
+    mockUser = { id: 1 };
+    mockListingConfig = { 'listing.require_location': true };
+    mockGetMe.mockResolvedValue({ data: { id: 1, location: 'Old Town' } });
+    const screen = render(<NewExchangeModal />);
+    expect(screen.queryByText('form.placeNone')).toBeNull();
+    expect(await screen.findByText('Old Town')).toBeTruthy();
+  });
+
+  it('still posts when the location could not be asked for, and leaves it to the server', async () => {
+    mockUser = { id: 1 };
+    mockListingConfig = { 'listing.require_location': true };
+    const screen = render(<NewExchangeModal />);
+    fill(screen);
+    fireEvent.press(screen.getByText('Teaching'));
+    fireEvent.press(screen.getByTestId('new-exchange-submit'));
+    await waitFor(() => expect(mockCreateExchange).toHaveBeenCalled());
+    expect(mockCreateExchange.mock.calls[0]?.[0]).not.toHaveProperty('location');
+  });
+
+  it('names what is still missing beside the button', () => {
+    const screen = render(<NewExchangeModal />);
+    expect(screen.getByText('form.missing.title, form.missing.description, form.missing.category')).toBeTruthy();
+    fill(screen);
+    expect(screen.getByText('form.missing.category')).toBeTruthy();
+    fireEvent.press(screen.getByText('Teaching'));
+    expect(screen.getByText('form.footerPostReady')).toBeTruthy();
+  });
+});
+
 describe('NewExchangeModal — audit 2026-09-05 regressions', () => {
   function fillValidListing(screen: ReturnType<typeof render>) {
     fireEvent.changeText(screen.getByPlaceholderText('What are you offering?'), 'Gardening help');

@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Phone app: creating and editing a listing, My Listings and exchange requests are rebuilt.** Creating and editing are one shorter form that says beside its button what is still missing and shows a refusal beside the field it is about. My Listings says once what holds for each group and gives counts only when it has them. An exchange shows who helps whom, who gets the time credits and whose turn it is, and opens the listing and the other member's profile.
 - **Phone app: the Ideas & Challenges pages are rebuilt.** Challenges can be filtered by stage and by category, and each card shows its stage, the days left and the number of ideas. A challenge and an idea each show in steps where they are and what happens next. When something cannot be done the page says why. Campaigns and Results open their challenges and ideas. Closing a form with unsaved words asks first, also with the phone's Back button. German now says "Wettbewerb" and Spanish "reto", as the website does.
 - **Phone app: a challenge in the community feed opens that challenge**, and "New challenge" is offered only to organisers, who are the only ones who can use it.
 - **Phone app: the Jobs pages are rebuilt.** Browse, My applications, My jobs, Saved and Alerts are one tap apart, about four jobs fit on a screen, and pay, place and closing date show on each. A job has one bar with the one thing to do next. Applicants are one card each with one clear next step, and the form asks only what the kind of job needs, in the community's own currency. Accepting, declining, withdrawing, closing and deleting ask first.
@@ -96,6 +97,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Phone app, listings: the form follows the community's own settings** (offers or requests switched off, minimum lengths, category, hours or location required, skills, service format). It used to ignore them, so a listing was refused after it had been filled in.
+- **Phone app, listings: editing no longer changes what was not touched.** A listing without hours was saved with one hour, and removing a photo picked by mistake removed the saved one. A manager who corrects another member's listing no longer sees or sends their own location. A member who has just signed in is no longer told that their profile has no location.
+- **Phone app, exchanges: Start and Mark as done are shown only to the member who can use them.** The server refused them from the other member every time. On a request, the person who asked for help is no longer told that they are helping.
+- **Phone app, exchanges: confirmed hours are no longer changed without a word.** The server moves hours that are too far from the proposed ones to the nearest it allows. The app now gives the range and asks for hours within it.
+- **Phone app, exchanges: declining asks first and takes an optional reason**, the coordinator's note is shown, and the message button is left out where direct messages are switched off.
 - **Accessible site: the bottom of every page can be read in high-contrast mode.** With Windows high contrast on, the links there stayed dark blue and the headings dark grey on a black page. They now use the colours the reader chose.
 - **The admin activity log names it when staff delete a reported idea or a comment on one**, in all eleven languages, instead of "Unknown action".
 - **Help guide: applying for a job.** It named a button that has since been renamed, and said your message is kept automatically. It now gives the new name and says to tick the box that keeps the message, in all eleven languages.

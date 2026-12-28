@@ -66,20 +66,6 @@ jest.mock('@/components/ExchangeCard', () => {
 jest.mock('@/components/ui/Skeleton', () => ({
   ExchangeCardSkeleton: () => null,
 }));
-jest.mock('@/components/ui/EmptyState', () => ({
-  __esModule: true,
-  default: (props: { title: string; subtitle?: string; actionLabel?: string }) => {
-    const { Text, View } = require('react-native');
-    return (
-      <View>
-        <Text>{props.title}</Text>
-        {props.subtitle ? <Text>{props.subtitle}</Text> : null}
-        {props.actionLabel ? <Text>{props.actionLabel}</Text> : null}
-      </View>
-    );
-  },
-}));
-
 jest.mock('@/lib/hooks/useTenant', () => ({
   useTenant: () => ({ hasFeature: () => true, hasModule: () => true }),
   usePrimaryColor: () => '#006FEE',
@@ -145,8 +131,9 @@ describe('MyListingsScreen', () => {
     latestFetcher()(null);
     expect(mockGetMyListings).toHaveBeenLastCalledWith('live', null, 20);
     // Live and Expired are always offered, as on the website.
-    expect(getByText('Live (0)')).toBeTruthy();
-    expect(getByText('Expired (0)')).toBeTruthy();
+    // No count before the server has given one: "Live (0)" told members their listings were gone.
+    expect(getByText('Live')).toBeTruthy();
+    expect(getByText('Expired')).toBeTruthy();
   });
 
   it('shows the groups that hold listings, with their counts from meta.counts, and switches group', () => {
@@ -192,7 +179,8 @@ describe('MyListingsScreen', () => {
     const { getByText } = render(<MyListingsScreen />);
 
     expect(getByText('Dog walking')).toBeTruthy();
-    expect(getByText('An administrator did not approve this listing. Reason given: Duplicate listing')).toBeTruthy();
+    expect(getByText('mine.group.rejected')).toBeTruthy();
+    expect(getByText('Reason given: Duplicate listing')).toBeTruthy();
   });
 
   it('offers to create a listing when there are no live listings', () => {
@@ -209,5 +197,28 @@ describe('MyListingsScreen', () => {
 
     expect(getByText('We could not load your listings.')).toBeTruthy();
     expect(getByText('Server unavailable')).toBeTruthy();
+  });
+
+  it('says once, above the list, what holds for every listing in it', () => {
+    mockSearchParams = { tab: 'expired' };
+    mockUsePaginatedApi.mockReturnValue({
+      ...defaultState,
+      items: [{ id: 5, title: 'Dog walking', type: 'offer' }, { id: 6, title: 'Cat sitting', type: 'offer' }],
+    });
+    const { getAllByText } = render(<MyListingsScreen />);
+    expect(getAllByText('mine.group.expired')).toHaveLength(1);
+  });
+
+  it('tries a failed refresh again even when every page is loaded', () => {
+    const refresh = jest.fn();
+    const loadMore = jest.fn();
+    mockUsePaginatedApi.mockReturnValue({
+      ...defaultState, error: 'Server unavailable', refresh, loadMore, items: [{ id: 5, title: 'Dog walking', type: 'offer' }],
+    });
+    const { getByText } = render(<MyListingsScreen />);
+    latestFetcher()(null);
+    fireEvent.press(getByText('common:buttons.retry'));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(loadMore).not.toHaveBeenCalled();
   });
 });

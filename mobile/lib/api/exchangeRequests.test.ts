@@ -49,7 +49,9 @@ import {
   acceptExchangeRequest,
   cancelExchangeRequest,
   confirmExchangeRequest,
+  exchangeNeedsMember,
   exchangeRequestActions,
+  exchangeSides,
   listExchangeRequests,
   type ExchangeRequest,
 } from './exchangeRequests';
@@ -186,5 +188,38 @@ describe('who may act on an exchange', () => {
     const actions = exchangeRequestActions(exchange({ status: 'disputed' }), PROVIDER);
     expect(actions.canConfirm).toBe(false);
     expect(actions.canCancel).toBe(true);
+  });
+});
+
+describe('the steps that belong to the listing\'s owner', () => {
+  // The server refuses `start` and `complete` from the other member, every time.
+  it('offers starting and finishing to the provider only', () => {
+    expect(exchangeRequestActions(exchange({ status: 'accepted' }), PROVIDER).canStart).toBe(true);
+    expect(exchangeRequestActions(exchange({ status: 'accepted' }), REQUESTER).canStart).toBe(false);
+    expect(exchangeRequestActions(exchange({ status: 'in_progress' }), PROVIDER).canComplete).toBe(true);
+    const requester = exchangeRequestActions(exchange({ status: 'in_progress' }), REQUESTER);
+    expect(requester.canComplete).toBe(false);
+    expect(requester.canConfirm).toBe(true);
+  });
+
+  it('says an exchange waits for a member only when it does', () => {
+    expect(exchangeNeedsMember(exchange({ status: 'accepted' }), PROVIDER)).toBe(true);
+    expect(exchangeNeedsMember(exchange({ status: 'accepted' }), REQUESTER)).toBe(false);
+    expect(exchangeNeedsMember(exchange({ status: 'in_progress' }), REQUESTER)).toBe(false);
+    expect(exchangeNeedsMember(exchange({ status: 'pending_confirmation' }), REQUESTER)).toBe(true);
+  });
+});
+
+describe('who helps whom', () => {
+  it('is the listing\'s owner on an offer', () => {
+    const sides = exchangeSides(exchange(), PROVIDER);
+    expect([sides.helper.id, sides.helped.id, sides.other.id, sides.viewerHelps]).toEqual([PROVIDER, REQUESTER, REQUESTER, true]);
+  });
+
+  it('is the member who answered on a request, whose owner asked for the help', () => {
+    const request = exchange({ listing: { id: 513, title: 'Lift to hospital', type: 'request' } });
+    const owner = exchangeSides(request, PROVIDER);
+    expect([owner.helper.id, owner.helped.id, owner.other.id, owner.viewerHelps]).toEqual([REQUESTER, PROVIDER, REQUESTER, false]);
+    expect(exchangeSides(request, REQUESTER).viewerHelps).toBe(true);
   });
 });

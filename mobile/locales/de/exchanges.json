@@ -346,35 +346,23 @@
     "skills": "Fähigkeiten und Tags",
     "skillsPlaceholder": "Gartenarbeit, Transport, Mentoring",
     "extraDetails": "Weitere Angaben (freiwillig)",
-    "extraDetailsHint": "Fügen Sie Erfahrungs-, Ausrüstungs- oder Zugänglichkeitshinweise hinzu, wenn sie den Mitgliedern bei der Entscheidung helfen.",
     "serviceDetailsToggle": "Weitere Angaben (freiwillig)",
     "experienceLabel": "Erfahrung",
-    "experiencePlaceholder": "Erfahrungsstufe auswählen",
     "experienceBeginner": "Anfängergeeignet",
     "experienceSome": "Etwas Erfahrung hilfreich",
     "experienceExperienced": "Erfahrene Person",
     "experienceProfessional": "Professionell / zertifiziert",
     "equipmentLabel": "Ausrüstung",
-    "equipmentPlaceholder": "Anforderung an die Ausrüstung auswählen",
     "equipmentProvidedOption": "Ich stelle alles Notwendige zur Verfügung",
     "equipmentPartial": "Einige Dinge sind von Ihnen mitzubringen",
     "equipmentBringOwn": "Sie müssen eigenes Material mitbringen",
     "equipmentNa": "Nicht zutreffend",
     "accessibilityLabel": "Barrierefreiheit",
     "accessibilityPlaceholder": "z. B. rollstuhlgängig, mit Hörschleife",
-    "editIntro": "Aktualisieren Sie die Details, die Personen sehen, bevor sie antworten.",
-    "createIntro": "Erstellen Sie ein klares Angebot oder eine klare Anfrage für Personen in Ihrer Community.",
     "basicsTitle": "Grundangaben",
     "deliveryTitle": "Wo und wie",
-    "organiseTitle": "Kategorie und Zeitguthaben",
-    "summaryType": "Typ",
-    "summaryCategory": "Kategorie",
-    "summaryNotSet": "Nicht festgelegt",
-    "offerTitle": "Angebot",
-    "requestTitle": "Anfrage",
     "titleTooGenericHint": "Ein spezifischerer Titel hilft Mitgliedern zu verstehen, was tatsächlich angeboten oder angefordert wird.",
     "mediaSection": "Bild zum Inserat",
-    "mediaHint": "Füge das Bild hinzu, das auf der Karte und der Seite des Inserats erscheint, oder ersetze es.",
     "addImage": "Bild hinzufügen",
     "replaceImage": "Ersetzen",
     "removeImage": "Entfernen",
@@ -394,7 +382,25 @@
     "partialSaveTags": "Die Fähigkeiten konnten nicht gespeichert werden.",
     "partialSaveImage": "Das Foto konnte nicht gespeichert werden.",
     "partialSaveRetry": "Den Rest erneut versuchen",
-    "partialSaveContinue": "Ohne sie fortfahren"
+    "partialSaveContinue": "Ohne sie fortfahren",
+    "missing": {
+      "title": "Titel",
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "skills": "Fähigkeiten",
+      "hours": "Stunden",
+      "place": "Ort"
+    },
+    "footerMissing": "Noch zu ergänzen",
+    "footerPostReady": "Bereit zum Veröffentlichen",
+    "footerPostHint": "Andere Mitglieder sehen es, sobald du es veröffentlichst.",
+    "footerReviewed": "Bevor andere Mitglieder es sehen, wird es von der Administration geprüft.",
+    "footerSaveReady": "Bereit zum Speichern",
+    "unsavedEditTitle": "Änderungen verwerfen?",
+    "skillsHint": "Mit Kommas trennen. So finden dich die richtigen Leute.",
+    "hoursOptionalHint": "Lass das Feld leer, wenn ihr die Zeit lieber gemeinsam vereinbart.",
+    "placeNone": "Kein Ort in deinem Profil",
+    "placeAdd": "Ort hinzufügen"
   },
   "serviceType": {
     "physical_only": "Persönlich",
@@ -404,13 +410,17 @@
   },
   "validation": {
     "titleRequired": "Bitte geben Sie einen Titel ein.",
-    "titleMinLength": "Verwenden Sie mindestens 5 Zeichen für den Titel.",
+    "titleMinLength": "Verwende mindestens {{min}} Zeichen für den Titel.",
     "descriptionRequired": "Bitte geben Sie eine Beschreibung ein.",
-    "descriptionMinLength": "Verwenden Sie mindestens 20 Zeichen für die Beschreibung.",
+    "descriptionMinLength": "Verwende mindestens {{min}} Zeichen für die Beschreibung.",
     "categoryRequired": "Bitte wählen Sie eine Kategorie.",
     "invalidCredits": "Bitte gib eine gültige Anzahl Stunden Zeitguthaben ein.",
     "creditsRange": "Gib einen Wert zwischen 0,5 und 100 Stunden ein.",
-    "categoriesUnavailable": "Eine Kategorie ist erforderlich, aber es konnte keine geladen werden. Versuche es oben erneut."
+    "categoriesUnavailable": "Eine Kategorie ist erforderlich, aber es konnte keine geladen werden. Versuche es oben erneut.",
+    "descriptionTooLong": "Die Beschreibung ist zu lang. Bitte kürze sie.",
+    "tooManySkills": "Gib höchstens {{max}} Fähigkeiten ein.",
+    "hoursRequired": "Bitte gib an, wie viele Stunden das dauert.",
+    "placeRequired": "Diese Community verlangt einen Ort. Bitte ergänze ihn in deinem Profil."
   },
   "typeLabel": "Art: {{type}}",
   "categoryLabel": "Kategorie: {{name}}",
@@ -550,7 +560,6 @@
     "hoursValue": "{{count}} Stunde",
     "hoursValue_one": "{{count}} Stunde",
     "hoursValue_other": "{{count}} Stunden",
-    "between": "{{requester}} hat {{provider}} gefragt",
     "proposedHours": "Vorgeschlagen: {{count}} Stunde",
     "proposedHours_one": "Vorgeschlagen: {{count}} Stunde",
     "proposedHours_other": "Vorgeschlagen: {{count}} Stunden",
@@ -559,20 +568,15 @@
     "finalHours_other": "Vereinbart: {{count}} Stunden",
     "noteLabel": "Notiz",
     "confirmationsLabel": "Bestätigungen",
-    "requesterLabel": "Hat um Hilfe gebeten",
-    "providerLabel": "Hilft",
     "confirmedHoursAt": "{{count}} Stunde am {{when}}",
     "confirmedHoursAt_one": "{{count}} Stunde am {{when}}",
     "confirmedHoursAt_other": "{{count}} Stunden am {{when}}",
     "notConfirmedYet": "Noch nicht bestätigt",
     "historyLabel": "Verlauf",
     "awaitingOther": "Du hast bestätigt. Wir warten auf das andere Mitglied.",
-    "noActions": "Hier ist gerade nichts zu tun.",
     "actionFailedTitle": "Das hat nicht funktioniert",
     "actionFailedFallback": "Bitte versuche es erneut.",
-    "hoursInvalidTitle": "Stunden prüfen",
     "hoursInvalidBody": "Gib die geleisteten Stunden als Zahl größer als null ein.",
-    "hoursPlaceholder": "Stunden",
     "hoursFieldLabel": "Geleistete Stunden",
     "confirmSheetTitle": "Stunden bestätigen",
     "confirmSheetBody": "Beide Mitglieder bestätigen. Die Zeitguthaben werden mit der zweiten Bestätigung übertragen.",
@@ -608,8 +612,9 @@
     "history": {
       "request_created": "Anfrage gesendet",
       "status_changed": "Status geändert",
-      "provider_confirmed": "Helfende Person hat die Stunden bestätigt",
-      "requester_confirmed": "Anfragende Person hat die Stunden bestätigt"
+      "confirmed": "Stunden bestätigt",
+      "dispute_resolved": "Von der Koordination geklärt",
+      "reversed": "Zeitguthaben zurückgebucht"
     },
     "messageOtherParty": "{{name}} eine Nachricht senden",
     "dispute": {
@@ -631,12 +636,28 @@
     "confirmSheetOtherConfirmed": "Das andere Mitglied hat {{hours}} Stunden bestätigt. Eine Abweichung von mehr als einer Viertelstunde schickt diesen Austausch zur Prüfung, statt ihn abzuschließen.",
     "confirmSheetOtherConfirmed_one": "Das andere Mitglied hat {{hours}} Stunde bestätigt. Eine Abweichung von mehr als einer Viertelstunde schickt diesen Austausch zur Prüfung, statt ihn abzuschließen.",
     "confirmSheetOtherConfirmed_other": "Das andere Mitglied hat {{hours}} Stunden bestätigt. Eine Abweichung von mehr als einer Viertelstunde schickt diesen Austausch zur Prüfung, statt ihn abzuschließen.",
-    "loadMore": "Weitere Austausche anzeigen"
+    "loadMore": "Weitere Austausche anzeigen",
+    "openListing": "Inserat {{title}} öffnen",
+    "creditsToYou": "Das Zeitguthaben geht an dich.",
+    "creditsTo": "Das Zeitguthaben geht an {{name}}.",
+    "coordinatorNoteLabel": "Notiz der Koordination",
+    "waiting": {
+      "answer": "{{name}} muss noch antworten.",
+      "coordinator": "Zuerst muss die Koordination zustimmen.",
+      "start": "{{name}} markiert den Start, wenn die Arbeit beginnt.",
+      "review": "Die Koordination sieht sich das an. Bis zur Entscheidung wird kein Zeitguthaben übertragen."
+    },
+    "hoursAllowed": "Für diesen Tausch zwischen {{min}} und {{max}} Stunden.",
+    "hoursOutside": "Gib zwischen {{min}} und {{max}} Stunden ein. War es wirklich mehr oder weniger, melde ein Problem, dann kann die Koordination helfen.",
+    "decline": {
+      "title": "Diese Anfrage ablehnen?",
+      "body": "{{name}} wird benachrichtigt, und das lässt sich nicht rückgängig machen. Wenn du einen Grund angibst, kann er sichtbar sein.",
+      "reasonLabel": "Grund (freiwillig)"
+    }
   },
   "unknownMember": "Unbekanntes Mitglied",
   "mine": {
     "title": "Meine Inserate",
-    "description": "Alles, was du angeboten oder gesucht hast, und ob andere Mitglieder es sehen können.",
     "tabsLabel": "Deine Inserate nach Status anzeigen",
     "tab": {
       "live": "Sichtbar",
@@ -662,7 +683,13 @@
       "closed": "Dieses Inserat ist geschlossen, daher können andere Mitglieder es nicht sehen."
     },
     "rejectedReason": "Angegebener Grund: {{reason}}",
-    "newListing": "Neues Inserat"
+    "newListing": "Neues Inserat",
+    "group": {
+      "review": "Die Administration prüft diese Inserate. Andere Mitglieder sehen sie, sobald sie freigegeben sind.",
+      "rejected": "Diese Inserate wurden nicht freigegeben, daher können andere Mitglieder sie nicht sehen.",
+      "expired": "Diese Inserate sind abgelaufen. Andere Mitglieder sehen sie erst wieder, wenn du sie erneuerst. Öffne ein Inserat, um es zu erneuern.",
+      "closed": "Diese Inserate sind geschlossen, daher können andere Mitglieder sie nicht sehen."
+    }
   },
   "thanks": {
     "title": "Danke!",

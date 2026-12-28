@@ -16,19 +16,20 @@
  * already offers them to the owner; a row here opens it.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import { Spinner, Surface } from 'heroui-native';
+import { Spinner } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import ExchangeCard from '@/components/ExchangeCard';
 import AppTopBar from '@/components/ui/AppTopBar';
-import ChoiceChips from '@/components/ui/ChoiceChips';
-import EmptyState from '@/components/ui/EmptyState';
+import { Choice, ChoiceStrip } from '@/components/ui/ChoiceStrip';
 import ErrorState from '@/components/ui/ErrorState';
+import ListMessage from '@/components/ui/ListMessage';
+import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { ExchangeCardSkeleton } from '@/components/ui/Skeleton';
 import { withRouteGate } from '@/components/withRouteGate';
 import {
@@ -41,11 +42,11 @@ import {
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { listingsVersion } from '@/lib/listings/listingChanges';
 import { dateLocale } from '@/lib/utils/dateLocale';
 
-type GroupCounts = Record<OwnedListingGroup, number>;
+type GroupCounts = Partial<Record<OwnedListingGroup, number>>;
 
-const EMPTY_COUNTS: GroupCounts = { live: 0, review: 0, rejected: 0, expired: 0, closed: 0 };
 /** Shown even when empty — the two states every member can reach (as on the website). */
 const ALWAYS_SHOWN: readonly OwnedListingGroup[] = ['live', 'expired'];
 
@@ -75,10 +76,12 @@ function MyListingsScreen() {
   // `?tab=expired` (the website's own parameter) opens straight on that group.
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [group, setGroup] = useState<OwnedListingGroup>(isGroup(tabParam) ? tabParam : 'live');
-  const [counts, setCounts] = useState<GroupCounts>(EMPTY_COUNTS);
+  // Null until the server has answered: "Live (0)" before that told members their listings were gone.
+  const [counts, setCounts] = useState<GroupCounts | null>(null);
+  const lastCursor = useRef<string | null>(null);
 
   const extractPage = useCallback((response: OwnedListingsResponse) => {
-    if (response.meta?.counts) setCounts({ ...EMPTY_COUNTS, ...response.meta.counts });
+    if (response.meta?.counts) setCounts(response.meta.counts);
     return {
       items: Array.isArray(response.data) ? response.data : [],
       cursor: response.meta?.cursor ?? null,
@@ -86,56 +89,40 @@ function MyListingsScreen() {
     };
   }, []);
 
-  const fetcher = useCallback((cursor: string | null) => getMyListings(group, cursor, 20), [group]);
+  const fetcher = useCallback((cursor: string | null) => {
+    lastCursor.current = cursor;
+    return getMyListings(group, cursor, 20);
+  }, [group]);
 
-  const { items, isLoading, isLoadingMore, error, hasMore, loadMore, refresh } =
+  const { items, isLoading, isLoadingMore, error, hasMore, hasLoadedMore, loadMore, refresh } =
     usePaginatedApi<OwnedListing, OwnedListingsResponse>(fetcher, extractPage, [group]);
 
   /*
-    Renewing, editing or deleting happens on the listing's own screen. Refetch on return
-    so the listing has moved to its new group by the time the member is back here.
+    Renewing, editing or deleting happens on the listing's own screen, and moves it to another
+    group. A member who has scrolled on keeps their place unless something really changed.
   */
-  const hasFocusedOnceRef = useRef(false);
+  const shownVersion = useRef<number | null>(null);
+  const keepsPlace = useRef(false);
+  keepsPlace.current = Boolean(hasLoadedMore);
+  // Held in a ref: it is a new function for every group, which made each switch load twice.
+  const latestRefresh = useRef(refresh);
+  latestRefresh.current = refresh;
   useFocusEffect(
     useCallback(() => {
-      if (!hasFocusedOnceRef.current) {
-        hasFocusedOnceRef.current = true;
-        return;
-      }
-      refresh();
-    }, [refresh]),
+      const isFirst = shownVersion.current === null;
+      const hasChanged = shownVersion.current !== listingsVersion();
+      shownVersion.current = listingsVersion();
+      if (!isFirst && (hasChanged || !keepsPlace.current)) latestRefresh.current();
+    }, []),
   );
 
-  const groupOptions = useMemo(
-    () =>
-      OWNED_LISTING_GROUPS
-        .filter((value) => ALWAYS_SHOWN.includes(value) || counts[value] > 0 || value === group)
-        .map((value) => ({
-          value,
-          label: `${t(`mine.tab.${value}`)} (${counts[value]})`,
-        })),
-    [counts, group, t],
-  );
+  const groups = OWNED_LISTING_GROUPS.filter((value) => ALWAYS_SHOWN.includes(value) || (counts?.[value] ?? 0) > 0 || value === group);
 
-  function stateLine(listing: OwnedListing): string | null {
-    switch (group) {
-      case 'live': {
-        const until = formatDate(listing.expires_at);
-        return until ? t('mine.visibleUntil', { date: until }) : null;
-      }
-      case 'review':
-        return t('mine.state.review');
-      case 'rejected':
-        return listing.rejection_reason
-          ? `${t('mine.state.rejected')} ${t('mine.rejectedReason', { reason: listing.rejection_reason })}`
-          : t('mine.state.rejected');
-      case 'expired':
-        return t('mine.state.expired');
-      case 'closed':
-        return t('mine.state.closed');
-      default:
-        return null;
-    }
+  /** What differs from one listing to the next. What they share is said once, above them. */
+  function lineFor(listing: OwnedListing): string | null {
+    if (group === 'rejected' && listing.rejection_reason) return t('mine.rejectedReason', { reason: listing.rejection_reason });
+    const until = group === 'live' ? formatDate(listing.expires_at) : null;
+    return until ? t('mine.visibleUntil', { date: until }) : null;
   }
 
   return (
@@ -150,12 +137,27 @@ function MyListingsScreen() {
           onPress: () => router.push('/(modals)/new-exchange'),
         }}
       />
+      <View className="pb-2 pt-1">
+        <ChoiceStrip label={t('mine.tabsLabel')}>
+          {groups.map((value) => (
+            <Choice
+              key={value}
+              label={counts ? `${t(`mine.tab.${value}`)} (${counts[value] ?? 0})` : t(`mine.tab.${value}`)}
+              selected={value === group}
+              onPress={() => setGroup(value)}
+              testID={`my-listings-group-${value}`}
+            />
+          ))}
+        </ChoiceStrip>
+      </View>
       <FlatList<OwnedListing>
+        // Each group starts at its own top.
+        key={group}
         testID="my-listings-list"
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => {
-          const line = stateLine(item);
+          const line = lineFor(item);
           return (
             <View>
               <ExchangeCard exchange={item} />
@@ -180,42 +182,34 @@ function MyListingsScreen() {
         }
         onEndReached={() => { if (hasMore) loadMore(); }}
         onEndReachedThreshold={0.3}
-        ListHeaderComponent={
-          <View className="gap-3 px-4 pb-3 pt-2">
-            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>
-              {t('mine.description')}
-            </Text>
-            <Surface variant="default" className="rounded-panel p-3">
-              <ChoiceChips
-                testID="my-listings-group"
-                label={t('mine.tabsLabel')}
-                options={groupOptions}
-                selected={group}
-                onSelect={(value) => { if (value) setGroup(value); }}
-              />
-            </Surface>
-          </View>
-        }
+        ListHeaderComponent={group !== 'live' && items.length > 0 ? (
+          <Text className="px-4 pb-2 text-sm leading-5" style={{ color: theme.textSecondary }} testID="my-listings-state">
+            {t(`mine.group.${group}`)}
+          </Text>
+        ) : null}
         ListEmptyComponent={
           isLoading ? (
             <><ExchangeCardSkeleton /><ExchangeCardSkeleton /></>
           ) : error ? (
             <ErrorState title={t('mine.loadError')} subtitle={error} onRetry={refresh} isRetrying={isLoading} />
           ) : (
-            <View className="px-4 pt-4">
-              <EmptyState
-                icon="clipboard-outline"
-                title={t(`mine.empty.${group}`)}
-                subtitle={group === 'live' ? t('mine.emptyLiveBody') : undefined}
-                actionLabel={group === 'live' ? t('mine.newListing') : undefined}
-                onAction={group === 'live' ? () => router.push('/(modals)/new-exchange') : undefined}
-              />
-            </View>
+            <ListMessage
+              icon="clipboard-outline"
+              title={t(`mine.empty.${group}`)}
+              subtitle={group === 'live' ? t('mine.emptyLiveBody') : undefined}
+            >
+              {group === 'live' ? (
+                <HeroButton onPress={() => router.push('/(modals)/new-exchange')} testID="my-listings-new">
+                  <HeroButton.Label>{t('mine.newListing')}</HeroButton.Label>
+                </HeroButton>
+              ) : null}
+            </ListMessage>
           )
         }
         ListFooterComponent={
           error && items.length > 0 ? (
-            <ErrorState subtitle={error} onRetry={loadMore} isRetrying={isLoadingMore} />
+            // Tries again what failed: with every page already loaded, "load more" does nothing.
+            <ErrorState subtitle={error} onRetry={() => { if (lastCursor.current === null) refresh(); else loadMore(); }} isRetrying={isLoading || isLoadingMore} />
           ) : isLoadingMore ? (
             <View className="items-center py-4"><Spinner size="sm" /></View>
           ) : !hasMore && items.length > 0 && !isLoading ? (

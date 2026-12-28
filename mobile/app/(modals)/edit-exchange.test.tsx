@@ -19,6 +19,11 @@ const mockUploadExchangeImage = jest.fn();
 const mockDeleteExchangeImage = jest.fn();
 const mockGenerateExchangeDescription = jest.fn();
 let mockListingCategoryId: number | null = 2;
+let mockListingOwner = 1;
+let mockListingHours: string | number | null = 2;
+let mockListingPlace: string | null = 'Skibbereen';
+let mockListingImage: string | null = null;
+let mockCanGoBack = false;
 let mockRouteId = '5';
 let mockUserId = 1;
 let mockTenantSlug = 'hour-timebank';
@@ -31,7 +36,7 @@ let mockAccessibilityLabel = 'Accessibility';
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
-  router: { back: (...args: unknown[]) => mockBack(...args), replace: (...args: unknown[]) => mockReplace(...args), canGoBack: jest.fn(() => false) },
+  router: { back: (...args: unknown[]) => mockBack(...args), replace: (...args: unknown[]) => mockReplace(...args), canGoBack: () => mockCanGoBack },
   useLocalSearchParams: () => ({ id: mockRouteId }),
   // The unsaved-changes guard replays the prevented action through `dispatch`.
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn() }),
@@ -146,6 +151,11 @@ beforeEach(() => {
   mockDeleteExchangeImage.mockReset().mockResolvedValue(undefined);
   mockGenerateExchangeDescription.mockReset().mockResolvedValue({ data: { description: 'Generated listing body' } });
   mockListingCategoryId = 2;
+  mockListingOwner = 1;
+  mockListingHours = 2;
+  mockListingPlace = 'Skibbereen';
+  mockListingImage = null;
+  mockCanGoBack = false;
   mockRouteId = '5';
   mockUserId = 1;
   mockTenantSlug = 'hour-timebank';
@@ -159,9 +169,12 @@ beforeEach(() => {
     title: 'Edit me',
     get description() { return mockListingDescription; },
     type: 'offer',
-    hours_estimate: 2,
+    get user_id() { return mockListingOwner; },
+    get hours_estimate() { return mockListingHours; },
+    get image_url() { return mockListingImage; },
+    image_alt: 'Tidy beds',
     get category_id() { return mockListingCategoryId; },
-    location: 'Skibbereen',
+    get location() { return mockListingPlace; },
     service_type: 'hybrid',
     skill_tags: ['gardening'],
     status: 'active',
@@ -221,11 +234,11 @@ describe('EditExchangeModal', () => {
   });
 
   it('renders the editable listing fields', () => {
-    const { getAllByText, getByDisplayValue, getByPlaceholderText } = render(<EditExchangeModal />);
+    const { getAllByText, getByDisplayValue, getByPlaceholderText, getByText } = render(<EditExchangeModal />);
     expect(getAllByText('Edit Listing').length).toBeGreaterThan(0);
     expect(getByDisplayValue('Edit me')).toBeTruthy();
     expect(getByDisplayValue('Listing body with enough detail.')).toBeTruthy();
-    expect(getByDisplayValue('Skibbereen')).toBeTruthy();
+    expect(getByText('Skibbereen')).toBeTruthy();
     expect(getByDisplayValue('gardening')).toBeTruthy();
     expect(getByPlaceholderText('Enter hours')).toBeTruthy();
     expect(getAllByText('Teaching').length).toBeGreaterThan(0);
@@ -434,7 +447,7 @@ describe('EditExchangeModal', () => {
 
     // Confirmed: the screen's own navigation to the listing is no longer challenged.
     await waitFor(() => expect(isGuardArmed()).toBe(false));
-    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/exchange-detail', params: { id: '5' } });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/exchange-detail', params: { id: '5' } }));
   });
 
   it('keeps the form protected when a save is rejected', async () => {
@@ -594,10 +607,55 @@ describe('EditExchangeModal', () => {
     });
   });
 
-  it('goes back when cancel is pressed', () => {
+  it('returns to the listing it was opened from, not to a second copy of it', async () => {
+    mockCanGoBack = true;
     const { getByText } = render(<EditExchangeModal />);
-    fireEvent.press(getByText('Cancel'));
-    expect(mockBack).toHaveBeenCalled();
+    fireEvent.press(getByText('Save changes'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('does not give a listing without hours one hour', async () => {
+    mockListingHours = null;
+    const { getByTestId, getByText } = render(<EditExchangeModal />);
+    expect(getByTestId('edit-exchange-hours').props.value).toBe('');
+    fireEvent.press(getByText('Save changes'));
+    await waitFor(() => expect(mockUpdateExchange).toHaveBeenCalledWith(5, expect.objectContaining({ hours_estimate: null })));
+  });
+
+  it('neither shows nor sends the place of the person correcting somebody else\'s listing', async () => {
+    mockListingOwner = 2;
+    mockListingPlace = null;
+    const { getByText, queryByText } = render(<EditExchangeModal />);
+    expect(queryByText('Dublin')).toBeNull();
+    fireEvent.press(getByText('Save changes'));
+    await waitFor(() => expect(mockUpdateExchange).toHaveBeenCalled());
+    expect(mockUpdateExchange.mock.calls[0]?.[1]).not.toHaveProperty('location');
+  });
+
+  it('gives the saved photo back when the one picked instead of it is removed', async () => {
+    mockListingImage = '/uploads/old.jpg';
+    const picker = jest.requireMock('expo-image-picker') as { launchImageLibraryAsync: jest.Mock };
+    picker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///tmp/new.jpg' }] });
+    const screen = render(<EditExchangeModal />);
+    await act(async () => { fireEvent.press(screen.getByText('form.replaceImage')); });
+    await waitFor(() => expect(screen.queryByDisplayValue('Tidy beds')).toBeNull());
+    fireEvent.press(screen.getByTestId('edit-exchange-remove-photo'));
+    expect(screen.getByDisplayValue('Tidy beds')).toBeTruthy();
+    fireEvent.press(screen.getByText('Save changes'));
+    await waitFor(() => expect(mockUpdateExchange).toHaveBeenCalledWith(5, expect.objectContaining({ image_alt: 'Tidy beds' })));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(mockDeleteExchangeImage).not.toHaveBeenCalled();
+    expect(mockUploadExchangeImage).not.toHaveBeenCalled();
+  });
+
+  it('cannot save the whole form again while only the skills are waiting', async () => {
+    mockSetExchangeTags.mockReset().mockRejectedValue(new Error('offline'));
+    const screen = render(<EditExchangeModal />);
+    fireEvent.press(screen.getByText('Save changes'));
+    await screen.findByTestId('listing-partial-save');
+    expect(screen.queryByText('Save changes')).toBeNull();
+    expect(screen.queryByTestId('edit-exchange-title')).toBeNull();
   });
 
   it('requires an explicit category when the listing has none', async () => {

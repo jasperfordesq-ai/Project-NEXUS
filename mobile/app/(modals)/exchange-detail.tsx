@@ -40,7 +40,7 @@ import {
   type Exchange,
 } from '@/lib/api/exchanges';
 import { formatEquipmentDetail, formatExperienceDetail, readListingDescription } from '@/lib/exchanges/serviceDetails';
-import { announceListingSaved, markListingsStale } from '@/lib/listings/listingChanges';
+import { announceListingSaved, listingsVersion, markListingsStale } from '@/lib/listings/listingChanges';
 import { listingHoursLabel } from '@/lib/listings/listingHours';
 import { listingSavingEnabled } from '@/lib/listings/listingSettings';
 import { ownerStateOf } from '@/lib/listings/ownerState';
@@ -187,6 +187,16 @@ function ExchangeDetailModalInner() {
     () => getExchange(safeExchangeId),
     [safeExchangeId],
     { enabled: safeExchangeId > 0 },
+  );
+
+  // Changed on its own edit form, which comes back here: this page then still showed the old text.
+  const shownVersion = useRef(listingsVersion());
+  useFocusEffect(
+    useCallback(() => {
+      if (shownVersion.current === listingsVersion()) return;
+      shownVersion.current = listingsVersion();
+      refresh();
+    }, [refresh]),
   );
 
   // Support both { data: Exchange } wrapper and bare Exchange responses.

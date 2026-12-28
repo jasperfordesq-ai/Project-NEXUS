@@ -346,35 +346,23 @@
     "skills": "Skills and tags",
     "skillsPlaceholder": "gardening, transport, mentoring",
     "extraDetails": "Optional service details",
-    "extraDetailsHint": "Add experience, equipment, or accessibility notes when they help members decide.",
     "serviceDetailsToggle": "Optional service details",
     "experienceLabel": "Experience",
-    "experiencePlaceholder": "Select experience level",
     "experienceBeginner": "Beginner-friendly",
     "experienceSome": "Some experience helpful",
     "experienceExperienced": "Experienced practitioner",
     "experienceProfessional": "Professional / certified",
     "equipmentLabel": "Equipment",
-    "equipmentPlaceholder": "Select equipment requirement",
     "equipmentProvidedOption": "I'll provide everything needed",
     "equipmentPartial": "Some things needed from you",
     "equipmentBringOwn": "You'll need to provide your own",
     "equipmentNa": "Not applicable",
     "accessibilityLabel": "Accessibility",
     "accessibilityPlaceholder": "e.g., Wheelchair accessible, hearing loop available",
-    "editIntro": "Update the details people see before they respond.",
-    "createIntro": "Create a clear offer or request for people in your community.",
     "basicsTitle": "Listing basics",
     "deliveryTitle": "Where and how",
-    "organiseTitle": "Category and credits",
-    "summaryType": "Type",
-    "summaryCategory": "Category",
-    "summaryNotSet": "Not set",
-    "offerTitle": "Offer",
-    "requestTitle": "Request",
     "titleTooGenericHint": "A more specific title helps members understand what is actually being offered or requested.",
     "mediaSection": "Listing image",
-    "mediaHint": "Add or replace the image shown on the listing card and detail page.",
     "addImage": "Add image",
     "replaceImage": "Replace",
     "removeImage": "Remove",
@@ -394,7 +382,25 @@
     "partialSaveTags": "The skills could not be saved.",
     "partialSaveImage": "The photo could not be saved.",
     "partialSaveRetry": "Try the rest again",
-    "partialSaveContinue": "Continue without them"
+    "partialSaveContinue": "Continue without them",
+    "missing": {
+      "title": "title",
+      "description": "description",
+      "category": "category",
+      "skills": "skills",
+      "hours": "hours",
+      "place": "location"
+    },
+    "footerMissing": "Still to finish",
+    "footerPostReady": "Ready to post",
+    "footerPostHint": "Other members can see it as soon as you post it.",
+    "footerReviewed": "An administrator checks it before other members see it.",
+    "footerSaveReady": "Ready to save",
+    "unsavedEditTitle": "Discard your changes?",
+    "skillsHint": "Separate them with commas. They help the right people find you.",
+    "hoursOptionalHint": "Leave it empty if you would rather agree the time together.",
+    "placeNone": "No location in your profile",
+    "placeAdd": "Add a location"
   },
   "serviceType": {
     "physical_only": "In person",
@@ -404,13 +410,17 @@
   },
   "validation": {
     "titleRequired": "Please enter a title.",
-    "titleMinLength": "Use at least 5 characters for the title.",
+    "titleMinLength": "Use at least {{min}} characters for the title.",
     "descriptionRequired": "Please enter a description.",
-    "descriptionMinLength": "Use at least 20 characters for the description.",
+    "descriptionMinLength": "Use at least {{min}} characters for the description.",
     "categoryRequired": "Please choose a category.",
     "invalidCredits": "Please enter a valid number of time credits.",
     "creditsRange": "Enter between 0.5 and 100 credits.",
-    "categoriesUnavailable": "A category is required, but none could be loaded. Try again above."
+    "categoriesUnavailable": "A category is required, but none could be loaded. Try again above.",
+    "descriptionTooLong": "The description is too long. Please shorten it.",
+    "tooManySkills": "Enter no more than {{max}} skills.",
+    "hoursRequired": "Please enter how many hours this takes.",
+    "placeRequired": "This community needs a location. Please add one to your profile."
   },
   "typeLabel": "{{type}} type",
   "categoryLabel": "{{name}} category",
@@ -550,7 +560,6 @@
     "hoursValue": "{{count}} hour",
     "hoursValue_one": "{{count}} hour",
     "hoursValue_other": "{{count}} hours",
-    "between": "{{requester}} asked {{provider}}",
     "proposedHours": "Proposed: {{count}} hour",
     "proposedHours_one": "Proposed: {{count}} hour",
     "proposedHours_other": "Proposed: {{count}} hours",
@@ -559,20 +568,15 @@
     "finalHours_other": "Agreed: {{count}} hours",
     "noteLabel": "Note",
     "confirmationsLabel": "Confirmations",
-    "requesterLabel": "Asked for help",
-    "providerLabel": "Helping",
     "confirmedHoursAt": "{{count}} hour on {{when}}",
     "confirmedHoursAt_one": "{{count}} hour on {{when}}",
     "confirmedHoursAt_other": "{{count}} hours on {{when}}",
     "notConfirmedYet": "Not confirmed yet",
     "historyLabel": "History",
     "awaitingOther": "You have confirmed. Waiting for the other member.",
-    "noActions": "Nothing to do here right now.",
     "actionFailedTitle": "That did not work",
     "actionFailedFallback": "Please try again.",
-    "hoursInvalidTitle": "Check the hours",
     "hoursInvalidBody": "Enter the hours given, as a number greater than zero.",
-    "hoursPlaceholder": "Hours",
     "hoursFieldLabel": "Hours given",
     "confirmSheetTitle": "Confirm hours",
     "confirmSheetBody": "Both members confirm. The credits move when the second confirmation arrives.",
@@ -608,8 +612,9 @@
     "history": {
       "request_created": "Request sent",
       "status_changed": "Status changed",
-      "provider_confirmed": "Provider confirmed the hours",
-      "requester_confirmed": "Requester confirmed the hours"
+      "confirmed": "Hours confirmed",
+      "dispute_resolved": "Settled by a coordinator",
+      "reversed": "Time credits given back"
     },
     "messageOtherParty": "Message {{name}}",
     "dispute": {
@@ -631,12 +636,28 @@
     "confirmSheetOtherConfirmed": "The other member has confirmed {{hours}} hours. A difference of more than a quarter of an hour sends this exchange for review instead of completing it.",
     "confirmSheetOtherConfirmed_one": "The other member has confirmed {{hours}} hour. A difference of more than a quarter of an hour sends this exchange for review instead of completing it.",
     "confirmSheetOtherConfirmed_other": "The other member has confirmed {{hours}} hours. A difference of more than a quarter of an hour sends this exchange for review instead of completing it.",
-    "loadMore": "Show more exchanges"
+    "loadMore": "Show more exchanges",
+    "openListing": "Open the listing {{title}}",
+    "creditsToYou": "The time credits come to you.",
+    "creditsTo": "The time credits go to {{name}}.",
+    "coordinatorNoteLabel": "Note from the coordinator",
+    "waiting": {
+      "answer": "Waiting for {{name}} to answer.",
+      "coordinator": "A coordinator has to approve this first.",
+      "start": "{{name}} marks this as started when the work begins.",
+      "review": "A coordinator is looking at this. No time credits move until they decide."
+    },
+    "hoursAllowed": "Between {{min}} and {{max}} hours for this exchange.",
+    "hoursOutside": "Enter between {{min}} and {{max}} hours. If it was really more or less, report a problem and a coordinator can help.",
+    "decline": {
+      "title": "Decline this request?",
+      "body": "{{name}} will be told, and this cannot be undone. If you give a reason, they may see it.",
+      "reasonLabel": "Reason (optional)"
+    }
   },
   "unknownMember": "Unknown member",
   "mine": {
     "title": "My listings",
-    "description": "Everything you have offered or asked for, and whether other members can see it.",
     "tabsLabel": "Show your listings by state",
     "tab": {
       "live": "Live",
@@ -662,7 +683,13 @@
       "closed": "This listing is closed, so other members cannot see it."
     },
     "rejectedReason": "Reason given: {{reason}}",
-    "newListing": "New listing"
+    "newListing": "New listing",
+    "group": {
+      "review": "An administrator is checking these. Other members will see them once they are approved.",
+      "rejected": "An administrator did not approve these, so other members cannot see them.",
+      "expired": "These have expired. Other members cannot see them until you renew them. Open one to renew it.",
+      "closed": "These are closed, so other members cannot see them."
+    }
   },
   "thanks": {
     "title": "Thank you!",

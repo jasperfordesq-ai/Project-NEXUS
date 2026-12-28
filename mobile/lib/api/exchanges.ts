@@ -120,14 +120,17 @@ export interface CreateExchangePayload {
   title: string;
   description: string;
   type: ExchangeType;
-  hours_estimate?: number;
-  category_id: number;
+  /** Null where the community does not ask for it and the member left it out. */
+  hours_estimate?: number | null;
+  category_id?: number | null;
   location?: string;
   service_type?: 'physical_only' | 'remote_only' | 'hybrid' | 'location_dependent';
 }
 
 export interface ExchangeWorkflowStatus {
   exchange_workflow_enabled: boolean;
+  /** How far confirmed hours may be from the proposed ones. The server moves anything beyond it. */
+  max_hour_variance_percent?: number;
 }
 
 export interface ActiveExchange {

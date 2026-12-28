@@ -21,6 +21,7 @@ export default function FormActionFooter({
   isDisabled,
   onSubmit,
   onSecondary,
+  testID,
 }: {
   title: string;
   subtitle: string;
@@ -33,6 +34,8 @@ export default function FormActionFooter({
   isDisabled?: boolean;
   onSubmit: () => void;
   onSecondary?: () => void;
+  /** On the footer; the main button gets it with `-submit` in place of `-footer`. */
+  testID?: string;
 }) {
   const theme = useTheme();
   // Recreate only text nodes after a system font change so native measurement
@@ -67,6 +70,7 @@ export default function FormActionFooter({
 
   return (
     <Surface
+      testID={testID}
       variant="default"
       className="border-t border-border/50 px-4 pt-3"
       style={{ paddingBottom: Math.max(12, bottomInset) }}
@@ -103,6 +107,7 @@ export default function FormActionFooter({
           <HeroButton
             variant="primary"
             onPress={onSubmit}
+            testID={testID ? `${testID.replace(/-footer$/, '')}-submit` : undefined}
             isDisabled={isSubmitting || isDisabled}
             // 🔴 No `backgroundColor` override here. It used to paint `theme.border` while
             // disabled and `primary` otherwise. HeroUI derives the label colour from the

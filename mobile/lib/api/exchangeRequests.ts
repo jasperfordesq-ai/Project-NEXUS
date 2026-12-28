@@ -25,8 +25,12 @@
  *
  * State machine, from `App\Services\ExchangeWorkflowService::TRANSITIONS`:
  *
- *   pending_provider ──accept (PROVIDER only)──▶ accepted ──start (either)──▶ in_progress
- *   in_progress ──complete (either)──▶ pending_confirmation ──confirm ×2──▶ completed
+ *   pending_provider ──accept (PROVIDER)──▶ accepted ──start (PROVIDER)──▶ in_progress
+ *   in_progress ──complete (PROVIDER)──▶ pending_confirmation ──confirm ×2──▶ completed
+ *
+ * 🔴 "Provider" is always the LISTING'S OWNER, not always the person who helps: on a request
+ * the owner asked for help and the other member gives it. Use `exchangeSides()` for who helps
+ * and who receives the credits; `provider_id` only decides who may press what.
  *
  * `confirm` is also accepted from `in_progress`, both parties must confirm, and the SECOND
  * confirmation is what moves the credits. If the two confirmations disagree beyond the
@@ -39,16 +43,12 @@ import { api } from './client';
 
 const API_V2 = '/api/v2';
 
-export type ExchangeRequestStatus =
-  | 'pending_provider'
-  | 'pending_broker'
-  | 'accepted'
-  | 'in_progress'
-  | 'pending_confirmation'
-  | 'completed'
-  | 'disputed'
-  | 'cancelled'
-  | 'expired';
+export const EXCHANGE_STATUSES = [
+  'pending_provider', 'pending_broker', 'accepted', 'in_progress', 'pending_confirmation',
+  'completed', 'disputed', 'cancelled', 'expired',
+] as const;
+
+export type ExchangeRequestStatus = (typeof EXCHANGE_STATUSES)[number];
 
 export interface ExchangeParty {
   id: number;
@@ -151,12 +151,12 @@ export function declineExchangeRequest(
   });
 }
 
-/** POST /api/v2/exchanges/:id/start — either party, from `accepted`. */
+/** POST /api/v2/exchanges/:id/start — PROVIDER only, from `accepted`. */
 export function startExchangeRequest(id: number): Promise<{ data: ExchangeRequest }> {
   return api.post<{ data: ExchangeRequest }>(`${API_V2}/exchanges/${id}/start`, {});
 }
 
-/** POST /api/v2/exchanges/:id/complete — either party, from `in_progress`. */
+/** POST /api/v2/exchanges/:id/complete — PROVIDER only, from `in_progress`. */
 export function completeExchangeRequest(id: number): Promise<{ data: ExchangeRequest }> {
   return api.post<{ data: ExchangeRequest }>(`${API_V2}/exchanges/${id}/complete`, {});
 }
@@ -313,12 +313,13 @@ export function exchangeRequestActions(
       // Waiting on a broker. Either side may still walk away.
       return { ...none, canCancel: true };
     case 'accepted':
-      return { ...none, canStart: true, canCancel: true };
+      // 🔴 Provider only (`startProgress`). Offered to both, it always failed for the other member.
+      return { ...none, canStart: isProvider, canCancel: true };
     case 'in_progress':
-      // The server accepts `confirm` straight from in_progress, so both are offered.
+      // `markReadyForConfirmation` is the provider's; `confirm` is taken from either side already.
       return {
         ...none,
-        canComplete: true,
+        canComplete: isProvider,
         canConfirm: !alreadyConfirmed,
         canCancel: true,
         canReportProblem: true,
@@ -337,4 +338,36 @@ export function exchangeRequestActions(
       // completed, cancelled, expired — terminal.
       return none;
   }
+}
+
+/** Whether the exchange stands still until this member does something. */
+export function exchangeNeedsMember(
+  exchange: Parameters<typeof exchangeRequestActions>[0],
+  viewerId: number | null | undefined,
+): boolean {
+  const actions = exchangeRequestActions(exchange, viewerId);
+  return actions.canAccept || actions.canStart || actions.canComplete
+    // While the work goes on the hours may be confirmed, but nobody is waiting for them yet.
+    || (actions.canConfirm && exchange.status === 'pending_confirmation');
+}
+
+/**
+ * Who helps, who is helped, and which of the two is the other member.
+ *
+ * 🔴 Read from the kind of listing, as the server does when it moves the credits. Taking the
+ * provider for the helper told both members the opposite of the truth on every request.
+ */
+export function exchangeSides(
+  exchange: Pick<ExchangeRequest, 'listing' | 'provider' | 'requester' | 'provider_id'>,
+  viewerId: number | null | undefined,
+): { helper: ExchangeParty; helped: ExchangeParty; other: ExchangeParty; viewerHelps: boolean } {
+  const { provider, requester } = exchange;
+  const isRequest = exchange.listing?.type === 'request';
+  const viewerIsProvider = exchange.provider_id === viewerId;
+  return {
+    helper: isRequest ? requester : provider,
+    helped: isRequest ? provider : requester,
+    other: viewerIsProvider ? requester : provider,
+    viewerHelps: viewerIsProvider !== isRequest,
+  };
 }

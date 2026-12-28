@@ -37,7 +37,8 @@ const MUST_GUARD = [
   'app/(modals)/new-event.tsx',
   'app/(modals)/new-group.tsx',
   'app/(modals)/new-job.tsx',
-  'app/(modals)/new-exchange.tsx',
+  // The one form behind both new-exchange and edit-exchange.
+  'components/listings/ListingForm.tsx',
   'app/(modals)/new-volunteering.tsx',
   'app/(modals)/new-marketplace-listing.tsx',
   'app/(modals)/new-course.tsx',
@@ -45,7 +46,6 @@ const MUST_GUARD = [
   'app/(modals)/new-challenge.tsx',
   'app/(modals)/new-group-exchange.tsx',
   'app/(modals)/edit-profile.tsx',
-  'app/(modals)/edit-exchange.tsx',
   'app/(modals)/event-communications.tsx',
   'app/(modals)/match-preferences.tsx',
   'app/(modals)/podcast-studio.tsx',

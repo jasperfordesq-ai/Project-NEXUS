@@ -74,7 +74,7 @@ export interface ParsedListingDescription extends ServiceDetails {
   unknownDetailLines: string[];
 }
 
-type FormCatalogue = { form?: Record<string, string> };
+type FormCatalogue = { form?: Record<string, unknown> };
 
 /** Every locale shipped in the bundle. i18n.ts already requires each of these. */
 const BUNDLED_FORM_CATALOGUES: FormCatalogue[] = [

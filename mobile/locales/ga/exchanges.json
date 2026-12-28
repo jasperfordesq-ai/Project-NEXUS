@@ -382,35 +382,23 @@
     "skills": "Scileanna agus clibeanna",
     "skillsPlaceholder": "garraíodóireacht, iompar, meantóireacht",
     "extraDetails": "Sonraí breise (roghnach)",
-    "extraDetailsHint": "Cuir taithí, trealamh nó nótaí inrochtaineachta leis nuair a chuideoidh siad le baill cinneadh a dhéanamh.",
     "serviceDetailsToggle": "Sonraí breise (roghnach)",
     "experienceLabel": "Taithí",
-    "experiencePlaceholder": "Roghnaigh leibhéal taithí",
     "experienceBeginner": "Oiriúnach do thosaitheoirí",
     "experienceSome": "Roinnt taithí ina chabhair",
     "experienceExperienced": "Cleachtóir taithíoch",
     "experienceProfessional": "Gairmiúil / deimhnithe",
     "equipmentLabel": "Trealamh",
-    "equipmentPlaceholder": "Roghnaigh riachtanas trealaimh",
     "equipmentProvidedOption": "Soláthróidh mé gach rud is gá",
     "equipmentPartial": "Roinnt rudaí de dhíth uait",
     "equipmentBringOwn": "Beidh ort do chuid féin a sholáthar",
     "equipmentNa": "Ní bhaineann",
     "accessibilityLabel": "Inrochtaineacht",
     "accessibilityPlaceholder": "m.sh., Inrochtana do chathaoir rothaí, lúb éisteachta ar fáil",
-    "editIntro": "Nuashonraigh na sonraí a fheiceann daoine sula dtugann siad freagra.",
-    "createIntro": "Cruthaigh tairiscint nó iarratas soiléir do dhaoine i do phobal.",
     "basicsTitle": "Bunsonraí",
     "deliveryTitle": "Cá háit agus conas",
-    "organiseTitle": "Catagóir agus creidmheasanna",
-    "summaryType": "Cineál",
-    "summaryCategory": "Catagóir",
-    "summaryNotSet": "Gan socrú",
-    "offerTitle": "Tairiscint",
-    "requestTitle": "Iarratas",
     "titleTooGenericHint": "Cabhraíonn teideal níos sainiúla le baill tuiscint a fháil ar cad atá á thairiscint nó á iarraidh.",
     "mediaSection": "Íomhá na liostála",
-    "mediaHint": "Cuir leis nó athraigh an íomhá a thaispeántar ar chárta agus ar leathanach na liostála.",
     "addImage": "Cuir íomhá leis",
     "replaceImage": "Ionadaigh",
     "removeImage": "Bain",
@@ -430,7 +418,25 @@
     "partialSaveTags": "Níorbh fhéidir na scileanna a shábháil.",
     "partialSaveImage": "Níorbh fhéidir an grianghraf a shábháil.",
     "partialSaveRetry": "Bain triail as an gcuid eile arís",
-    "partialSaveContinue": "Lean ar aghaidh gan iad"
+    "partialSaveContinue": "Lean ar aghaidh gan iad",
+    "missing": {
+      "title": "teideal",
+      "description": "cur síos",
+      "category": "catagóir",
+      "skills": "scileanna",
+      "hours": "uaireanta",
+      "place": "suíomh"
+    },
+    "footerMissing": "Le críochnú fós",
+    "footerPostReady": "Réidh le postáil",
+    "footerPostHint": "Feicfidh baill eile é a luaithe a phostálfaidh tú é.",
+    "footerReviewed": "Seiceálann riarthóir é sula bhfeiceann baill eile é.",
+    "footerSaveReady": "Réidh le sábháil",
+    "unsavedEditTitle": "Do chuid athruithe a chaitheamh i dtraipisí?",
+    "skillsHint": "Scar óna chéile iad le camóga. Cabhraíonn siad leis na daoine cearta teacht ort.",
+    "hoursOptionalHint": "Fág folamh é más fearr leat an t-am a shocrú le chéile.",
+    "placeNone": "Níl aon suíomh i do phróifíl",
+    "placeAdd": "Cuir suíomh leis"
   },
   "serviceType": {
     "physical_only": "Go pearsanta",
@@ -440,13 +446,17 @@
   },
   "validation": {
     "titleRequired": "Cuir isteach teideal, le do thoil.",
-    "titleMinLength": "Úsáid 5 charachtar ar a laghad don teideal.",
+    "titleMinLength": "Tá an teideal róghearr. Líon na gcarachtar ar a laghad: {{min}}.",
     "descriptionRequired": "Cuir isteach cur síos, le do thoil.",
-    "descriptionMinLength": "Úsáid 20 carachtar ar a laghad don chur síos.",
+    "descriptionMinLength": "Tá an cur síos róghearr. Líon na gcarachtar ar a laghad: {{min}}.",
     "categoryRequired": "Roghnaigh catagóir.",
     "invalidCredits": "Cuir isteach líon bailí creidmheasanna ama, le do thoil.",
     "creditsRange": "Cuir isteach idir 0.5 agus 100 creidmheas.",
-    "categoriesUnavailable": "Tá catagóir ag teastáil, ach níorbh fhéidir ceann ar bith a lódáil. Bain triail eile as thuas."
+    "categoriesUnavailable": "Tá catagóir ag teastáil, ach níorbh fhéidir ceann ar bith a lódáil. Bain triail eile as thuas.",
+    "descriptionTooLong": "Tá an cur síos rófhada. Giorraigh é, le do thoil.",
+    "tooManySkills": "Ná cuir isteach níos mó ná {{max}} scil.",
+    "hoursRequired": "Cuir isteach cé mhéad uair an chloig a thógann sé, le do thoil.",
+    "placeRequired": "Tá suíomh ag teastáil sa phobal seo. Cuir ceann le do phróifíl, le do thoil."
   },
   "typeLabel": "Cineál: {{type}}",
   "categoryLabel": "Catagóir: {{name}}",
@@ -601,7 +611,6 @@
     "hoursValue_few": "{{count}} huaire",
     "hoursValue_many": "{{count}} n-uaire",
     "hoursValue_other": "{{count}} uair",
-    "between": "D'iarr {{requester}} ar {{provider}}",
     "proposedHours": "Molta: {{count}} uair",
     "proposedHours_one": "Molta: {{count}} uair",
     "proposedHours_two": "Molta: {{count}} uair",
@@ -616,8 +625,6 @@
     "finalHours_other": "Comhaontaithe: {{count}} uair",
     "noteLabel": "Nóta",
     "confirmationsLabel": "Deimhnithe",
-    "requesterLabel": "D'iarr cabhair",
-    "providerLabel": "Ag cabhrú",
     "confirmedHoursAt": "{{count}} uair ar {{when}}",
     "confirmedHoursAt_one": "{{count}} uair ar {{when}}",
     "confirmedHoursAt_two": "{{count}} uair ar {{when}}",
@@ -627,12 +634,9 @@
     "notConfirmedYet": "Níl deimhnithe go fóill",
     "historyLabel": "Stair",
     "awaitingOther": "Dheimhnigh tú é. Ag fanacht ar an mball eile.",
-    "noActions": "Níl aon rud le déanamh anseo faoi láthair.",
     "actionFailedTitle": "Níor éirigh leis sin",
     "actionFailedFallback": "Bain triail eile as, le do thoil.",
-    "hoursInvalidTitle": "Seiceáil na huaireanta",
     "hoursInvalidBody": "Cuir isteach na huaireanta a tugadh, mar uimhir níos mó ná nialas.",
-    "hoursPlaceholder": "Uaireanta",
     "hoursFieldLabel": "Uaireanta a tugadh",
     "confirmSheetTitle": "Deimhnigh na huaireanta",
     "confirmSheetBody": "Deimhníonn an dá bhall é. Aistrítear na creidmheasanna nuair a thagann an dara deimhniú.",
@@ -668,8 +672,9 @@
     "history": {
       "request_created": "Iarratas seolta",
       "status_changed": "Athraíodh an stádas",
-      "provider_confirmed": "Dheimhnigh an duine a chabhraigh na huaireanta",
-      "requester_confirmed": "Dheimhnigh an duine a d'iarr cabhair na huaireanta"
+      "confirmed": "Uaireanta deimhnithe",
+      "dispute_resolved": "Réitithe ag comhordaitheoir",
+      "reversed": "Creidmheasanna ama tugtha ar ais"
     },
     "messageOtherParty": "Cuir teachtaireacht chuig {{name}}",
     "dispute": {
@@ -694,12 +699,28 @@
     "confirmSheetOtherConfirmed_few": "Tá {{hours}} huaire deimhnithe ag an gcomhalta eile. Má tá difríocht níos mó ná ceathrú uaire ann, seoltar an malartú seo le hathbhreithniú in ionad é a chur i gcrích.",
     "confirmSheetOtherConfirmed_many": "Tá {{hours}} n-uaire deimhnithe ag an gcomhalta eile. Má tá difríocht níos mó ná ceathrú uaire ann, seoltar an malartú seo le hathbhreithniú in ionad é a chur i gcrích.",
     "confirmSheetOtherConfirmed_other": "Tá {{hours}} uair deimhnithe ag an gcomhalta eile. Má tá difríocht níos mó ná ceathrú uaire ann, seoltar an malartú seo le hathbhreithniú in ionad é a chur i gcrích.",
-    "loadMore": "Taispeáin tuilleadh malartuithe"
+    "loadMore": "Taispeáin tuilleadh malartuithe",
+    "openListing": "Oscail an liostáil {{title}}",
+    "creditsToYou": "Is chugatsa a thagann na creidmheasanna ama.",
+    "creditsTo": "Is chuig {{name}} a théann na creidmheasanna ama.",
+    "coordinatorNoteLabel": "Nóta ón gcomhordaitheoir",
+    "waiting": {
+      "answer": "Ag fanacht ar fhreagra ó {{name}}.",
+      "coordinator": "Caithfidh comhordaitheoir é seo a fhaomhadh ar dtús.",
+      "start": "Marcálfaidh {{name}} tús an mhalartaithe nuair a thosóidh an obair.",
+      "review": "Tá comhordaitheoir ag féachaint air seo. Ní aistreofar aon chreidmheas go dtí go ndéanfar cinneadh."
+    },
+    "hoursAllowed": "Uaireanta don mhalartú seo: ó {{min}} go {{max}}.",
+    "hoursOutside": "Ní mór na huaireanta a bheith idir {{min}} agus {{max}}. Má bhí níos mó nó níos lú i gceist, tuairiscigh fadhb agus féadfaidh comhordaitheoir cabhrú leat.",
+    "decline": {
+      "title": "An iarratas seo a dhiúltú?",
+      "body": "Cuirfear {{name}} ar an eolas, agus ní féidir é seo a chealú. Má thugann tú cúis, d’fhéadfaí í a thaispeáint.",
+      "reasonLabel": "Cúis (roghnach)"
+    }
   },
   "unknownMember": "Ball anaithnid",
   "mine": {
     "title": "Mo liostálacha",
-    "description": "Gach rud a thairg tú nó a d'iarr tú, agus an féidir le baill eile é a fheiceáil.",
     "tabsLabel": "Taispeáin do liostálacha de réir stádais",
     "tab": {
       "live": "Le feiceáil",
@@ -725,7 +746,13 @@
       "closed": "Tá an liostáil seo dúnta, mar sin ní féidir le baill eile í a fheiceáil."
     },
     "rejectedReason": "An chúis a tugadh: {{reason}}",
-    "newListing": "Liostáil nua"
+    "newListing": "Liostáil nua",
+    "group": {
+      "review": "Tá riarthóir á seiceáil. Feicfidh baill eile iad nuair a fhaomhfar iad.",
+      "rejected": "Níor fhaomh riarthóir iad seo, mar sin ní féidir le baill eile iad a fheiceáil.",
+      "expired": "Tá siad seo imithe in éag. Ní féidir le baill eile iad a fheiceáil go dtí go n-athnuafaidh tú iad. Oscail ceann chun é a athnuachan.",
+      "closed": "Tá siad seo dúnta, mar sin ní féidir le baill eile iad a fheiceáil."
+    }
   },
   "thanks": {
     "title": "Go raibh maith agat!",

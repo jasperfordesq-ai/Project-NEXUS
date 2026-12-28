@@ -47,6 +47,11 @@ jest.mock('@/lib/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 674 } }),
 }));
 
+jest.mock('@/lib/hooks/useTenant', () => ({
+  useTenant: () => ({ hasFeature: () => true, hasModule: () => true }),
+  usePrimaryColor: () => '#006FEE',
+}));
+
 jest.mock('@/lib/hooks/useTheme', () => ({
   useTheme: () => ({ bg: '#fff', surface: '#f8f9fa', text: '#000', border: '#ddd' }),
 }));
@@ -66,13 +71,6 @@ jest.mock('@/components/ui/AppTopBar', () => {
   const { Text } = require('react-native');
   return function AppTopBar({ title }: { title?: string }) {
     return <Text>{title}</Text>;
-  };
-});
-jest.mock('@/components/ui/EmptyState', () => {
-  const React = require('react');
-  const { Text, View } = require('react-native');
-  return function EmptyState({ title }: { title?: string }) {
-    return <View>{title ? <Text>{title}</Text> : null}</View>;
   };
 });
 jest.mock('@/components/ui/LoadingSpinner', () => 'View');
@@ -200,5 +198,25 @@ describe('ExchangeRequestsScreen', () => {
 
     const { getByText } = render(<ExchangeRequestsScreen />);
     expect(getByText('No exchanges yet')).toBeTruthy();
+  });
+
+  it('tells the owner of a request that they asked for help, not that they are helping', () => {
+    mockUseApi.mockReturnValue(paged([{ ...AS_PROVIDER, listing: { id: 513, title: 'Lift to hospital', type: 'request' } }]));
+    const { getByText, queryByText } = render(<ExchangeRequestsScreen />);
+    expect(getByText('You asked for help')).toBeTruthy();
+    expect(queryByText('You are helping')).toBeNull();
+  });
+
+  it('does not load the list twice when it opens', () => {
+    mockRefresh.mockClear();
+    render(<ExchangeRequestsScreen />);
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it('offers no retry where exchanges are switched off', () => {
+    mockUseApi.mockReturnValue(paged([], { error: 'Exchanges are not available here', errorCode: 'FEATURE_DISABLED' }));
+    const { getByText, queryByText } = render(<ExchangeRequestsScreen />);
+    expect(getByText('Exchanges are not available here')).toBeTruthy();
+    expect(queryByText('common:buttons.retry')).toBeNull();
   });
 });
