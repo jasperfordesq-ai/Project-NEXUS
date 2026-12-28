@@ -7,9 +7,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Surface, Text } from 'heroui-native';
-import { Chip } from '@/components/ui/StatusChip';
+import { Card as HeroCard, Text } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
 
@@ -25,11 +23,13 @@ import { getBlockedUsers, unblockUser, type BlockedUser } from '@/lib/api/settin
 import { markEventsStale } from '@/lib/events/eventChanges';
 import { markListingsStale } from '@/lib/listings/listingChanges';
 import { useTheme } from '@/lib/hooks/useTheme';
-import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useTenant } from '@/lib/hooks/useTenant';
+
+/** The app itself sends a reason code (`safety_concern`), which is not something to read. */
+const REASON_CODE = /^[a-z0-9]+(_[a-z0-9]+)*$/;
 
 function formatBlockedDate(value: string | null): string {
   if (!value) return '';
@@ -68,11 +68,10 @@ function SettingsBlockedUsersScreen() {
       // 🔴 S3-15: the toast faded and the screen then said "No blocked users" and "0
       // blocked" — a confident, wrong answer with no way to try again.
       setLoadError(describeApiError(err, t('blockedUsers.loadError')));
-      showToast({ title: t('common:errors.generic'), description: describeApiError(err, t('blockedUsers.loadError')), variant: 'danger' });
     } finally {
       if (isMountedRef.current) setIsLoading(false);
     }
-  }, [t, showToast]);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -115,27 +114,7 @@ function SettingsBlockedUsersScreen() {
       <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
         <AppTopBar title={t('blockedUsers.title')} backLabel={t('common:buttons.back')} fallbackHref="/(modals)/settings" />
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }}>
-          <HeroCard className="overflow-hidden rounded-panel p-0">
-            <View className="h-1.5" style={{ backgroundColor: theme.error }} />
-            <HeroCard.Body className="gap-3 p-4">
-              <View className="flex-row items-start gap-3">
-                <View className="size-11 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(theme.error, 0.12) }}>
-                  <Ionicons name="shield-outline" size={22} color={theme.error} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Chip size="sm" variant="soft" color="danger">
-                    <Chip.Label>{t('blockedUsers.privacyBadge')}</Chip.Label>
-                  </Chip>
-                  <Text className="mt-2 text-xl font-bold" style={{ color: theme.text }}>{t('blockedUsers.title')}</Text>
-                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('blockedUsers.subtitle')}</Text>
-                </View>
-              </View>
-              {!isLoading && !loadError ? <Surface variant="secondary" className="rounded-panel-inner px-3 py-3">
-                <Text className="text-xs font-bold uppercase" style={{ color: theme.textMuted }}>{t('blockedUsers.summaryLabel')}</Text>
-                <Text className="text-base font-semibold" style={{ color: theme.text }}>{t('blockedUsers.count', { count: users.length })}</Text>
-              </Surface> : null}
-            </HeroCard.Body>
-          </HeroCard>
+          <Text className="px-1 text-sm leading-5" style={{ color: theme.textSecondary }}>{t('blockedUsers.subtitle')}</Text>
 
           {isLoading ? (
             <LoadingSpinner />
@@ -150,28 +129,30 @@ function SettingsBlockedUsersScreen() {
           ) : (
             users.map((user) => (
               <HeroCard key={user.user_id} className="rounded-panel p-0">
-                <HeroCard.Body className="gap-3 p-4">
+                <HeroCard.Body className="gap-2 p-3">
                   <View className="flex-row items-center gap-3">
-                    <Avatar uri={user.avatar_url} name={user.name} size={46} />
+                    <Avatar uri={user.avatar_url} name={user.name} size={42} />
                     <View className="min-w-0 flex-1">
-                      <Text className="text-base font-semibold" style={{ color: theme.text }} numberOfLines={1}>{user.name}</Text>
-                      <Text className="text-xs" style={{ color: theme.textSecondary }}>
-                        {t('blockedUsers.blockedOn', { date: formatBlockedDate(user.blocked_at) })}
-                      </Text>
+                      <Text className="text-base font-semibold" style={{ color: theme.text }}>{user.name}</Text>
+                      {user.blocked_at ? (
+                        <Text className="text-xs" style={{ color: theme.textSecondary }}>
+                          {t('blockedUsers.blockedOn', { date: formatBlockedDate(user.blocked_at) })}
+                        </Text>
+                      ) : null}
                     </View>
+                    {/* Not red: unblocking gives something back and can be undone by blocking again. */}
+                    <HeroButton
+                      variant="secondary"
+                      onPress={() => confirmUnblock(user)}
+                      isDisabled={unblockingId !== null}
+                      accessibilityLabel={t('blockedUsers.unblockNamed', { name: user.name })}
+                    >
+                      <HeroButton.Label>{unblockingId === user.user_id ? t('blockedUsers.unblocking') : t('blockedUsers.unblock')}</HeroButton.Label>
+                    </HeroButton>
                   </View>
-                  {user.reason ? (
-                    <Surface variant="secondary" className="rounded-panel-inner px-3 py-2">
-                      <Text className="text-xs" style={{ color: theme.textSecondary }}>{user.reason}</Text>
-                    </Surface>
+                  {user.reason && !REASON_CODE.test(user.reason) ? (
+                    <Text className="text-xs leading-4" style={{ color: theme.textSecondary }}>{user.reason}</Text>
                   ) : null}
-                  <HeroButton
-                    variant="danger"
-                    onPress={() => confirmUnblock(user)}
-                    isDisabled={unblockingId !== null}
-                  >
-                    <HeroButton.Label>{unblockingId === user.user_id ? t('blockedUsers.unblocking') : t('blockedUsers.unblock')}</HeroButton.Label>
-                  </HeroButton>
                 </HeroCard.Body>
               </HeroCard>
             ))

@@ -72,6 +72,9 @@ class NotificationService
      */
     private const GROUP_ITEM_LIMIT = 10;
 
+    /** How many of a group's newest rows are read to find who was involved. */
+    private const GROUP_ROW_LIMIT = 50;
+
     public function __construct(
         private readonly Notification $notification,
     ) {}
@@ -175,23 +178,19 @@ class NotificationService
         $limit = min((int) ($filters['limit'] ?? 20), 100);
         $cursor = $filters['cursor'] ?? null;
 
-        $query = $this->notification->newQuery()->where('user_id', $userId);
-        if (! empty($filters['unread_only'])) {
-            $query->unread();
-        }
-        if (! empty($filters['type'])) {
-            $this->applyCategoryFilter($query, (string) $filters['type']);
-        }
-        if ($cursor !== null) {
-            $cursorId = base64_decode((string) $cursor, true);
-            if ($cursorId !== false) {
-                $query->where('id', '<', (int) $cursorId);
-            }
-        }
+        $cursorId = $cursor !== null ? base64_decode((string) $cursor, true) : false;
 
-        // Pull a wider window so grouping has rows to collapse, then paginate the
-        // grouped result down to $limit.
-        $raw = $query->orderByDesc('id')->limit(200)->get();
+        $scoped = function () use ($userId, $filters): Builder {
+            $query = $this->notification->newQuery()->where('user_id', $userId);
+            if (! empty($filters['unread_only'])) {
+                $query->unread();
+            }
+            if (! empty($filters['type'])) {
+                $this->applyCategoryFilter($query, (string) $filters['type']);
+            }
+
+            return $query;
+        };
 
         // 🔴 A group needs a shared LINK, not just a shared type.
         //
@@ -203,21 +202,76 @@ class NotificationService
         // nothing in common but their type. Grouping is for "Alice and 4 others liked your
         // post" — several notifications about ONE thing. Without a link there is no one
         // thing, so those rows stay separate, which is what they always were.
-        $groups = [];
-        $ungrouped = [];
-        foreach ($raw as $n) {
-            $link = trim((string) ($n->link ?? ''));
-            if ($link === '') {
-                $ungrouped[] = $n;
-                continue;
+        $typeSql = "COALESCE(type, 'system')";
+        $linkSql = "TRIM(COALESCE(link, ''))";
+        $singleSql = "CASE WHEN {$linkSql} = '' THEN id ELSE 0 END";
+
+        // 🔴 The DATABASE pages over whole groups (28 Dec 2026).
+        //
+        // This used to read the newest 200 rows below the cursor, collapse them in PHP and
+        // page the result. The cursor is a row id, so a group shown on page 1 came back on
+        // page 2 with whatever older rows it had; and when 200 rows collapsed into fewer
+        // than a page of groups, `has_more` was false and everything older could never be
+        // reached, although it still counted as unread. A group now belongs to exactly one
+        // page, the one its newest row falls on, and its count is the real one.
+        $page = $scoped()->toBase()
+            ->selectRaw("{$typeSql} AS group_type, {$linkSql} AS group_link, {$singleSql} AS single_id")
+            ->selectRaw('MAX(id) AS latest_id, COUNT(*) AS row_count')
+            ->selectRaw('SUM(CASE WHEN is_read = 1 THEN 0 ELSE 1 END) AS unread_count')
+            ->groupBy('group_type', 'group_link', 'single_id')
+            ->when($cursorId !== false, static fn ($q) => $q->having('latest_id', '<', (int) $cursorId))
+            ->orderByDesc('latest_id')
+            ->limit($limit + 1)
+            ->get();
+
+        $hasMore = $page->count() > $limit;
+        $page = $page->take($limit)->values();
+
+        // The newest rows of each group on this page, so it can be expanded and name who
+        // was involved. Bounded: a group can hold thousands.
+        $rowIds = $page->pluck('latest_id')->map(static fn ($id) => (int) $id)->all();
+        $latestIdByRow = array_combine($rowIds, $rowIds);
+        $multi = $page->filter(static fn ($g) => (int) $g->row_count > 1);
+        if ($multi->isNotEmpty()) {
+            $ranked = $scoped()->toBase()
+                ->selectRaw("id, MAX(id) OVER (PARTITION BY {$typeSql}, {$linkSql}) AS latest_id")
+                ->selectRaw("ROW_NUMBER() OVER (PARTITION BY {$typeSql}, {$linkSql} ORDER BY id DESC) AS position")
+                ->where(static function ($q) use ($multi, $typeSql, $linkSql): void {
+                    foreach ($multi as $g) {
+                        $q->orWhereRaw("({$typeSql} = ? AND {$linkSql} = ?)", [$g->group_type, $g->group_link]);
+                    }
+                });
+            $members = \Illuminate\Support\Facades\DB::query()
+                ->fromSub($ranked, 'ranked')
+                ->where('position', '<=', self::GROUP_ROW_LIMIT)
+                ->get(['id', 'latest_id']);
+            foreach ($members as $member) {
+                $latestIdByRow[(int) $member->id] = (int) $member->latest_id;
             }
-            $key = ($n->type ?? 'system') . ':' . $link;
-            $groups[$key][] = $n;
         }
-        // Linkless rows are singles by definition; give each its own key so the loop below
-        // treats them the way it already treats a group of one.
-        foreach ($ungrouped as $n) {
-            $groups['single:' . $n->id] = [$n];
+
+        $rowsByLatestId = [];
+        $models = $this->notification->newQuery()
+            ->where('user_id', $userId)
+            ->whereIn('id', array_keys($latestIdByRow))
+            ->orderByDesc('id')
+            ->get();
+        foreach ($models as $n) {
+            $rowsByLatestId[$latestIdByRow[(int) $n->id]][] = $n;
+        }
+
+        $groups = [];
+        $groupTotals = [];
+        foreach ($page as $g) {
+            $rows = $rowsByLatestId[(int) $g->latest_id] ?? [];
+            if ($rows === []) {
+                continue; // deleted between the two reads
+            }
+            $key = (string) $g->group_link === ''
+                ? 'single:' . $g->latest_id
+                : $g->group_type . ':' . $g->group_link;
+            $groups[$key] = $rows;
+            $groupTotals[$key] = ['count' => (int) $g->row_count, 'unread' => (int) $g->unread_count];
         }
 
         // First pass: precompute each grouped notification's top-3 actor IDs and
@@ -266,13 +320,7 @@ class NotificationService
                 continue;
             }
 
-            $allRead = true;
-            foreach ($rows as $r) {
-                if (! $r->is_read) {
-                    $allRead = false;
-                    break;
-                }
-            }
+            $allRead = $groupTotals[$key]['unread'] === 0;
 
             // Hydrate actors from the prefetched map, preserving most-recent-first
             // order (rows are id DESC, so $groupActorIds already reflects that).
@@ -282,13 +330,13 @@ class NotificationService
                 if ($u) {
                     $actors[] = [
                         'id' => (int) $u->id,
-                        'name' => $u->name ?: UserDisplayName::resolve($u),
+                        'name' => UserDisplayName::resolve($u),
                         'avatar_url' => $u->avatar_url,
                     ];
                 }
             }
 
-            $count = count($rows);
+            $count = $groupTotals[$key]['count'];
             $item = $latest->toArray();
             $item['is_grouped'] = true;
             $item['group_key'] = $key;
@@ -330,15 +378,11 @@ class NotificationService
             $result[] = $item;
         }
 
-        // Most-recent first by the latest id in each group.
-        usort($result, static fn ($a, $b) => ($b['id'] ?? 0) <=> ($a['id'] ?? 0));
-
-        $hasMore = count($result) > $limit;
-        $paginated = array_slice($result, 0, $limit);
-        $lastId = $paginated !== [] ? (int) ($paginated[count($paginated) - 1]['id'] ?? 0) : 0;
+        // Already newest first: the page was ordered by each group's latest id.
+        $lastId = (int) ($page->last()->latest_id ?? 0);
 
         return [
-            'items'    => $paginated,
+            'items'    => $result,
             'cursor'   => $hasMore && $lastId > 0 ? base64_encode((string) $lastId) : null,
             'has_more' => $hasMore,
         ];

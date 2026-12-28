@@ -66,6 +66,14 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
 
+// Whether the account has a password; `null` is "not known", which keeps the usual form.
+let mockHasPassword: boolean | null = null;
+jest.mock('@/lib/hooks/useHasPassword', () => ({ useHasPassword: () => mockHasPassword }));
+jest.mock('@/components/settings/NoPasswordCard', () => {
+  const { Text } = require('react-native');
+  return function MockNoPasswordCard() { return <Text>no password card</Text>; };
+});
+
 jest.mock('@/lib/hooks/useTheme', () => ({
   useTheme: () => ({
     text: '#111827',
@@ -95,6 +103,7 @@ jest.mock('@/components/ui/AppToast', () => ({
 const mockDelete = deleteAccount as jest.MockedFunction<typeof deleteAccount>;
 
 beforeEach(() => {
+  mockHasPassword = null;
   mockSessionIsCurrent.mockReturnValue(true);
   jest.clearAllMocks();
 });
@@ -134,6 +143,12 @@ describe('SettingsDeleteAccountScreen', () => {
     for (const key of ['profile', 'listings', 'messages', 'credits', 'signIn']) {
       expect(screen.getByTestId(`delete-account-consequence-${key}`)).toBeTruthy();
     }
+  });
+
+  it('still says what deletion does to a member without a password, and how to get one', () => {
+    mockHasPassword = false;
+    const screen = render(<SettingsDeleteAccountScreen />);
+    expect(screen.getByText('no password card')).toBeTruthy();
   });
 
   it('sends nothing with an empty form', async () => {

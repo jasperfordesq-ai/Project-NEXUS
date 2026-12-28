@@ -1,10 +1,7 @@
 {
   "title": "Socruithe",
-  "eyebrow": "Sainroghanna",
-  "subtitle": "Bainistigh fógraí, slándáil, agus faisnéis aipe.",
   "appearance": {
     "title": "Cuma",
-    "hint": "Roghnaigh conas a bhreathnaíonn an aip ar an ngléas seo.",
     "mode": {
       "system": "Córas",
       "systemHint": "Meaitseáil socruithe do ghléis",
@@ -15,10 +12,8 @@
     }
   },
   "changePasswordTitle": "Athraigh pasfhocal",
-  "pushNotifications": "Brúigh Fógraí",
-  "pushHint": "Roghnaigh cén ghníomhaíocht ar féidir a thaispeáint mar fhógraí gléis.",
+  "pushNotifications": "Fógraí ar an bhfón seo",
   "emailNotifications": "Fógraí Ríomhphoist",
-  "emailHint": "Roghnaigh cé na nuashonruithe ar cheart dóibh teacht trí ríomhphost freisin.",
   "push": {
     "device": "Ceadaigh fógraí ar an ngléas seo",
     "promotions": "Fógraí cur chun cinn",
@@ -33,16 +28,16 @@
     "messages": "Teachtaireachtaí",
     "connections": "Naisc",
     "transactions": "Idirbhearta creidmheasa ama",
-    "reviews": "Léirmheasanna"
+    "reviews": "Léirmheasanna",
+    "events": "Imeachtaí",
+    "listings": "Freagraí ar do liostuithe",
+    "achievements": "Suaitheantais agus leibhéil"
   },
   "saveError": "Níorbh fhéidir an socrú a shábháil. Triail arís le do thoil.",
   "about": "Faoi",
-  "aboutHint": "Leagan na haipe agus ceadúnú foinse oscailte.",
   "version": "Leagan",
   "unknownVersion": "Anaithnid",
   "license": "Ceadúnas",
-  "security": "Slándáil",
-  "securityHint": "Coinnigh rochtain do chuntais cothrom le dáta.",
   "twoFactor": {
     "title": "Fíordheimhniú dhá fhachtóir",
     "settingsHint": "Iarr cód ó aip fíordheimhnithe chomh maith le d’fhocal faire.",
@@ -100,7 +95,6 @@
   },
   "changePassword": "Athraigh Pasfhocal",
   "password": {
-    "eyebrow": "Slándáil cuntais",
     "title": "Athraigh Pasfhocal",
     "hint": "Cuir isteach do phasfhocal reatha, ansin roghnaigh ceann nua.",
     "currentLabel": "Pasfhocal reatha",
@@ -117,7 +111,6 @@
     "footerMissing": "Líon isteach na trí réimse chun leanúint ar aghaidh.",
     "footerMismatch": "Ní mheaitseálann an pasfhocal nua agus an deimhniú go fóill.",
     "success": "Pasfhocal athraithe",
-    "successMessage": "D'éirigh le nuashonrú do phasfhocal.",
     "successSignIn": "Athraíodh do phasfhocal. Sínigh isteach arís le do phasfhocal nua.",
     "unconfirmedTitle": "Seiceáil do phasfhocal",
     "unconfirmedMessage": "Níorbh fhéidir linn a dheimhniú ar críochnaíodh an t-athrú. Sínigh isteach arís agus bain triail as do phasfhocal nua ar dtús. Mura nglactar leis, úsáid do phasfhocal roimhe seo.",
@@ -174,32 +167,26 @@
     "hint": "Tosaigh nó athbhreithnigh stádas do dheimhnithe aitheantais Stripe."
   },
   "account": "Cuntas",
-  "accountHint": "Próifíl, deimhniú aitheantais agus slándáil cuntais.",
-  "notifications": "Fógraí",
   "editProfile": "Cuir próifíl in eagar",
-  "editProfileHint": "Nuashonraigh do phróifíl phoiblí, do shonraí teagmhála agus d'íomhá phróifíle.",
-  "changePasswordHint": "Athraigh an focal faire a úsáideann tú chun síniú isteach.",
   "privacy": {
     "title": "Príobháideachas",
-    "hint": "Rialaigh cé atá in ann tú a aimsiú, féachaint agus teagmháil a dhéanamh leat.",
     "profileVisibility": "Infheictheacht próifíle",
-    "changeVisibility": "Athraigh",
     "searchIndexing": "Feiceáil i gcuardach ball",
     "saveError": "Níorbh fhéidir socruithe príobháideachais a shábháil. Bain triail eile as le do thoil.",
     "visibility": {
       "public": "Le feiceáil go poiblí",
       "members": "Le feiceáil ag baill sínithe isteach",
       "connections": "Le feiceáil ar do naisc"
+    },
+    "visibilityShort": {
+      "public": "Gach duine",
+      "members": "Baill",
+      "connections": "Mo naisc"
     }
   },
   "blockedUsers": {
     "title": "Úsáideoirí faoi chosc",
-    "settingsHint": "Athbhreithnigh na baill a chuir tú faoi chosc agus bain an cosc díobh más gá.",
-    "privacyBadge": "Rialú príobháideachais",
     "subtitle": "Ní féidir le baill atá faoi chosc teagmháil a dhéanamh leat ná idirghníomhú le do phróifíl.",
-    "summaryLabel": "Baill faoi chosc",
-    "count": "Cuireadh {{count}} faoi chosc",
-    "loading": "Úsáideoirí faoi chosc á lódáil...",
     "empty": "Níl aon úsáideoir faoi chosc",
     "emptyDesc": "Beidh daoine a chuireann tú faoi chosc le feiceáil anseo.",
     "blockedOn": "Cuireadh faoi chosc ar {{date}}",
@@ -210,60 +197,37 @@
     "unblockedDesc": "Baineadh an cosc de {{name}}.",
     "loadError": "Níorbh fhéidir úsáideoirí faoi chosc a lódáil. Bain triail eile as.",
     "unblockError": "Níorbh fhéidir an cosc a bhaint den úsáideoir seo. Bain triail eile as.",
-    "unblocking": "An cosc á bhaint..."
+    "unblocking": "An cosc á bhaint...",
+    "unblockNamed": "Bain an cosc de {{name}}"
   },
   "dataExport": {
-    "title": "Easpórtáil sonraí",
-    "settingsHint": "Iarr cóip de shonraí do chuntais agus féach ar easpórtálacha le déanaí.",
-    "privacyBadge": "Sonraí cuntais",
-    "subtitle": "Íoslódáil cóip iniompartha de na sonraí pearsanta atá stóráilte do do chuntas.",
-    "intro": "D'fhéadfadh sonraí próifíle, stair malartuithe, teachtaireachtaí, sainroghanna agus gníomhaíocht ghaolmhar a bheith san easpórtáil.",
+    "title": "Íoslódáil mo chuid sonraí",
+    "intro": "Faigh cóip dá bhfuil á choinneáil fút: do phróifíl, malartuithe, teachtaireachtaí, socruithe agus gníomhaíocht eile.",
     "warning": "Coinnigh comhaid easpórtáilte príobháideach. D'fhéadfadh faisnéis phearsanta nó íogair a bheith iontu.",
-    "loading": "Stair easpórtála á lódáil...",
     "loadError": "Níorbh fhéidir stair easpórtála a lódáil. Bain triail eile as.",
-    "requestButton": "Iarr easpórtáil",
-    "requesting": "Easpórtáil á hiarraidh...",
-    "requested": "Iarradh an easpórtáil",
-    "requestedBody": "Cuireadh d'iarratas easpórtála isteach. Athnuaigh an scáileán seo chun an stair is déanaí a fheiceáil.",
-    "requestError": "Níorbh fhéidir d'easpórtáil a iarraidh. Bain triail eile as.",
+    "requestButton": "Íoslódáil",
+    "requesting": "Do chomhad á ullmhú…",
+    "requestError": "Níorbh fhéidir do chuid sonraí a íoslódáil. Bain triail eile as.",
     "format": {
-      "label": "Formáid easpórtála",
+      "label": "Cineál comhaid",
       "json": "JSON",
-      "jsonHelp": "Is fearr é le haghaidh iniomparthachta agus cúltacaí atá inléite ag ríomhaire.",
+      "jsonHelp": "Comhad amháin, le léamh ag ríomhchlár eile.",
       "zip": "Cartlann ZIP",
-      "zipHelp": "Is fearr é nuair a bhíonn comhaid iomadúla san easpórtáil."
+      "zipHelp": "An comhad céanna, mar aon le treoir ghearr ar a bhfuil ann."
     },
     "history": {
-      "title": "Stair easpórtála",
-      "count": "{{count}} easpórtáil",
-      "count_one": "{{count}} easpórtáil",
-      "count_two": "{{count}} easpórtáil",
-      "count_few": "{{count}} easpórtáil",
-      "count_many": "{{count}} n-easpórtáil",
-      "empty": "Níl aon easpórtáil ann fós",
-      "emptyDesc": "Beidh d'iarratais easpórtála chríochnaithe le feiceáil anseo."
+      "title": "Íoslódálacha roimhe seo",
+      "empty": "Níl aon cheann ann fós"
     },
-    "downloaded": "Tá d’easpórtáil réidh",
-    "downloadedBody": "Íoslódáladh an chartlann agus osclaíodh í sa bhileog chomhroinnte, le go bhféadfá í a shábháil nó a sheoladh chuig aip eile."
+    "downloaded": "Tá do chomhad réidh",
+    "downloadedBody": "Roghnaigh cá sábhálfar é nó cé chuige a seolfar é."
   },
   "translation": {
-    "preferencesTitle": "Roghanna ábhair",
-    "preferencesHint": "Teanga, aistriúchán agus ord an fhotha.",
-    "title": "Roghanna aistriúcháin",
-    "settingsHint": "Rialaigh aistriúchán uathoibríoch agus ord an fhotha.",
-    "badge": "Uirlisí teanga",
-    "subtitle": "Roghnaigh an chaoi a dtaispeántar ábhar ilteangach ar fud d'aip mhóibíligh.",
-    "feedTitle": "Ord an fhotha",
+    "title": "Aistriúchán",
     "latestFeed": "Taispeáin an ghníomhaíocht is déanaí ar dtús",
-    "latestFeedHint": "Cuir é seo ar siúl chun tús áite a thabhairt d'imeachtaí in ord ama seachas rangú pearsantaithe.",
-    "autoTitle": "Aistriúchán uathoibríoch",
     "autoTranslate": "Aistrigh postálacha agus liostuithe go huathoibríoch",
     "autoTranslateHint": "Nuair atá sé cumasaithe, taispeántar go huathoibríoch ábhar atá aistrithe cheana féin go dtí an teanga atá roghnaithe agat.",
     "targetLocale": "Aistrigh go",
-    "save": "Sábháil roghanna",
-    "saving": "Roghanna á sábháil...",
-    "saved": "Sábháladh na roghanna",
-    "savedBody": "Nuashonraíodh do roghanna teanga agus aistriúcháin.",
     "loadError": "Níorbh fhéidir roghanna aistriúcháin a lódáil. Bain triail eile as.",
     "saveError": "Níorbh fhéidir roghanna aistriúcháin a shábháil. Bain triail eile as.",
     "locales": {
@@ -279,8 +243,6 @@
   "linkedAccounts": {
     "title": "Cuntais nasctha",
     "settingsHint": "Bainistigh rochtain teaghlaigh, chleithiúnaí nó tharmligthe ar chuntas.",
-    "eyebrow": "Rochtain tharmligthe",
-    "subtitle": "Iarr agus bainistigh caidrimh idir cuntais le ceadanna soiléire.",
     "addTitle": "Iarr rochtain ar chuntas nasctha",
     "addDescription": "Seol iarratas trí ríomhphost chuig ball de do phobal. Is féidir leo é a cheadú sula gcuirtear an rochtain i ngníomh.",
     "emailLabel": "Ríomhphost an bhaill",
@@ -352,7 +314,8 @@
         "other": "Gníomhaíocht"
       }
     },
-    "staffRecordedNote": "Roghnaigh {{name}} na leibhéil seo. Ní féidir ach leo iad a athrú, óna suíomhanna cosanta féin."
+    "staffRecordedNote": "Roghnaigh {{name}} na leibhéil seo. Ní féidir ach leo iad a athrú, óna suíomhanna cosanta féin.",
+    "requestSent": "Seoladh an t-iarratas"
   },
   "biometricLock": {
     "title": "Díghlasáil le méarlorg nó aghaidh",
@@ -372,8 +335,6 @@
   },
   "deleteAccount": {
     "title": "Scrios cuntas",
-    "settingsHint": "Scrios do chuntas agus do shonraí pearsanta go buan",
-    "permanentBadge": "Buan",
     "warning": "Ní féidir seo a chur ar ceal",
     "warningBody": "Baineann scriosadh do chuntais do shonraí pearsanta den phobal seo láithreach. Ní féidir iad a fháil ar ais.",
     "consequences": {
@@ -403,13 +364,12 @@
   },
   "language": {
     "title": "Teanga na haipe",
-    "hint": "Roghnaigh an teanga a úsáideann an aip ar an ngléas seo.",
-    "optionHint": "Teanga an chomhéadain",
-    "current": "Roghnaithe faoi láthair"
+    "hint": "Úsáidfear an teanga seo sna ríomhphoist agus sna fógraí freisin, má chuireann do phobal ar fáil í.",
+    "choose": "Roghnaigh teanga",
+    "accountNotChanged": "Athraíodh teanga na haipe. Fanfaidh do chuid ríomhphost sa teanga ina raibh siad."
   },
   "haptics": {
-    "title": "Creathadh",
-    "hint": "Tabhair crith gairid nuair a bhrúnn tú príomhchnaipe nó cnaipe scriosta."
+    "title": "Creathadh"
   },
   "safeguarding": {
     "title": "Sainroghanna cosanta",
@@ -432,5 +392,43 @@
     "addConfirmYes": "Cuir leis é",
     "added": "Curtha leis. Tá an tacaíocht seo ar siúl anois.",
     "addError": "Níorbh fhéidir é sin a chur leis. Níor athraíodh aon rud."
+  },
+  "signInSecurity": "Síniú isteach agus slándáil",
+  "appSection": "An aip",
+  "notificationSettings": {
+    "title": "Socruithe fógraí",
+    "hint": "Cad a thagann chuig an bhfón seo agus chuig do ríomhphost",
+    "matches": "Fógraí faoi mheaitseálacha",
+    "partners": "Gníomhaíocht ó phobail chomhpháirtíochta"
+  },
+  "summaries": {
+    "title": "Achoimrí ríomhphoist",
+    "community": "Achoimre mhíosúil ar an bpobal",
+    "achievements": "Achoimre ar d’éachtaí",
+    "listings": "Tairiscintí agus iarratais nua",
+    "communityChoice": "Socrú an phobail: {{frequency}}",
+    "groups": "Gníomhaíocht i do ghrúpaí",
+    "groupsHint": "Ní bhaineann sé seo le teachtaireachtaí ná le hiarratais ar nasc.",
+    "frequency": {
+      "off": "Múchta",
+      "instant": "Láithreach",
+      "daily": "Laethúil",
+      "weekly": "Seachtainiúil",
+      "monthly": "Míosúil"
+    }
+  },
+  "organisationEmails": {
+    "title": "Ríomhphoist eagraíochta",
+    "payments": "Íocaíochtaí",
+    "transfers": "Aistrithe creidmheasanna ama",
+    "membership": "Baill ag teacht agus ag imeacht",
+    "admin": "Riarachán"
+  },
+  "noPassword": {
+    "title": "Níl pasfhocal agat fós",
+    "body": "Síníonn tú isteach le Google nó le cuntas eile. Teastaíonn pasfhocal uait ar dtús chun é seo a dhéanamh. Is féidir linn nasc a sheoladh chugat ar ríomhphost chun ceann a shocrú.",
+    "action": "Seol nasc chugam",
+    "sent": "Féach ar do ríomhphost. Nuair a úsáideann tú an nasc, sínítear amach thú i ngach áit, mar sin sínigh isteach arís ina dhiaidh sin le do phasfhocal nua.",
+    "failed": "Níorbh fhéidir an ríomhphost a sheoladh. Bain triail eile as."
   }
 }

@@ -303,6 +303,104 @@ class NotificationsControllerTest extends TestCase
             ->assertJsonPath('data.0.body', 'Deux personnes participent à votre événement.');
     }
 
+    /**
+     * A group belongs to ONE page. The cursor is a row id, so a group shown on page 1 used
+     * to come back on page 2 with its older rows, as if it were something new.
+     */
+    public function test_a_group_never_comes_back_on_a_later_page(): void
+    {
+        $user = $this->authenticatedUser();
+        $this->insertNotifications($user->id, 4, ['type' => 'post_like', 'link' => '/feed/1']);
+        $this->insertNotifications($user->id, 3, ['type' => 'achievement', 'link' => null]);
+        // The newest row of the group, so the group leads page 1 and its older rows are
+        // below every single.
+        $this->insertNotifications($user->id, 1, ['type' => 'post_like', 'link' => '/feed/1']);
+
+        [$pages, $rows] = $this->readEveryGroupedPage(2);
+
+        $this->assertSame(2, $pages);
+        $this->assertCount(4, $rows);
+        $this->assertSame('post_like:/feed/1', $rows[0]['group_key']);
+        $this->assertSame(5, $rows[0]['group_count']);
+        $this->assertCount(4, array_unique(array_column($rows, 'id')));
+    }
+
+    /**
+     * 🔴 More than 200 rows collapsing into a few groups used to end the list there:
+     * everything older was unreachable, while still counting as unread.
+     */
+    public function test_older_notifications_stay_reachable_behind_a_very_large_group(): void
+    {
+        $user = $this->authenticatedUser();
+        $this->insertNotifications($user->id, 1, ['type' => 'system', 'link' => '/settings', 'message' => 'The oldest one']);
+        $this->insertNotifications($user->id, 230, ['type' => 'post_like', 'link' => '/feed/1']);
+
+        [, $rows] = $this->readEveryGroupedPage(25);
+
+        $this->assertCount(2, $rows);
+        $this->assertSame(230, $rows[0]['group_count']);
+        $this->assertCount(10, $rows[0]['group_items']);
+        $this->assertSame(220, $rows[0]['remaining_count']);
+        $this->assertSame('The oldest one', $rows[1]['message']);
+        $this->assertFalse($rows[1]['is_grouped']);
+    }
+
+    public function test_a_group_is_unread_when_only_an_old_member_of_it_is(): void
+    {
+        $user = $this->authenticatedUser();
+        $this->insertNotifications($user->id, 1, ['type' => 'post_like', 'link' => '/feed/1', 'is_read' => false]);
+        $this->insertNotifications($user->id, 60, ['type' => 'post_like', 'link' => '/feed/1', 'is_read' => true]);
+
+        $this->apiGet('/v2/notifications/grouped')
+            ->assertOk()
+            ->assertJsonPath('data.0.group_count', 61)
+            ->assertJsonPath('data.0.all_read', false);
+    }
+
+    public function test_the_grouped_list_can_show_unread_only(): void
+    {
+        $user = $this->authenticatedUser();
+        $this->insertNotifications($user->id, 2, ['type' => 'post_like', 'link' => '/feed/1', 'is_read' => true]);
+        $this->insertNotifications($user->id, 1, ['type' => 'post_like', 'link' => '/feed/2', 'is_read' => false]);
+
+        $this->apiGet('/v2/notifications/grouped?unread_only=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.link', '/feed/2');
+    }
+
+    /** @param array<string, mixed> $values */
+    private function insertNotifications(int $userId, int $count, array $values): void
+    {
+        $row = array_merge([
+            'tenant_id' => $this->testTenantId,
+            'user_id' => $userId,
+            'message' => 'A notification',
+            'is_read' => false,
+            'created_at' => now(),
+        ], $values);
+
+        DB::table('notifications')->insert(array_fill(0, $count, $row));
+    }
+
+    /** @return array{0: int, 1: array<int, array<string, mixed>>} */
+    private function readEveryGroupedPage(int $perPage): array
+    {
+        $rows = [];
+        $pages = 0;
+        $cursor = null;
+        do {
+            $response = $this->apiGet(
+                "/v2/notifications/grouped?per_page={$perPage}" . ($cursor !== null ? '&cursor=' . urlencode($cursor) : '')
+            )->assertOk();
+            $rows = array_merge($rows, $response->json('data'));
+            $cursor = $response->json('meta.cursor');
+            $pages++;
+        } while ($response->json('meta.has_more') && $cursor !== null && $pages < 20);
+
+        return [$pages, $rows];
+    }
+
     // ------------------------------------------------------------------
     //  MARK ALL READ
     // ------------------------------------------------------------------

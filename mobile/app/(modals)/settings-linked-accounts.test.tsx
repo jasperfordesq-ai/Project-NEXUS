@@ -218,7 +218,6 @@ describe('SettingsLinkedAccountsRoute', () => {
   it('renders managed and manager linked account relationships', () => {
     const { getByText } = render(<SettingsLinkedAccountsRoute />);
 
-    expect(getByText('Linked accounts')).toBeTruthy();
     expect(getByText('Alex Managed')).toBeTruthy();
     expect(getByText('Morgan Manager')).toBeTruthy();
     expect(getByText('View activity')).toBeTruthy();

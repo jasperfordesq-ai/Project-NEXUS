@@ -12,7 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import KeyboardAvoidingView from '@/components/ui/KeyboardAvoidingView';
-import { Ionicons } from '@/components/ui/Icon';
 import * as Haptics from '@/lib/haptics';
 import { Card as HeroCard, Description, Text } from 'heroui-native';
 
@@ -21,19 +20,20 @@ import { useTranslation } from 'react-i18next';
 import { updatePassword } from '@/lib/api/profile';
 import { ApiResponseError } from '@/lib/api/client';
 import { describeApiError } from '@/lib/api/describeApiError';
-import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
+import { useTenant } from '@/lib/hooks/useTenant';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { useHasPassword } from '@/lib/hooks/useHasPassword';
 import { useTheme } from '@/lib/hooks/useTheme';
-import { withAlpha } from '@/lib/utils/color';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import FormActionFooter from '@/components/ui/FormActionFooter';
 import Input from '@/components/ui/Input';
+import NoPasswordCard from '@/components/settings/NoPasswordCard';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 
 function ChangePasswordScreenInner() {
   const { t } = useTranslation(['settings', 'common']);
-  const primary = usePrimaryColor();
+  const hasPassword = useHasPassword();
   const theme = useTheme();
   const { show: showToast } = useAppToast();
   const { endSessionLocally, captureSessionGuard } = useAuth();
@@ -116,6 +116,9 @@ function ChangePasswordScreenInner() {
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
       <AppTopBar title={t('password.title')} backLabel={t('common:buttons.back')} fallbackHref="/(modals)/settings" />
+      {hasPassword === false ? (
+        <ScrollView contentContainerStyle={{ padding: 16 }}><NoPasswordCard /></ScrollView>
+      ) : (
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -126,25 +129,11 @@ function ChangePasswordScreenInner() {
           keyboardShouldPersistTaps="handled"
         >
 
-          <HeroCard className="overflow-hidden rounded-panel p-0">
-            <View className="h-1.5" style={{ backgroundColor: primary }} />
-            <HeroCard.Body className="gap-4 p-4">
-              <View className="flex-row items-start gap-3">
-                <View className="size-13 items-center justify-center rounded-3xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                  <Ionicons name="shield-checkmark-outline" size={25} color={primary} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('password.eyebrow')}</Text>
-                  <Text className="text-2xl font-bold" style={{ color: theme.text }}>{t('password.title')}</Text>
-                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('password.hint')}</Text>
-                </View>
-              </View>
-            </HeroCard.Body>
-          </HeroCard>
-
           <HeroCard className="rounded-panel p-0">
             <HeroCard.Body className="gap-4 p-4">
+              <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('password.hint')}</Text>
               <PasswordField
+                autoComplete="current-password"
                 label={t('password.currentLabel')}
                 placeholder={t('password.currentPlaceholder')}
                 value={currentPassword}
@@ -154,6 +143,7 @@ function ChangePasswordScreenInner() {
                 theme={theme}
               />
               <PasswordField
+                autoComplete="new-password"
                 label={t('password.newLabel')}
                 placeholder={t('password.newPlaceholder')}
                 value={newPassword}
@@ -164,6 +154,7 @@ function ChangePasswordScreenInner() {
                 theme={theme}
               />
               <PasswordField
+                autoComplete="new-password"
                 label={t('password.confirmLabel')}
                 placeholder={t('password.confirmPlaceholder')}
                 value={confirmPassword}
@@ -191,6 +182,7 @@ function ChangePasswordScreenInner() {
           onSecondary={() => router.back()}
         />
       </KeyboardAvoidingView>
+      )}
     </SafeAreaView>
   );
 }
@@ -203,6 +195,7 @@ function PasswordField({
   error,
   helper,
   editable,
+  autoComplete,
   theme,
 }: {
   label: string;
@@ -212,6 +205,7 @@ function PasswordField({
   error?: string;
   helper?: string;
   editable: boolean;
+  autoComplete: 'current-password' | 'new-password';
   theme: ReturnType<typeof useTheme>;
 }) {
   return (
@@ -223,6 +217,7 @@ function PasswordField({
         placeholder={placeholder}
         placeholderTextColor={theme.textMuted}
         secureTextEntry
+        autoComplete={autoComplete}
         autoCapitalize="none"
         autoCorrect={false}
         value={value}

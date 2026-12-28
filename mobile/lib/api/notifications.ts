@@ -88,9 +88,10 @@ export interface NotificationCounts {
   system: number;
 }
 
-/** GET /api/v2/notifications — paginated notification list */
-export function getNotifications(cursor?: string | null): Promise<NotificationListResponse> {
+/** GET /api/v2/notifications/grouped — paginated notification list */
+export function getNotifications(cursor?: string | null, unreadOnly = false): Promise<NotificationListResponse> {
   const params: Record<string, string> = { per_page: '25' };
+  if (unreadOnly) params.unread_only = '1';
   if (cursor) params.cursor = cursor;
   return api.get<NotificationListResponse>(`${API_V2}/notifications/grouped`, params);
 }
@@ -117,4 +118,9 @@ export function markGroupRead(groupKey: string): Promise<void> {
 /** DELETE /api/v2/notifications/{id} */
 export function deleteNotification(id: number): Promise<void> {
   return api.delete<void>(`${API_V2}/notifications/${id}`);
+}
+
+/** DELETE /api/v2/notifications — every notification this member has */
+export function deleteAllNotifications(): Promise<void> {
+  return api.delete<void>(`${API_V2}/notifications`);
 }

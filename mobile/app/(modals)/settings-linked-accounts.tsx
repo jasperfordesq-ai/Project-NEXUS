@@ -14,6 +14,7 @@ import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
 
+import ErrorState from '@/components/ui/ErrorState';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import Input from '@/components/ui/Input';
@@ -121,6 +122,7 @@ function SettingsLinkedAccountsScreen() {
       await requestSubAccount(trimmed);
       if (!isMountedRef.current) return;
       setEmail('');
+      showToast({ title: t('linkedAccounts.requestSent'), variant: 'success' });
       query.refresh();
     } catch (err) {
       if (!isMountedRef.current) return;
@@ -239,48 +241,10 @@ function SettingsLinkedAccountsScreen() {
         // covered by the manifest's windowSoftInputMode="adjustResize". Audit 2026-09-09.
         automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }} refreshControl={<RefreshControl refreshing={query.isLoading && Boolean(query.data)} onRefresh={query.refresh} tintColor={primary} colors={[primary]} />}>
         <RefreshFailedNotice error={query.data ? query.error : null} onRetry={query.refresh} />
-        <HeroCard className="overflow-hidden rounded-panel p-0">
-          <View className="h-1.5" style={{ backgroundColor: primary }} />
-          <HeroCard.Body className="gap-3 p-4">
-            <View className="flex-row items-start gap-3">
-              <View className="size-12 items-center justify-center rounded-panel-inner" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                <Ionicons name="people-circle-outline" size={24} color={primary} />
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('linkedAccounts.eyebrow')}</Text>
-                <Text className="text-2xl font-bold" style={{ color: theme.text }}>{t('linkedAccounts.title')}</Text>
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('linkedAccounts.subtitle')}</Text>
-              </View>
-            </View>
-          </HeroCard.Body>
-        </HeroCard>
-
-        <HeroCard className="rounded-panel p-0">
-          <HeroCard.Body className="gap-3 p-4">
-            <Text className="text-base font-bold" style={{ color: theme.text }}>{t('linkedAccounts.addTitle')}</Text>
-            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('linkedAccounts.addDescription')}</Text>
-            <Input
-              value={email}
-              onChangeText={setEmail}
-              label={t('linkedAccounts.emailLabel')}
-              placeholder={t('linkedAccounts.emailPlaceholder')}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!isSending && busyId === null}
-            />
-            <HeroButton variant="primary" onPress={sendRequest} isDisabled={isSending || busyId !== null}>
-              <HeroButton.Label>{isSending ? t('linkedAccounts.sending') : t('linkedAccounts.sendRequest')}</HeroButton.Label>
-            </HeroButton>
-          </HeroCard.Body>
-        </HeroCard>
-
         {query.isLoading && !query.data ? (
           <View className="items-center py-8"><Spinner size="lg" /></View>
         ) : query.error && !query.data ? (
-          <Surface variant="secondary" className="rounded-panel p-4">
-            <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('linkedAccounts.loadFailed')}</Text>
-          </Surface>
+          <ErrorState subtitle={t('linkedAccounts.loadFailed')} onRetry={query.refresh} testID="linked-accounts-error" />
         ) : (
           <>
             <RelationshipSection
@@ -307,6 +271,26 @@ function SettingsLinkedAccountsScreen() {
             />
           </>
         )}
+
+        <HeroCard className="rounded-panel p-0">
+          <HeroCard.Body className="gap-3 p-4">
+            <Text className="text-base font-bold" style={{ color: theme.text }}>{t('linkedAccounts.addTitle')}</Text>
+            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('linkedAccounts.addDescription')}</Text>
+            <Input
+              value={email}
+              onChangeText={setEmail}
+              label={t('linkedAccounts.emailLabel')}
+              placeholder={t('linkedAccounts.emailPlaceholder')}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!isSending && busyId === null}
+            />
+            <HeroButton variant="primary" onPress={sendRequest} isDisabled={isSending || busyId !== null}>
+              <HeroButton.Label>{isSending ? t('linkedAccounts.sending') : t('linkedAccounts.sendRequest')}</HeroButton.Label>
+            </HeroButton>
+          </HeroCard.Body>
+        </HeroCard>
       </ScrollView>
       {confirmDialog}
     </SafeAreaView>

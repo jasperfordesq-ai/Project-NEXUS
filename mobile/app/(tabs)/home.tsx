@@ -21,6 +21,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import { excludeGamificationMilestones, getFeed, type FeedFilter, type FeedItem as FeedItemType, type FeedMode, type FeedResponse } from '@/lib/api/feed';
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { getMe, type User } from '@/lib/api/auth';
 import { useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { useRealtimeContext } from '@/lib/context/RealtimeContext';
@@ -98,7 +99,25 @@ export default function HomeScreen() {
   const primary = useReadableAccent();
   const onAccent = useAccentForeground();
   const theme = useTheme();
-  const [feedMode, setFeedMode] = useState<FeedMode>('ranking');
+  // "Show latest activity first" in Settings decides how the page opens; the tabs above the
+  // feed still change it for now. Until 28 Dec 2026 the setting was saved and never read here.
+  const knownPreference = (user as User | null)?.prefers_chronological_feed;
+  const [fetchedPreference, setFetchedPreference] = useState(false);
+  const latestFirst = knownPreference ?? fetchedPreference;
+  const userId = user?.id;
+  // The profile that comes with signing in is a short one, without this setting.
+  const mustAsk = userId !== undefined && knownPreference === undefined;
+  useEffect(() => {
+    if (!mustAsk) return undefined;
+    let cancelled = false;
+    void getMe()
+      .then(({ data: me }) => { if (!cancelled) setFetchedPreference(me?.prefers_chronological_feed === true); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [mustAsk, userId]);
+  const [pickedMode, setFeedMode] = useState<FeedMode | null>(null);
+  useEffect(() => { setFeedMode(null); }, [latestFirst]);
+  const feedMode: FeedMode = pickedMode ?? (latestFirst ? 'recent' : 'ranking');
   const [filter, setFilter] = useState<FeedFilter>('all');
   const [subFilter, setSubFilter] = useState<string | null>(null);
   const [commentTarget, setCommentTarget] = useState<FeedCommentTarget | null>(null);

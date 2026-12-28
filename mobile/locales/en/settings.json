@@ -1,10 +1,7 @@
 {
   "title": "Settings",
-  "eyebrow": "Preferences",
-  "subtitle": "Manage notifications, security, and app information.",
   "appearance": {
     "title": "Appearance",
-    "hint": "Choose how the app looks on this device.",
     "mode": {
       "system": "System",
       "systemHint": "Match your device settings",
@@ -15,10 +12,8 @@
     }
   },
   "changePasswordTitle": "Change Password",
-  "pushNotifications": "Push Notifications",
-  "pushHint": "Choose which activity can appear as device notifications.",
-  "emailNotifications": "Email Notifications",
-  "emailHint": "Choose which updates should also arrive by email.",
+  "pushNotifications": "Push notifications",
+  "emailNotifications": "Email notifications",
   "push": {
     "device": "Allow notifications on this device",
     "promotions": "Promotional notifications",
@@ -33,16 +28,16 @@
     "messages": "Messages",
     "connections": "Connections",
     "transactions": "Time credit transactions",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "events": "Events",
+    "listings": "Replies to your listings",
+    "achievements": "Badges and levels"
   },
   "saveError": "Could not save setting. Please try again.",
   "about": "About",
-  "aboutHint": "App version and open-source licensing.",
   "version": "Version",
   "unknownVersion": "Unknown",
   "license": "License",
-  "security": "Security",
-  "securityHint": "Keep your account access up to date.",
   "twoFactor": {
     "title": "Two-factor authentication",
     "settingsHint": "Ask for a code from an authenticator app as well as your password.",
@@ -98,10 +93,9 @@
       "generic": "Something went wrong. Please try again."
     }
   },
-  "changePassword": "Change Password",
+  "changePassword": "Change password",
   "password": {
-    "eyebrow": "Account security",
-    "title": "Change Password",
+    "title": "Change password",
     "hint": "Enter your current password, then choose a new one.",
     "currentLabel": "Current password",
     "currentPlaceholder": "Enter current password",
@@ -117,7 +111,6 @@
     "footerMissing": "Fill in all three fields to continue.",
     "footerMismatch": "The new password and its confirmation do not match yet.",
     "success": "Password changed",
-    "successMessage": "Your password has been updated successfully.",
     "successSignIn": "Your password was changed. Sign in again with your new password.",
     "unconfirmedTitle": "Check your password",
     "unconfirmedMessage": "We could not confirm whether the change completed. Sign in again and try your new password first. If it is not accepted, use your previous password.",
@@ -174,32 +167,26 @@
     "hint": "Start or review your Stripe identity verification status."
   },
   "account": "Account",
-  "accountHint": "Profile, identity verification, and account security.",
-  "notifications": "Notifications",
   "editProfile": "Edit profile",
-  "editProfileHint": "Update your public profile, contact details, and avatar.",
-  "changePasswordHint": "Change the password used to sign in.",
   "privacy": {
     "title": "Privacy",
-    "hint": "Control who can find, view, and contact you.",
     "profileVisibility": "Profile visibility",
-    "changeVisibility": "Change",
     "searchIndexing": "Appear in member search",
     "saveError": "Could not save privacy settings. Please try again.",
     "visibility": {
       "public": "Visible publicly",
       "members": "Visible to signed-in members",
       "connections": "Visible to your connections"
+    },
+    "visibilityShort": {
+      "public": "Everyone",
+      "members": "Members",
+      "connections": "My connections"
     }
   },
   "blockedUsers": {
     "title": "Blocked users",
-    "settingsHint": "Review members you have blocked and unblock them if needed.",
-    "privacyBadge": "Privacy control",
     "subtitle": "Blocked members cannot contact you or interact with your profile.",
-    "summaryLabel": "Blocked members",
-    "count": "{{count}} blocked",
-    "loading": "Loading blocked users...",
     "empty": "No blocked users",
     "emptyDesc": "People you block will appear here.",
     "blockedOn": "Blocked on {{date}}",
@@ -210,57 +197,37 @@
     "unblockedDesc": "{{name}} has been unblocked.",
     "loadError": "Could not load blocked users. Please try again.",
     "unblockError": "Could not unblock this user. Please try again.",
-    "unblocking": "Unblocking..."
+    "unblocking": "Unblocking...",
+    "unblockNamed": "Unblock {{name}}"
   },
   "dataExport": {
-    "title": "Data export",
-    "settingsHint": "Request a copy of your account data and view recent exports.",
-    "privacyBadge": "Account data",
-    "subtitle": "Download a portable copy of the personal data stored for your account.",
-    "intro": "Exports may include profile details, exchange history, messages, preferences, and related activity.",
+    "title": "Download my data",
+    "intro": "Get a copy of what is held about you: your profile, exchanges, messages, settings and other activity.",
     "warning": "Keep exported files private. They may contain personal or sensitive information.",
-    "loading": "Loading export history...",
     "loadError": "Could not load export history. Please try again.",
-    "requestButton": "Request export",
-    "requesting": "Requesting export...",
-    "requested": "Export requested",
-    "requestedBody": "Your export request has been submitted. Refresh this screen to see the latest history.",
-    "requestError": "Could not request your export. Please try again.",
+    "requestButton": "Download",
+    "requesting": "Preparing your file…",
+    "requestError": "Your data could not be downloaded. Please try again.",
     "format": {
-      "label": "Export format",
+      "label": "File type",
       "json": "JSON",
-      "jsonHelp": "Best for portability and machine-readable backups.",
+      "jsonHelp": "One file, meant for another computer program to read.",
       "zip": "ZIP archive",
-      "zipHelp": "Best when the export includes multiple files."
+      "zipHelp": "The same file, with a short guide to what is in it."
     },
     "history": {
-      "title": "Export history",
-      "count": "{{count}} exports",
-      "count_one": "{{count}} export",
-      "empty": "No exports yet",
-      "emptyDesc": "Your completed export requests will appear here."
+      "title": "Earlier downloads",
+      "empty": "None yet"
     },
-    "downloaded": "Your export is ready",
-    "downloadedBody": "The archive has been downloaded and opened in the share sheet, so you can save it or send it to another app."
+    "downloaded": "Your file is ready",
+    "downloadedBody": "Choose where to save it or who to send it to."
   },
   "translation": {
-    "preferencesTitle": "Content preferences",
-    "preferencesHint": "Language, translation, and feed ordering.",
-    "title": "Translation preferences",
-    "settingsHint": "Control automatic translation and feed ordering.",
-    "badge": "Language tools",
-    "subtitle": "Choose how multilingual content appears across your mobile app.",
-    "feedTitle": "Feed ordering",
+    "title": "Translation",
     "latestFeed": "Show latest activity first",
-    "latestFeedHint": "Turn this on to prefer chronological activity over personalised ranking.",
-    "autoTitle": "Automatic translation",
     "autoTranslate": "Auto-translate posts and listings",
     "autoTranslateHint": "When enabled, content already translated to your chosen language is shown automatically.",
     "targetLocale": "Translate into",
-    "save": "Save preferences",
-    "saving": "Saving preferences...",
-    "saved": "Preferences saved",
-    "savedBody": "Your language and translation preferences have been updated.",
     "loadError": "Could not load translation preferences. Please try again.",
     "saveError": "Could not save translation preferences. Please try again.",
     "locales": {
@@ -276,8 +243,6 @@
   "linkedAccounts": {
     "title": "Linked accounts",
     "settingsHint": "Manage family, dependent, or delegated account access.",
-    "eyebrow": "Delegated access",
-    "subtitle": "Request and manage account relationships with clear permissions.",
     "addTitle": "Request linked account access",
     "addDescription": "Send a request to a member in your community by email. They can approve before access becomes active.",
     "emailLabel": "Member email",
@@ -349,7 +314,8 @@
         "other": "Activity"
       }
     },
-    "staffRecordedNote": "{{name}} chose these levels. Only they can change them, from their own safeguarding settings."
+    "staffRecordedNote": "{{name}} chose these levels. Only they can change them, from their own safeguarding settings.",
+    "requestSent": "Request sent"
   },
   "biometricLock": {
     "title": "Unlock with fingerprint or face",
@@ -369,8 +335,6 @@
   },
   "deleteAccount": {
     "title": "Delete account",
-    "settingsHint": "Permanently delete your account and personal data",
-    "permanentBadge": "Permanent",
     "warning": "This cannot be undone",
     "warningBody": "Deleting your account removes your personal data from this community straight away. There is no way to get it back.",
     "consequences": {
@@ -400,13 +364,12 @@
   },
   "language": {
     "title": "App language",
-    "hint": "Choose the language the app uses on this device.",
-    "optionHint": "Interface language",
-    "current": "Currently selected"
+    "hint": "Emails and notifications use this language too, if your community offers it.",
+    "choose": "Choose a language",
+    "accountNotChanged": "The app has changed language. Your emails will stay in the language they were in."
   },
   "haptics": {
-    "title": "Vibration",
-    "hint": "Give a short buzz when you tap a main or destructive button."
+    "title": "Vibration"
   },
   "safeguarding": {
     "title": "Safeguarding preferences",
@@ -429,5 +392,43 @@
     "addConfirmYes": "Yes, add it",
     "added": "Added. This support is now switched on.",
     "addError": "Could not add that. Nothing was changed."
+  },
+  "signInSecurity": "Sign-in and security",
+  "appSection": "The app",
+  "notificationSettings": {
+    "title": "Notification settings",
+    "hint": "What reaches this phone and your email",
+    "matches": "Match notifications",
+    "partners": "Activity from partner communities"
+  },
+  "summaries": {
+    "title": "Email summaries",
+    "community": "Monthly community summary",
+    "achievements": "Summary of your achievements",
+    "listings": "New offers and requests",
+    "communityChoice": "Community setting: {{frequency}}",
+    "groups": "Activity in your groups",
+    "groupsHint": "Messages and connection requests are not affected.",
+    "frequency": {
+      "off": "Off",
+      "instant": "At once",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    }
+  },
+  "organisationEmails": {
+    "title": "Organisation emails",
+    "payments": "Payments",
+    "transfers": "Time credit transfers",
+    "membership": "Members joining and leaving",
+    "admin": "Administration"
+  },
+  "noPassword": {
+    "title": "You do not have a password yet",
+    "body": "You sign in with Google or another account. To do this you need a password first. We can email you a link to set one.",
+    "action": "Email me a link",
+    "sent": "Check your email. Using the link signs you out everywhere, so sign in again afterwards with your new password.",
+    "failed": "The email could not be sent. Please try again."
   }
 }

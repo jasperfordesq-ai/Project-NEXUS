@@ -18,7 +18,6 @@ import ErrorState from '@/components/ui/ErrorState';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@/components/ui/Icon';
 import { Card as HeroCard, Surface, Text } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +25,6 @@ import { useTranslation } from 'react-i18next';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
-import EmptyState from '@/components/ui/EmptyState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import SourceRepositoryLink from '@/components/SourceRepositoryLink';
@@ -39,9 +37,8 @@ import {
   type SafeguardingChoice,
 } from '@/lib/api/safeguarding';
 import { useTheme } from '@/lib/hooks/useTheme';
-import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
+import { useTenant } from '@/lib/hooks/useTenant';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { withAlpha } from '@/lib/utils/color';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { useReadableColour } from '@/lib/theme/accentForeground';
 
@@ -61,7 +58,6 @@ function EffectsList({ effects, heading, color, textColor }: { effects: string[]
 function SettingsSafeguardingScreen() {
   const { t } = useTranslation(['settings', 'common']);
   const theme = useTheme();
-  const primary = usePrimaryColor();
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
   const [choices, setChoices] = useState<SafeguardingChoice[]>([]);
@@ -167,20 +163,7 @@ function SettingsSafeguardingScreen() {
       <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
         <AppTopBar title={t('safeguarding.title')} backLabel={t('common:buttons.back')} fallbackHref="/(modals)/settings" />
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }}>
-          <HeroCard className="overflow-hidden rounded-panel p-0">
-            <View className="h-1.5" style={{ backgroundColor: primary }} />
-            <HeroCard.Body className="gap-3 p-4">
-              <View className="flex-row items-start gap-3">
-                <View className="size-11 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.12) }}>
-                  <Ionicons name="shield-checkmark-outline" size={22} color={primary} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text accessibilityRole="header" className="text-xl font-bold" style={{ color: theme.text }}>{t('safeguarding.title')}</Text>
-                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('safeguarding.subtitle')}</Text>
-                </View>
-              </View>
-            </HeroCard.Body>
-          </HeroCard>
+          <Text className="px-1 text-sm leading-5" style={{ color: theme.textSecondary }}>{t('safeguarding.subtitle')}</Text>
 
           {isLoading ? (
             <LoadingSpinner />
@@ -190,7 +173,7 @@ function SettingsSafeguardingScreen() {
             <>
               <Text accessibilityRole="header" className="text-base font-bold" style={{ color: theme.text }}>{t('safeguarding.currentTitle')}</Text>
               {choices.length === 0 ? (
-                <EmptyState icon="shield-outline" title={t('safeguarding.none')} />
+                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('safeguarding.none')}</Text>
               ) : (
                 choices.map((choice) => (
                   <HeroCard key={choice.option_id} className="rounded-panel p-0">

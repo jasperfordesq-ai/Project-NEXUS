@@ -1240,6 +1240,10 @@ function RootNavigator() {
         options={{ ...modalOptions, headerShown: false, title: t('home:feedTypes.post') }}
       />
       <Stack.Screen
+        name="(modals)/settings-notifications"
+        options={{ ...modalOptions, headerShown: false, title: t('settings:notificationSettings.title') }}
+      />
+      <Stack.Screen
         name="(modals)/settings-blocked-users"
         options={{ ...modalOptions, headerShown: false, title: t('settings:blockedUsers.title') }}
       />

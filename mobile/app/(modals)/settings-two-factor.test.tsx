@@ -37,6 +37,14 @@ jest.mock('@/components/ui/useConfirm', () => ({
 jest.mock('@/lib/api/twoFactor', () => ({
   getTwoFactorStatus: (...args: unknown[]) => mockGetStatus(...args),
 }));
+// Whether the account has a password; `null` is "not known", which keeps the usual form.
+let mockHasPassword: boolean | null = null;
+jest.mock('@/lib/hooks/useHasPassword', () => ({ useHasPassword: () => mockHasPassword }));
+jest.mock('@/components/settings/NoPasswordCard', () => {
+  const { Text } = require('react-native');
+  return function MockNoPasswordCard() { return <Text>no password card</Text>; };
+});
+
 jest.mock('@/components/security/TwoFactorEnrolment', () => {
   const { Pressable, Text, View } = require('react-native');
   return (props: { accountLabel?: string | null; onDone: () => void; onStageChange?: (stage: string) => void; onFieldFocus?: () => void }) => {
@@ -72,6 +80,7 @@ const status = (overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  mockHasPassword = null;
   jest.clearAllMocks();
 });
 
@@ -84,6 +93,14 @@ it('offers set-up when two-factor is off and allowed, labelled with the memberâ€
   fireEvent.press(view.getByTestId('two-factor-enrolment'));
   expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'twoFactor.screen.success', variant: 'success' }));
   expect(mockBack).toHaveBeenCalled();
+});
+
+it('offers a member without a password a way to set one first', async () => {
+  mockHasPassword = false;
+  mockGetStatus.mockResolvedValue(status());
+  const view = render(<SettingsTwoFactorScreen />);
+  await view.findByText('no password card');
+  expect(view.queryByTestId('two-factor-enrolment')).toBeNull();
 });
 
 it('asks before leaving while the backup codes are on screen, and only then', async () => {

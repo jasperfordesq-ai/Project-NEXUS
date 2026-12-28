@@ -67,7 +67,6 @@ describe('the delete-account screen is translated everywhere the app is', () => 
   const LOCALES = ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es'];
   const REQUIRED = [
     'title',
-    'settingsHint',
     'warning',
     'warningBody',
     'confirmTitle',

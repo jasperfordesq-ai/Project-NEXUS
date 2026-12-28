@@ -186,7 +186,7 @@ describe('navigateToLink', () => {
     expect(mockReplace).toHaveBeenNthCalledWith(1, '/(tabs)/messages');
     expect(mockReplace).toHaveBeenNthCalledWith(2, '/(tabs)/events');
     expect(mockPush).toHaveBeenNthCalledWith(1, {
-      pathname: '/(modals)/settings',
+      pathname: '/(modals)/settings-notifications',
       params: { tab: 'notifications' },
     });
   });

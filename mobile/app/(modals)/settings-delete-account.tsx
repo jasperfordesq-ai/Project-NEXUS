@@ -31,11 +31,10 @@ import { Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import KeyboardAvoidingView from '@/components/ui/KeyboardAvoidingView';
 import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Surface, Text } from 'heroui-native';
+import { Card as HeroCard, Text } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
 import AppTopBar from '@/components/ui/AppTopBar';
-import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { useAppToast } from '@/components/ui/AppToast';
@@ -45,6 +44,8 @@ import { deleteAccount } from '@/lib/api/settings';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { isDeleteConfirmed } from '@/lib/utils/deleteConfirmation';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { useHasPassword } from '@/lib/hooks/useHasPassword';
+import NoPasswordCard from '@/components/settings/NoPasswordCard';
 import { useTheme } from '@/lib/hooks/useTheme';
 import * as Haptics from '@/lib/haptics';
 import { useTenant } from '@/lib/hooks/useTenant';
@@ -58,6 +59,7 @@ function SettingsDeleteAccountScreen() {
   const { show: showToast } = useAppToast();
   const { logout, captureSessionGuard } = useAuth();
 
+  const hasPassword = useHasPassword();
   const [confirmation, setConfirmation] = useState('');
   const [password, setPassword] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -155,33 +157,12 @@ function SettingsDeleteAccountScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <HeroCard className="overflow-hidden rounded-panel p-0">
-              <View className="h-1.5" style={{ backgroundColor: theme.error }} />
-              <HeroCard.Body className="gap-4 p-4">
-                <View className="flex-row items-start gap-3">
-                  <View
-                    className="size-11 items-center justify-center rounded-2xl"
-                    style={{ backgroundColor: `${theme.error}1F` }}
-                  >
-                    <Ionicons name="warning-outline" size={22} color={theme.error} />
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    {/* The accessibility-aware wrapper, not heroui's Chip directly:
-                        components/chipMigration.test.ts holds a shrink-only budget for raw
-                        Chip imports, and a raw Chip announces its own label as a separate
-                        swipe stop under TalkBack. */}
-                    <View className="flex-row">
-                      <Badge label={t('deleteAccount.permanentBadge')} size="sm" color={theme.error} />
-                    </View>
-                    <Text className="mt-2 text-xl font-bold" style={{ color: theme.text }}>
-                      {t('deleteAccount.warning')}
-                    </Text>
-                    <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>
-                      {t('deleteAccount.warningBody')}
-                    </Text>
-                  </View>
+              <HeroCard.Body className="gap-3 p-4">
+                <View className="gap-1">
+                  <Text accessibilityRole="header" className="text-xl font-bold text-danger">{t('deleteAccount.warning')}</Text>
+                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('deleteAccount.warningBody')}</Text>
                 </View>
 
-                <Surface variant="secondary" className="rounded-panel-inner px-3 py-3">
                   <View className="gap-2">
                     {CONSEQUENCE_KEYS.map((key) => (
                       <View key={key} className="flex-row items-start gap-2">
@@ -196,10 +177,10 @@ function SettingsDeleteAccountScreen() {
                       </View>
                     ))}
                   </View>
-                </Surface>
               </HeroCard.Body>
             </HeroCard>
 
+            {hasPassword === false ? <NoPasswordCard /> : (
             <HeroCard className="rounded-panel p-0">
               <HeroCard.Body className="gap-3 p-4">
                 <Text className="text-base font-bold" style={{ color: theme.text }}>
@@ -248,6 +229,7 @@ function SettingsDeleteAccountScreen() {
                 </Text>
               </HeroCard.Body>
             </HeroCard>
+            )}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

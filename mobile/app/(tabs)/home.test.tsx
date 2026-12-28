@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 
 // --- Mocks ---
 
@@ -66,6 +66,8 @@ jest.mock('react-i18next', () => ({
 }));
 
 let mockAuthUser: Record<string, unknown> = { id: 1, email: 'alice@example.com', name: 'Alice Smith' };
+const mockGetMe = jest.fn();
+jest.mock('@/lib/api/auth', () => ({ ...jest.requireActual('@/lib/api/auth'), getMe: () => mockGetMe() }));
 jest.mock('@/lib/hooks/useAuth', () => ({
   useAuth: () => ({
     user: mockAuthUser,
@@ -239,7 +241,7 @@ beforeEach(() => {
   // leak would have failed the hashtag-door case purely on test order.
   mockHasModule.mockReturnValue(true);
   mockTenant = { id: 2, slug: 'hour-timebank' };
-  mockAuthUser = { id: 1, email: 'alice@example.com', name: 'Alice Smith' };
+  mockAuthUser = { id: 1, email: 'alice@example.com', name: 'Alice Smith', prefers_chronological_feed: false };
   mockNewPosts = { hasNewPosts: false, check: jest.fn() };
   mockMonthTotals.mockResolvedValue({ data: { month: '2026-12', hours_shared: 0, new_members: 0, new_listings: 0 } });
 });
@@ -748,6 +750,26 @@ describe('HomeScreen', () => {
     // Already in Recent: read it again.
     fireEvent.press(screen.getByTestId('feed-new-posts'));
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  // Settings had saved "Show latest activity first" since it was built, and this page never read it.
+  it('opens on Recent for a member who chose the latest activity first, and still lets them switch', () => {
+    mockAuthUser = { ...mockAuthUser, prefers_chronological_feed: true };
+    const screen = render(<HomeScreen />);
+    expect(mockUsePaginatedApi.mock.lastCall![2]).toEqual(['recent', 'all', null]);
+
+    // Turned off again in Settings: the page follows without a restart.
+    mockAuthUser = { ...mockAuthUser, prefers_chronological_feed: false };
+    screen.rerender(<HomeScreen />);
+    expect(mockUsePaginatedApi.mock.lastCall![2]).toEqual(['ranking', 'all', null]);
+    expect(mockGetMe).not.toHaveBeenCalled();
+  });
+
+  it('asks for the choice right after sign-in, when the profile it has is a short one', async () => {
+    mockAuthUser = { id: 1, email: 'alice@example.com', name: 'Alice Smith' };
+    mockGetMe.mockResolvedValue({ data: { id: 1, prefers_chronological_feed: true } });
+    render(<HomeScreen />);
+    await waitFor(() => expect(mockUsePaginatedApi.mock.lastCall![2]).toEqual(['recent', 'all', null]));
   });
 
   it('checks for new posts in the view on screen, newest first', async () => {

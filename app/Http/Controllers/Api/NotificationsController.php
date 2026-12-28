@@ -121,7 +121,7 @@ class NotificationsController extends BaseApiController
      * Similar notifications (e.g., multiple likes on the same post)
      * are combined into a single grouped entry.
      *
-     * Query params: per_page (int, default 20), cursor (string)
+     * Query params: per_page (int, default 20), cursor (string), unread_only (bool)
      *
      * Response: { data: [...groupedNotifications], meta: {...} }
      */
@@ -135,6 +135,7 @@ class NotificationsController extends BaseApiController
         $result = $this->notificationService->getGroupedNotifications($userId, [
             'limit' => $limit,
             'cursor' => is_string($cursor) ? $cursor : null,
+            'unread_only' => $this->queryBool('unread_only'),
         ]);
 
         return $this->respondWithCollection(

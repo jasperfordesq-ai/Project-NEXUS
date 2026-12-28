@@ -14,12 +14,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Swipeable } from 'react-native-gesture-handler';
 import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Surface, Spinner } from 'heroui-native';
+import { router, type Href } from 'expo-router';
+import { Card as HeroCard, Spinner } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import * as Haptics from '@/lib/haptics';
 import { useTranslation } from 'react-i18next';
 
 import {
+  deleteAllNotifications,
   deleteNotification,
   getNotificationCounts,
   getNotifications,
@@ -40,7 +42,9 @@ import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { useRealtimeContext } from '@/lib/context/RealtimeContext';
 import Avatar from '@/components/ui/Avatar';
+import ChoiceChips from '@/components/ui/ChoiceChips';
 import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import NativePressable from '@/components/ui/NativePressable';
 import { normalizeLegacyNotificationLink } from '@/lib/notifications';
@@ -51,7 +55,6 @@ import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { useReadableColour } from '@/lib/theme/accentForeground';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
-import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
 
 /** Matches `ActionSheet`'s own `Action`, which that component does not export. */
@@ -67,15 +70,13 @@ interface ExpandableEntry {
   key: string;
   label: string;
   meta?: string;
+  unread?: boolean;
   avatarName?: string;
   avatarUrl?: string | null;
   onPress?: () => void;
 }
 
-/** Stable references so the paginated hook does not refetch on every render. */
-function fetchNotificationsPage(cursor: string | null): Promise<NotificationListResponse> {
-  return getNotifications(cursor);
-}
+type NotificationFilter = 'all' | 'unread';
 
 function extractNotificationsPage(response: NotificationListResponse) {
   return {
@@ -93,21 +94,19 @@ function NotificationsScreen() {
   const { show: showToast } = useAppToast();
   const { tenant } = useTenant();
   const { confirm, confirmDialog } = useConfirm();
-  const [markingAll, setMarkingAll] = useState(false);
+  const [filter, setFilter] = useState<NotificationFilter>('all');
+  const [busyWithAll, setBusyWithAll] = useState(false);
   const [actingId, setActingId] = useState<number | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [actionSheet, setActionSheet] = useState<{ title: string; options: NotificationAction[] } | null>(null);
   const mutationInFlight = useRef(false);
   const isMountedRef = useRef(true);
 
-  useEffect(() => () => { isMountedRef.current = false; }, []);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => { isMountedRef.current = false; };
+  }, []);
 
-  /*
-    🔴 S3-03: this fetched exactly one page of 25 with no load-more and no footer. A member
-    with 47 unread — the emulator fixture on 2026-09-05 — could read the header saying 47 and
-    reach 25 of them; the rest were unreachable from inside the app. The API has always
-    accepted a cursor and returned `meta.cursor`.
-  */
   const {
     items: notifications,
     isLoading,
@@ -116,80 +115,102 @@ function NotificationsScreen() {
     hasMore,
     loadMore,
     refresh,
+    mutateItems,
   } = usePaginatedApi<Notification, NotificationListResponse>(
-    fetchNotificationsPage,
+    (cursor) => getNotifications(cursor, filter === 'unread'),
     extractNotificationsPage,
+    [filter],
   );
 
   /**
-   * 🔴 Count unread from the SERVER, not from the page that happens to be loaded.
-   *
-   * This counted `notifications.filter(n => !n.is_read)` — the first page only. Measured on
-   * a device on 2026-08-22 with 26 genuinely unread notifications: the header read "10
-   * unread", because the list is paginated at 20 and then grouped. `/v2/notifications/counts`
-   * has always returned the true total (26, matching the database); `getNotificationCounts`
-   * existed in the client and nothing called it. Journey 7.15.
-   *
-   * The loaded page is still the fallback, so the number degrades to the old behaviour
-   * rather than to zero if that request fails.
+   * 🔴 Count unread from the SERVER, not from the page that happens to be loaded: with 26
+   * unread the header once read "10", because the list is paged and grouped. The loaded
+   * page is only the fallback for when that request fails.
    */
   const countsApi = useApi(() => getNotificationCounts());
   const loadedUnread = notifications.filter((n) => !n.is_read).length;
   const serverUnread = countsApi.data?.data?.total;
   const unreadCount = typeof serverUnread === 'number' ? serverUnread : loadedUnread;
 
-  /**
-   * Marking or deleting changes BOTH the list and the count, so both are refetched. Before
-   * this, refreshing the list alone would have left a stale total in the header.
-   */
   const { refreshCounts } = useRealtimeContext();
+  const refreshUnreadCount = useCallback(() => {
+    countsApi.refresh();
+    // The tab-bar badge reads the shared realtime counts, not this screen's.
+    refreshCounts(true);
+  }, [countsApi, refreshCounts]);
+
   const refreshAll = useCallback(() => {
     refresh();
-    countsApi.refresh();
-    // The tab-bar badge reads the shared realtime counts, not this screen's — marking
-    // read here used to leave the badge where it was (audit 2026-09-07, B/F-10).
-    refreshCounts(true);
-  }, [refresh, countsApi, refreshCounts]);
+    refreshUnreadCount();
+  }, [refresh, refreshUnreadCount]);
+
+  /**
+   * One write at a time. The row is then changed where it stands: refetching the list put a
+   * member who had scrolled a long way back at the top after every single tap.
+   */
+  async function mutate(run: () => Promise<unknown>, apply: () => void, failure: string): Promise<void> {
+    if (mutationInFlight.current) return;
+    mutationInFlight.current = true;
+    try {
+      await run();
+      if (!isMountedRef.current) return;
+      apply();
+      refreshUnreadCount();
+    } catch (err) {
+      if (!isMountedRef.current) return;
+      showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, failure), variant: 'danger' });
+    } finally {
+      mutationInFlight.current = false;
+      if (isMountedRef.current) {
+        setActingId(null);
+        setBusyWithAll(false);
+      }
+    }
+  }
+
+  function markItemRead(item: Notification): Promise<void> {
+    return mutate(
+      () => (isGroupedNotification(item) && item.group_key ? markGroupRead(item.group_key) : markRead(item.id)),
+      () => mutateItems((rows) => rows.map((row) => (row.id === item.id ? asRead(row) : row))),
+      t('markError'),
+    );
+  }
+
+  function markEntryRead(item: Notification, entryId: number): Promise<void> {
+    return mutate(
+      () => markRead(entryId),
+      () => mutateItems((rows) => rows.map((row) => (row.id === item.id ? withEntryRead(row, entryId) : row))),
+      t('markError'),
+    );
+  }
 
   function handleMarkAll() {
-    confirm({
-      title: t('common:buttons.confirm'),
-      message: t('confirmMarkAllRead'),
-      confirmLabel: t('common:yes'),
-      cancelLabel: t('common:no'),
-      variant: 'primary',
-      onConfirm: async () => {
-        if (mutationInFlight.current) return;
-        mutationInFlight.current = true;
-        setMarkingAll(true);
-        try {
-          await markAllRead();
-          if (!isMountedRef.current) return;
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          refreshAll();
-        } catch (err) {
-          if (!isMountedRef.current) return;
-          showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('markError')), variant: 'danger' });
-        } finally {
-          mutationInFlight.current = false;
-          if (isMountedRef.current) setMarkingAll(false);
-        }
+    setBusyWithAll(true);
+    void mutate(
+      () => markAllRead(),
+      () => {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        if (filter === 'unread') refresh();
+        else mutateItems((rows) => rows.map(asRead));
       },
+      t('markError'),
+    );
+  }
+
+  function handleDeleteAll() {
+    confirm({
+      title: t('deleteAllTitle'),
+      message: t('deleteAllMessage'),
+      confirmLabel: t('deleteAll'),
+      cancelLabel: t('common:buttons.cancel'),
+      variant: 'danger',
+      onConfirm: () => mutate(() => deleteAllNotifications(), () => refresh(), t('deleteAllError')),
     });
   }
 
   function handleNotificationPress(item: Notification) {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    // 🔴 S3-38: this went to console.warn — the member tapped, the dot stayed, nothing said why.
-    if (!item.is_read && !mutationInFlight.current) {
-      mutationInFlight.current = true;
-      void markRead(item.id)
-        .then(() => { if (isMountedRef.current) refreshAll(); })
-        .catch((err) => {
-          if (isMountedRef.current) showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('markError')), variant: 'danger' });
-        })
-        .finally(() => { mutationInFlight.current = false; });
-    }
+    if (!item.is_read) void markItemRead(item);
     openNotificationLink(item.link ?? null, item.type);
   }
 
@@ -208,66 +229,28 @@ function NotificationsScreen() {
     });
   }
 
-  async function handleMarkRead(item: Notification) {
-    if (mutationInFlight.current) return;
-    mutationInFlight.current = true;
+  function handleMarkRead(item: Notification) {
     setActingId(item.id);
-    try {
-      if (isGroupedNotification(item) && item.group_key) {
-        await markGroupRead(item.group_key);
-      } else {
-        await markRead(item.id);
-      }
-      if (!isMountedRef.current) return;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      refreshAll();
-    } catch (err) {
-      if (!isMountedRef.current) return;
-      showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('markError')), variant: 'danger' });
-    } finally {
-      mutationInFlight.current = false;
-      if (isMountedRef.current) setActingId(null);
-    }
+    void markItemRead(item);
   }
 
-  async function handleDelete(item: Notification) {
-    if (mutationInFlight.current) return;
-    mutationInFlight.current = true;
+  function handleDelete(item: Notification) {
     setActingId(item.id);
-    try {
-      await deleteNotification(item.id);
-      if (!isMountedRef.current) return;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      refreshAll();
-    } catch (err) {
-      if (!isMountedRef.current) return;
-      showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('deleteError')), variant: 'danger' });
-    } finally {
-      mutationInFlight.current = false;
-      if (isMountedRef.current) setActingId(null);
-    }
+    void mutate(
+      () => deleteNotification(item.id),
+      () => mutateItems((rows) => rows.filter((row) => row.id !== item.id)),
+      t('deleteError'),
+    );
   }
 
   /**
-   * Every action the swipe offers, reachable without a gesture.
-   *
-   * 🔴 The swipe actions are the right primary affordance and they stay — but a swipe
-   * is invisible to a screen reader and undiscoverable to plenty of sighted members too.
-   * Deleting the inline button row (see the card) without this would have removed the only
-   * non-gesture route to Delete, which would be an accessibility regression dressed up as
-   * a tidy-up.
+   * Every action the swipe offers, reachable without a gesture: a swipe is invisible to a
+   * screen reader, and to plenty of sighted members.
    */
   function openActions(item: Notification) {
     const grouped = isGroupedNotification(item);
     const options: NotificationAction[] = [];
 
-    if (!item.is_read) {
-      options.push({
-        label: grouped ? t('markGroupRead') : t('markRead'),
-        icon: 'checkmark-outline',
-        onPress: () => void handleMarkRead(item),
-      });
-    }
     if (item.link) {
       options.push({
         label: t('openNotification'),
@@ -275,49 +258,70 @@ function NotificationsScreen() {
         onPress: () => handleNotificationPress(item),
       });
     }
+    if (!item.is_read) {
+      options.push({
+        label: grouped ? t('markGroupRead') : t('markRead'),
+        icon: 'checkmark-outline',
+        onPress: () => handleMarkRead(item),
+      });
+    }
     if (!grouped) {
       options.push({
         label: t('delete'),
         icon: 'trash-outline',
         destructive: true,
-        onPress: () => void handleDelete(item),
+        onPress: () => handleDelete(item),
       });
     }
 
-    setActionSheet({ title: item.title ?? item.message, options });
+    setActionSheet({ title: textOf(item), options });
+  }
+
+  /** A read group has nothing left to do to it, so it gets no menu rather than an empty one. */
+  function hasActions(item: Notification): boolean {
+    return Boolean(item.link) || !item.is_read || !isGroupedNotification(item);
+  }
+
+  function openPageMenu() {
+    const options: NotificationAction[] = [{
+      label: t('settingsLink'),
+      icon: 'options-outline',
+      onPress: () => router.push('/(modals)/settings-notifications' as Href),
+    }];
+    if (notifications.length > 0) {
+      options.push({ label: t('deleteAll'), icon: 'trash-outline', destructive: true, onPress: handleDeleteAll });
+    }
+    setActionSheet({ title: t('title'), options });
   }
 
   function renderHeader() {
     return (
-      /*
-        🔴 One line, not a hero card.
-
-        This was a full-width panel carrying an accent bar, a 48px icon, an "ACTIVITY INBOX"
-        eyebrow, a 24pt "Notifications" heading, a sentence saying how many were unread, a
-        chip ALSO saying how many were unread, and a full-width button. The screen's own top
-        bar already says "Notifications", so the word appeared three times above the fold and
-        the panel pushed the actual notifications — the reason for the screen — down past a
-        third of the display.
-      */
-      <View className="flex-row items-center justify-between gap-3 px-4 pb-2 pt-1">
-        <Text className="min-w-0 flex-1 text-sm" style={{ color: theme.textSecondary }} numberOfLines={1}>
-          {unreadCount > 0
-            ? t('unreadSummary', { count: unreadCount })
-            : isLoading || countsApi.isLoading
-              ? t('loadingSummary')
-              : t('allCaughtUpSub')}
-        </Text>
+      <View className="flex-row flex-wrap items-center justify-between gap-2 px-4 pb-2">
+        <ChoiceChips<NotificationFilter>
+          options={[
+            { value: 'all', label: t('filterAll') },
+            {
+              value: 'unread',
+              label: unreadCount > 0 ? `${t('filterUnread')} (${unreadCount})` : t('filterUnread'),
+            },
+          ]}
+          selected={filter}
+          onSelect={(value) => { if (value) setFilter(value); }}
+          testID="notifications-filter"
+        />
         {unreadCount > 0 ? (
           <HeroButton
             size="sm"
-            variant="secondary"
-            className="h-12 rounded-2xl"
-            onPress={() => void handleMarkAll()}
-            isDisabled={markingAll}
+            variant="ghost"
+            className="h-auto"
+            style={{ minHeight: 48, paddingHorizontal: 8 }}
+            onPress={handleMarkAll}
+            isDisabled={busyWithAll}
             accessibilityLabel={t('markAllRead')}
           >
-            <AccentIcon name="checkmark-done-outline" size={15} />
-            <HeroButton.Label>{markingAll ? t('marking') : t('markAllRead')}</HeroButton.Label>
+            <HeroButton.Label style={{ color: readable(primary) }}>
+              {busyWithAll ? t('marking') : t('markAllRead')}
+            </HeroButton.Label>
           </HeroButton>
         ) : null}
       </View>
@@ -332,16 +336,16 @@ function NotificationsScreen() {
     }
 
     return (
-      <View className="mr-4 mb-3 flex-row items-stretch overflow-hidden rounded-panel">
+      <View className="mr-4 mb-2 flex-row items-stretch overflow-hidden rounded-panel">
         {!item.is_read ? (
           <SwipeActionButton
             label={isGrouped ? t('markGroupRead') : t('markRead')}
             accessibilityLabel={isGrouped ? t('swipeMarkGroupRead') : t('swipeMarkRead')}
             icon="checkmark-outline"
             backgroundColor={withAlpha(primary, 0.16)}
-            foregroundColor={primary}
+            foregroundColor={readable(primary)}
             disabled={actingId === item.id}
-            onPress={() => void handleMarkRead(item)}
+            onPress={() => handleMarkRead(item)}
           />
         ) : null}
         {!isGrouped ? (
@@ -352,7 +356,7 @@ function NotificationsScreen() {
             backgroundColor={theme.error}
             foregroundColor="#fff"
             disabled={actingId === item.id}
-            onPress={() => void handleDelete(item)}
+            onPress={() => handleDelete(item)}
           />
         ) : null}
       </View>
@@ -360,234 +364,187 @@ function NotificationsScreen() {
   }
 
   function renderItem({ item }: { item: Notification }) {
-    const label = item.title ? `${item.title}. ${item.message}` : item.message;
+    const label = textOf(item);
     const category = displayCategory(item);
     const categoryTint = categoryColor(category, theme.textMuted, theme);
     const isGrouped = isGroupedNotification(item);
     const groupKey = item.group_key ?? String(item.id);
     const isExpanded = Boolean(expandedGroups[groupKey]);
+    const actors = item.actors ?? [];
     /*
-      What "expand" actually reveals. The group's own notifications when the server sent
-      them, otherwise the actors — and an EMPTY list when there is neither, which is what
-      stops the control being offered at all.
+      What "show all" reveals: the group's own notifications when the server sent them,
+      otherwise the people involved, and nothing at all when there is neither, which is what
+      stops the control being offered.
     */
-    const expandable: ExpandableEntry[] = isGrouped
-      ? (item.group_items?.length
-          ? item.group_items.map((entry) => ({
-              key: `n-${entry.id}`,
-              /*
-                The child's own title is dropped when it just repeats the group's — every
-                row in an achievements group is titled "Achievement", so prefixing each one
-                added a column of identical words and pushed the part that differs to the
-                right. Kept when it actually says something new.
-              */
-              label: entry.title && entry.title !== item.title
-                ? `${entry.title} — ${entry.message}`
-                : entry.message,
-              meta: entry.created_at ? formatRelativeTime(entry.created_at) : undefined,
-              onPress: entry.link ? () => openNotificationLink(entry.link ?? null, item.type) : undefined,
-            }))
-          : (item.actors ?? []).map((actor) => ({
-              key: `a-${actor.id}`,
-              label: actor.name ?? t('unknownActor'),
-              avatarName: actor.name ?? '?',
-              avatarUrl: actor.avatar_url ?? null,
-            })))
-      : [];
+    const entries: ExpandableEntry[] = !isGrouped
+      ? []
+      : item.group_items?.length
+        ? item.group_items.map((entry) => ({
+            key: `n-${entry.id}`,
+            label: entry.message || entry.title || '',
+            meta: entry.created_at ? formatRelativeTime(entry.created_at) : undefined,
+            unread: !entry.is_read,
+            onPress: entry.link || !entry.is_read
+              ? () => {
+                  if (!entry.is_read) void markEntryRead(item, entry.id);
+                  if (entry.link) openNotificationLink(entry.link, item.type);
+                }
+              : undefined,
+          }))
+        : actors.map((actor) => ({
+            key: `a-${actor.id}`,
+            label: actor.name ?? t('unknownActor'),
+            avatarName: actor.name ?? '?',
+            avatarUrl: actor.avatar_url ?? null,
+          }));
 
-    const card = (
-      <View className="mx-4 mb-2">
-        <HeroCard className="overflow-hidden rounded-panel p-0">
-          <HeroCard.Body className="gap-2 p-3">
-            {/*
-              🔴 One compact row, not a card with its own button bar.
-
-              Every notification used to carry a full-width action row — "Mark read" and a
-              RED "Delete" — duplicating the swipe actions this same component already
-              renders. Three notifications filled a phone screen, so a member with 47 of
-              them (the emulator fixture, 2026-09-06) faced sixteen screens of scrolling,
-              and a destructive red button repeated down the whole list. The swipe actions
-              are unchanged, and the overflow button below keeps every one of them reachable
-              without a gesture — which matters, because a swipe is invisible to a screen
-              reader.
-            */}
-            <View className="flex-row items-start gap-3">
-              <NativePressable
-                feedback="scale"
-                className="min-w-0 flex-1"
-                /*
-                  🔴 `contentClassName`, not just `className`. With `feedback="scale"` this
-                  component wraps its children in an inner `PressableFeedback.Scale` view,
-                  so a `flex-row` on the outer element never reaches them and the icon
-                  stacks ABOVE the text instead of sitting beside it. Caught on the
-                  emulator on 2026-09-06 — it type-checked and passed every unit test,
-                  because neither can see a layout.
-                */
-                contentClassName="flex-row items-start gap-3"
-                onPress={() => handleNotificationPress(item)}
-                accessibilityRole="button"
-                accessibilityLabel={item.is_read ? label : t('unreadItem', { label })}
-              >
-                {isGrouped && item.actors?.length ? (
-                  <View className="w-[52px] flex-row items-center pt-0.5">
-                    {item.actors.slice(0, 3).map((actor, index) => (
-                      <View key={actor.id} className={index > 0 ? '-ml-4' : ''} style={{ zIndex: 3 - index }}>
-                        <Avatar uri={actor.avatar_url ?? null} name={actor.name ?? '?'} size={30} />
-                      </View>
-                    ))}
-                  </View>
-                ) : item.actor ? (
-                  <Avatar uri={item.actor.avatar_url ?? null} name={item.actor.name ?? ''} size={38} />
-                ) : (
-                  /*
-                    The category icon, in the category's own colour. This has always been
-                    written; it never ran, because the API did not send `category` until
-                    2026-09-06 — so every row in the list showed the same grey bell.
-                  */
-                  <View
-                    className="size-[38px] items-center justify-center rounded-2xl"
-                    style={{ backgroundColor: withAlpha(categoryTint, 0.14) }}
-                  >
-                    <Ionicons name={rowIcon(item, category)} size={19} color={categoryTint} testID={`notification-icon-${item.id}`} />
-                  </View>
-                )}
-
-                <View className="min-w-0 flex-1 gap-0.5">
-                  {item.title ? (
-                    <Text
-                      className="text-[15px] font-semibold"
-                      style={{ color: theme.text }}
-                      numberOfLines={1}
-                    >
-                      {item.title}
-                    </Text>
-                  ) : null}
-                  <Text
-                    className="text-sm leading-5"
-                    style={{ color: item.title ? theme.textSecondary : theme.text }}
-                    numberOfLines={2}
-                  >
-                    {item.message}
-                  </Text>
-                  {/*
-                    One quiet meta line replaces two chips. A raw "30/8/2026" told a member
-                    nothing they wanted to know about a notification; the rest of the app
-                    says "3d ago" and so does this now.
-                  */}
-                  <View className="mt-0.5 flex-row items-center gap-1.5">
-                    <Text className="text-xs" style={{ color: theme.textMuted }}>
-                      {formatRelativeTime(item.created_at)}
-                    </Text>
-                    <Text className="text-xs" style={{ color: theme.textMuted }}>·</Text>
-                    <Text className="text-xs" style={{ color: readable(categoryTint) }} numberOfLines={1}>
-                      {categoryLabel(category, t)}
-                    </Text>
-                    {isGrouped ? (
-                      <>
-                        <Text className="text-xs" style={{ color: theme.textMuted }}>·</Text>
-                        <Text className="text-xs font-semibold" style={{ color: theme.textMuted }}>
-                          {t('groupCount', { count: item.group_count ?? 0 })}
-                        </Text>
-                      </>
-                    ) : null}
-                  </View>
-                </View>
-              </NativePressable>
-
-              <View className="items-center gap-1">
-                {!item.is_read ? (
-                  <View
-                    className="size-2.5 rounded-full"
-                    style={{ backgroundColor: primary }}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
-                  />
-                ) : null}
-                {/*
-                  The accessible route to every action the swipe offers. 44dp square: the
-                  measured minimum, not a guess — see scripts/audit-touch-targets.mjs.
-                */}
-                <HeroButton
-                  isIconOnly
-                  size="sm"
-                  variant="ghost"
-                  testID={`notification-actions-${item.id}`}
-                  className="h-12 w-12 rounded-2xl"
-                  isDisabled={actingId === item.id}
-                  onPress={() => openActions(item)}
-                  accessibilityLabel={t('actionsFor', { label: item.title ?? item.message })}
-                >
-                  <Ionicons name="ellipsis-horizontal" size={18} color={theme.textSecondary} />
-                </HeroButton>
-              </View>
-            </View>
-
-            {/*
-              🔴 Offered ONLY when there is something behind it.
-
-              This control used to appear for every grouped notification and reveal only
-              actor avatars — so a group with no actors (an achievement, a wallet movement,
-              a listing expiry) flipped the label from "Expand group" to "Collapse group"
-              and changed nothing else on screen. Reported by the owner; reproduced on the
-              emulator on 2026-09-06.
-            */}
-            {expandable.length > 0 ? (
-              <HeroButton
-                size="sm"
-                variant="tertiary"
-                testID={`notification-expand-${item.id}`}
-                className="h-12 self-start rounded-2xl"
-                onPress={() => setExpandedGroups((current) => ({ ...current, [groupKey]: !current[groupKey] }))}
-                accessibilityLabel={isExpanded ? t('collapseGroup') : t('expandGroup')}
-              >
-                <Ionicons name={isExpanded ? 'chevron-up-outline' : 'chevron-down-outline'} size={15} color={primary} />
-                <HeroButton.Label>{isExpanded ? t('collapseGroup') : t('expandGroup')}</HeroButton.Label>
-              </HeroButton>
-            ) : null}
-
-            {isExpanded && expandable.length > 0 ? (
-              <View testID={`notification-group-${item.id}`} className="gap-2 border-t border-border pt-2">
-                {expandable.map((entry) => (
-                  <NativePressable
-                    key={entry.key}
-                    className="flex-row items-start gap-2 py-1"
-                    onPress={entry.onPress}
-                    accessibilityRole={entry.onPress ? 'button' : undefined}
-                    accessibilityLabel={entry.label}
-                  >
-                    {entry.avatarName !== undefined ? (
-                      <Avatar uri={entry.avatarUrl ?? null} name={entry.avatarName} size={26} />
-                    ) : (
-                      <View className="mt-1.5 size-1.5 rounded-full" style={{ backgroundColor: theme.textMuted }} />
-                    )}
-                    <View className="min-w-0 flex-1">
-                      <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>
-                        {entry.label}
-                      </Text>
-                      {entry.meta ? (
-                        <Text className="text-xs" style={{ color: theme.textMuted }}>{entry.meta}</Text>
-                      ) : null}
-                    </View>
-                  </NativePressable>
-                ))}
-                {(item.remaining_count ?? 0) > 0 ? (
-                  <Text className="text-xs" style={{ color: theme.textMuted }}>
-                    {t('andOthers', { count: item.remaining_count ?? 0 })}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
-          </HeroCard.Body>
-        </HeroCard>
-      </View>
-    );
+    // The server sends a group's newest rows only, so a very long group cannot show them all.
+    const expandLabel = isExpanded
+      ? t('showFewer')
+      : (item.remaining_count ?? 0) > 0 && entries.length < (item.group_count ?? 0)
+        ? t('showLatestInGroup', { total: entries.length })
+        : t('showAllInGroup', { total: item.group_count ?? entries.length });
 
     return (
-      <Swipeable
-        overshootRight={false}
-        renderRightActions={() => renderSwipeActions(item)}
-      >
-        {card}
+      <Swipeable overshootRight={false} renderRightActions={() => renderSwipeActions(item)}>
+        <View className="mx-4 mb-2">
+          <HeroCard className="overflow-hidden rounded-panel p-0">
+            <HeroCard.Body className="p-0">
+              <View className="flex-row items-start">
+                <NativePressable
+                  feedback="scale"
+                  className="min-w-0 flex-1"
+                  // 🔴 `contentClassName`: with `feedback="scale"` the children sit in an inner
+                  // view, so a `flex-row` on `className` never reaches them.
+                  contentClassName="flex-row items-start gap-3 py-3 pl-3"
+                  onPress={() => handleNotificationPress(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.is_read ? label : t('unreadItem', { label })}
+                >
+                  {isGrouped && actors.length > 0 ? (
+                    <View className="flex-row items-center">
+                      {actors.slice(0, 3).map((actor, index) => (
+                        <View key={actor.id} className={index > 0 ? '-ml-5' : ''} style={{ zIndex: 3 - index }}>
+                          <Avatar uri={actor.avatar_url ?? null} name={actor.name ?? '?'} size={34} />
+                        </View>
+                      ))}
+                    </View>
+                  ) : item.actor ? (
+                    <Avatar uri={item.actor.avatar_url ?? null} name={item.actor.name ?? ''} size={38} />
+                  ) : (
+                    <View
+                      className="size-[38px] items-center justify-center rounded-2xl"
+                      style={{ backgroundColor: withAlpha(categoryTint, 0.14) }}
+                    >
+                      <Ionicons name={rowIcon(item, category)} size={19} color={categoryTint} testID={`notification-icon-${item.id}`} />
+                    </View>
+                  )}
+
+                  <View className="min-w-0 flex-1 gap-1">
+                    {/*
+                      The message is the notification. A bold line above it used to repeat the
+                      type code as English words ("Vol swap requested") in every language;
+                      neither website shows it.
+                    */}
+                    <Text
+                      className={`text-[15px] leading-5 ${item.is_read ? '' : 'font-semibold'}`}
+                      style={{ color: item.is_read ? theme.textSecondary : theme.text }}
+                      numberOfLines={4}
+                    >
+                      {label}
+                    </Text>
+                    <View className="flex-row flex-wrap items-center gap-x-1.5">
+                      <Text className="text-xs" style={{ color: theme.textMuted }}>
+                        {formatRelativeTime(item.created_at)}
+                      </Text>
+                      <Text className="text-xs" style={{ color: theme.textMuted }}>·</Text>
+                      <Text className="text-xs" style={{ color: theme.textSecondary }}>
+                        {categoryLabel(category, t)}
+                      </Text>
+                    </View>
+                  </View>
+                </NativePressable>
+
+                <View className="w-12 items-center">
+                  {hasActions(item) ? (
+                    <HeroButton
+                      isIconOnly
+                      size="sm"
+                      variant="ghost"
+                      testID={`notification-actions-${item.id}`}
+                      className="h-12 w-12 rounded-2xl"
+                      isDisabled={actingId === item.id}
+                      onPress={() => openActions(item)}
+                      accessibilityLabel={t('actionsFor', { label })}
+                    >
+                      <Ionicons name="ellipsis-horizontal" size={18} color={theme.textSecondary} />
+                    </HeroButton>
+                  ) : null}
+                  {!item.is_read ? (
+                    <View
+                      className="mb-2 size-2.5 rounded-full"
+                      style={{ backgroundColor: readable(primary) }}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                      testID={`notification-unread-${item.id}`}
+                    />
+                  ) : null}
+                </View>
+              </View>
+
+              {entries.length > 0 ? (
+                <NativePressable
+                  testID={`notification-expand-${item.id}`}
+                  contentClassName="flex-row items-center gap-1.5 pl-[62px] pr-3"
+                  style={{ minHeight: 48, justifyContent: 'center' }}
+                  onPress={() => setExpandedGroups((current) => ({ ...current, [groupKey]: !current[groupKey] }))}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isExpanded }}
+                  accessibilityLabel={expandLabel}
+                >
+                  <Text className="text-sm font-semibold" style={{ color: readable(primary) }}>
+                    {expandLabel}
+                  </Text>
+                  <Ionicons name={isExpanded ? 'chevron-up-outline' : 'chevron-down-outline'} size={15} color={readable(primary)} />
+                </NativePressable>
+              ) : null}
+
+              {isExpanded && entries.length > 0 ? (
+                <View testID={`notification-group-${item.id}`} className="border-t border-border px-3 py-1">
+                  {entries.map((entry) => (
+                    <NativePressable
+                      key={entry.key}
+                      contentClassName="flex-row items-center gap-2 py-2"
+                      style={{ minHeight: 48 }}
+                      onPress={entry.onPress}
+                      accessibilityRole={entry.onPress ? 'button' : undefined}
+                      accessibilityLabel={entry.unread ? t('unreadItem', { label: entry.label }) : entry.label}
+                    >
+                      {entry.avatarName !== undefined ? (
+                        <Avatar uri={entry.avatarUrl ?? null} name={entry.avatarName} size={26} />
+                      ) : (
+                        <View className="size-2 rounded-full" style={{ backgroundColor: entry.unread ? primary : 'transparent' }} />
+                      )}
+                      <View className="min-w-0 flex-1">
+                        <Text className="text-sm leading-5" style={{ color: entry.unread ? theme.text : theme.textSecondary }} numberOfLines={3}>
+                          {entry.label}
+                        </Text>
+                        {entry.meta ? (
+                          <Text className="text-xs" style={{ color: theme.textMuted }}>{entry.meta}</Text>
+                        ) : null}
+                      </View>
+                    </NativePressable>
+                  ))}
+                  {(item.remaining_count ?? 0) > 0 ? (
+                    <Text className="py-2 pl-4 text-xs" style={{ color: theme.textMuted }}>
+                      {t('andOthers', { count: item.remaining_count ?? 0 })}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+            </HeroCard.Body>
+          </HeroCard>
+        </View>
       </Swipeable>
     );
   }
@@ -595,24 +552,21 @@ function NotificationsScreen() {
   return (
     <ModalErrorBoundary>
       <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-        <AppTopBar title={t('title')} backLabel={t('common:back')} fallbackHref="/(tabs)/profile" />
+        <AppTopBar
+          title={t('title')}
+          backLabel={t('common:back')}
+          fallbackHref="/(tabs)/profile"
+          rightAction={{ accessibilityLabel: t('moreOptions'), icon: 'ellipsis-vertical', onPress: openPageMenu }}
+        />
 
         <FlatList<Notification>
           data={notifications}
           keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={renderHeader()}
           onEndReached={() => { if (hasMore && !isLoadingMore) loadMore(); }}
           onEndReachedThreshold={0.3}
-          ListFooterComponent={
-            isLoadingMore ? (
-              <View className="items-center py-4"><Spinner size="sm" /></View>
-            ) : !hasMore && notifications.length > 0 ? (
-              <View className="items-center py-4">
-                <Text className="text-xs" style={{ color: theme.textMuted }}>{t('common:endOfList')}</Text>
-              </View>
-            ) : null
-          }
+          ListFooterComponent={isLoadingMore ? <View className="items-center py-4"><Spinner size="sm" /></View> : null}
           refreshControl={
             <RefreshControl refreshing={isLoading && notifications.length > 0} onRefresh={refreshAll} />
           }
@@ -620,20 +574,12 @@ function NotificationsScreen() {
             isLoading ? (
               <ListSkeleton rows={5} showLeadingCircle testID="notifications-skeleton" />
             ) : error ? (
-              <Surface variant="secondary" className="mx-4 rounded-panel p-6">
-                <View className="items-center gap-3">
-                  <Ionicons name="warning-outline" size={34} color={theme.error} />
-                  <Text className="text-center text-sm" style={{ color: theme.text }}>{error}</Text>
-                  <HeroButton variant="secondary" onPress={() => void refreshAll()}>
-                    <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
-                  </HeroButton>
-                </View>
-              </Surface>
+              <ErrorState subtitle={error} onRetry={refreshAll} testID="notifications-error" />
             ) : (
               <EmptyState
-                icon="notifications-off-outline"
-                title={t('allCaughtUp')}
-                subtitle={t('allCaughtUpSub')}
+                icon={filter === 'unread' ? 'checkmark-done-outline' : 'notifications-off-outline'}
+                title={filter === 'unread' ? t('allCaughtUp') : t('emptyTitle')}
+                subtitle={filter === 'unread' ? t('allCaughtUpSub') : t('emptyBody')}
               />
             )
           }
@@ -689,6 +635,29 @@ function isGroupedNotification(item: Notification): boolean {
   return Boolean(item.is_grouped && (item.group_count ?? 0) > 1 && item.group_key);
 }
 
+/** What the row says. The title is only a fallback: the server makes it from the type code. */
+function textOf(item: Notification): string {
+  return item.message || item.title || '';
+}
+
+function asRead(item: Notification): Notification {
+  return {
+    ...item,
+    is_read: true,
+    group_items: item.group_items?.map((entry) => ({ ...entry, is_read: true })),
+  };
+}
+
+/** One notification inside a group was read; the group is read when none are left. */
+function withEntryRead(item: Notification, entryId: number): Notification {
+  const entries = (item.group_items ?? []).map((entry) => (entry.id === entryId ? { ...entry, is_read: true } : entry));
+  const nothingLeft = (item.remaining_count ?? 0) === 0 && entries.every((entry) => entry.is_read);
+  return { ...item, is_read: item.is_read || nothingLeft, group_items: entries };
+}
+
+/** The server files these under `system`, whose icon says nothing about them. */
+const ACHIEVEMENT_TYPES = ['achievement', 'badge', 'level_up'];
+
 /**
  * The category a row is shown under. A wellbeing alert (`volunteer_wellbeing`) is a
  * safeguarding matter: the server files it there from 21 Oct 2026, and rows stored before
@@ -696,6 +665,7 @@ function isGroupedNotification(item: Notification): boolean {
  */
 function displayCategory(item: Notification): string | undefined | null {
   if (item.type === 'volunteer_wellbeing') return 'safeguarding';
+  if (ACHIEVEMENT_TYPES.includes(item.type)) return 'achievements';
   return item.category;
 }
 
@@ -709,7 +679,7 @@ function categoryLabel(category: string | undefined | null, t: (key: string) => 
   const known = [
     'messages', 'connections', 'reviews', 'transactions', 'social', 'groups',
     'listings', 'jobs', 'safeguarding', 'system', 'ideation', 'security', 'events',
-    'exchanges', 'volunteering', 'marketplace',
+    'exchanges', 'volunteering', 'marketplace', 'achievements',
   ];
   return category && known.includes(category) ? t(`category.${category}`) : t('category.other');
 }
@@ -736,7 +706,8 @@ function categoryIcon(category: string | undefined | null): React.ComponentProps
     case 'listings': return 'pricetag-outline';
     case 'jobs': return 'briefcase-outline';
     case 'safeguarding': return 'shield-checkmark-outline';
-    case 'system': return 'settings-outline';
+    case 'system': return 'information-circle-outline';
+    case 'achievements': return 'trophy-outline';
     case 'ideation': return 'bulb-outline';
     case 'security': return 'lock-closed-outline';
     case 'events': return 'calendar-outline';
@@ -761,7 +732,8 @@ function categoryColor(category: string | undefined | null, fallback: string, th
     // warning/danger end of the palette rather than a decorative hue.
     case 'safeguarding': return theme.error;
     case 'security': return theme.warning;
-    case 'system': return theme.warning;
+    case 'achievements': return theme.warning;
+    case 'system': return theme.info;
     case 'ideation': return '#6366F1';
     case 'events': return '#F97316';
     case 'exchanges': return theme.info;

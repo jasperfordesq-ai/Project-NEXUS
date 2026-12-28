@@ -1,10 +1,7 @@
 {
   "title": "Einstellungen",
-  "eyebrow": "Präferenzen",
-  "subtitle": "Benachrichtigungen, Sicherheit und App-Informationen verwalten.",
   "appearance": {
     "title": "Darstellung",
-    "hint": "Wählen Sie, wie die App auf diesem Gerät aussieht.",
     "mode": {
       "system": "System",
       "systemHint": "An Geräteeinstellungen anpassen",
@@ -16,9 +13,7 @@
   },
   "changePasswordTitle": "Passwort ändern",
   "pushNotifications": "Push-Benachrichtigungen",
-  "pushHint": "Wählen Sie aus, welche Aktivitäten als Gerätebenachrichtigungen angezeigt werden können.",
   "emailNotifications": "E-Mail-Benachrichtigungen",
-  "emailHint": "Wählen Sie aus, welche Updates auch per E-Mail eingehen sollen.",
   "push": {
     "device": "Benachrichtigungen auf diesem Gerät erlauben",
     "promotions": "Werbliche Benachrichtigungen",
@@ -33,16 +28,16 @@
     "messages": "Nachrichten",
     "connections": "Verbindungen",
     "transactions": "Zeitguthabentransaktionen",
-    "reviews": "Bewertungen"
+    "reviews": "Bewertungen",
+    "events": "Veranstaltungen",
+    "listings": "Antworten auf deine Anzeigen",
+    "achievements": "Abzeichen und Stufen"
   },
   "saveError": "Einstellung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
   "about": "Über",
-  "aboutHint": "App-Version und Open-Source-Lizenzierung.",
   "version": "Version",
   "unknownVersion": "Unbekannt",
   "license": "Lizenz",
-  "security": "Sicherheit",
-  "securityHint": "Halten Sie Ihren Kontozugriff auf dem neuesten Stand.",
   "twoFactor": {
     "title": "Zwei-Faktor-Authentifizierung",
     "settingsHint": "Zusätzlich zum Passwort einen Code aus einer Authentifizierungs-App abfragen.",
@@ -100,7 +95,6 @@
   },
   "changePassword": "Passwort ändern",
   "password": {
-    "eyebrow": "Kontosicherheit",
     "title": "Passwort ändern",
     "hint": "Geben Sie Ihr aktuelles Passwort ein und wählen Sie dann ein neues.",
     "currentLabel": "Aktuelles Passwort",
@@ -117,7 +111,6 @@
     "footerMissing": "Fülle alle drei Felder aus, um fortzufahren.",
     "footerMismatch": "Das neue Passwort und die Bestätigung stimmen noch nicht überein.",
     "success": "Passwort geändert",
-    "successMessage": "Ihr Passwort wurde erfolgreich aktualisiert.",
     "successSignIn": "Ihr Passwort wurde geändert. Melden Sie sich erneut mit Ihrem neuen Passwort an.",
     "unconfirmedTitle": "Passwort prüfen",
     "unconfirmedMessage": "Wir konnten nicht bestätigen, ob die Änderung abgeschlossen wurde. Melden Sie sich erneut an und versuchen Sie zuerst Ihr neues Passwort. Falls es nicht akzeptiert wird, verwenden Sie Ihr bisheriges Passwort.",
@@ -174,32 +167,26 @@
     "hint": "Starte deine Stripe-Identitätsprüfung oder sieh dir ihren Status an."
   },
   "account": "Konto",
-  "accountHint": "Profil, Identitätsprüfung und Kontosicherheit.",
-  "notifications": "Benachrichtigungen",
   "editProfile": "Profil bearbeiten",
-  "editProfileHint": "Aktualisiere dein öffentliches Profil, deine Kontaktdaten und dein Profilbild.",
-  "changePasswordHint": "Ändere das Passwort, mit dem du dich anmeldest.",
   "privacy": {
     "title": "Datenschutz",
-    "hint": "Kontrollieren Sie, wer Sie finden, sehen und kontaktieren kann.",
     "profileVisibility": "Profilsichtbarkeit",
-    "changeVisibility": "Ändern",
     "searchIndexing": "Erscheint in der Mitgliedersuche",
     "saveError": "Die Datenschutzeinstellungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "visibility": {
       "public": "Öffentlich sichtbar",
       "members": "Sichtbar für angemeldete Mitglieder",
       "connections": "Sichtbar für Ihre Verbindungen"
+    },
+    "visibilityShort": {
+      "public": "Alle",
+      "members": "Mitglieder",
+      "connections": "Meine Verbindungen"
     }
   },
   "blockedUsers": {
     "title": "Blockierte Personen",
-    "settingsHint": "Prüfe blockierte Mitglieder und hebe Blockierungen bei Bedarf auf.",
-    "privacyBadge": "Datenschutzeinstellung",
     "subtitle": "Blockierte Mitglieder können dich nicht kontaktieren oder mit deinem Profil interagieren.",
-    "summaryLabel": "Blockierte Mitglieder",
-    "count": "{{count}} blockiert",
-    "loading": "Blockierte Personen werden geladen ...",
     "empty": "Keine blockierten Benutzer",
     "emptyDesc": "Von dir blockierte Personen werden hier angezeigt.",
     "blockedOn": "Blockiert am {{date}}",
@@ -210,57 +197,37 @@
     "unblockedDesc": "{{name}} wurde entsperrt.",
     "loadError": "Blockierte Personen konnten nicht geladen werden. Versuche es erneut.",
     "unblockError": "Die Blockierung dieser Person konnte nicht aufgehoben werden. Versuche es erneut.",
-    "unblocking": "Wird entsperrt..."
+    "unblocking": "Wird entsperrt...",
+    "unblockNamed": "{{name}} entsperren"
   },
   "dataExport": {
-    "title": "Datenexport",
-    "settingsHint": "Fordere eine Kopie deiner Kontodaten an und sieh dir frühere Exporte an.",
-    "privacyBadge": "Kontodaten",
-    "subtitle": "Lade eine übertragbare Kopie der für dein Konto gespeicherten personenbezogenen Daten herunter.",
-    "intro": "Exporte können Profilangaben, den Tauschverlauf, Nachrichten, Einstellungen und damit verbundene Aktivitäten enthalten.",
+    "title": "Meine Daten herunterladen",
+    "intro": "Hol dir eine Kopie der über dich gespeicherten Daten: Profil, Tauschgeschäfte, Nachrichten, Einstellungen und weitere Aktivitäten.",
     "warning": "Bewahre exportierte Dateien vertraulich auf. Sie können personenbezogene oder sensible Informationen enthalten.",
-    "loading": "Exportverlauf wird geladen ...",
     "loadError": "Der Exportverlauf konnte nicht geladen werden. Versuche es erneut.",
-    "requestButton": "Export anfordern",
-    "requesting": "Export wird angefordert ...",
-    "requested": "Export angefordert",
-    "requestedBody": "Deine Exportanfrage wurde übermittelt. Aktualisiere diese Ansicht, um den neuesten Verlauf zu sehen.",
-    "requestError": "Der Export konnte nicht angefordert werden. Versuche es erneut.",
+    "requestButton": "Herunterladen",
+    "requesting": "Datei wird vorbereitet …",
+    "requestError": "Deine Daten konnten nicht heruntergeladen werden. Bitte versuche es erneut.",
     "format": {
-      "label": "Exportformat",
+      "label": "Dateityp",
       "json": "JSON",
-      "jsonHelp": "Am besten für Übertragbarkeit und maschinenlesbare Sicherungen.",
+      "jsonHelp": "Eine einzelne Datei, die für andere Computerprogramme gedacht ist.",
       "zip": "ZIP-Archiv",
-      "zipHelp": "Am besten, wenn der Export mehrere Dateien enthält."
+      "zipHelp": "Dieselbe Datei mit einer kurzen Erklärung des Inhalts."
     },
     "history": {
-      "title": "Exportverlauf",
-      "count": "{{count}} Exporte",
-      "count_one": "{{count}} Export",
-      "empty": "Noch keine Exporte",
-      "emptyDesc": "Deine abgeschlossenen Exportanfragen werden hier angezeigt."
+      "title": "Frühere Downloads",
+      "empty": "Noch keine"
     },
-    "downloaded": "Dein Export ist bereit",
-    "downloadedBody": "Das Archiv wurde heruntergeladen und im Teilen-Menü geöffnet, damit du es speichern oder an eine andere App senden kannst."
+    "downloaded": "Deine Datei ist fertig",
+    "downloadedBody": "Wähle, wo du sie speichern oder an wen du sie senden möchtest."
   },
   "translation": {
-    "preferencesTitle": "Inhaltseinstellungen",
-    "preferencesHint": "Sprache, Übersetzung und Reihenfolge im Feed.",
-    "title": "Übersetzungseinstellungen",
-    "settingsHint": "Steuere automatische Übersetzung und die Reihenfolge im Feed.",
-    "badge": "Sprachwerkzeuge",
-    "subtitle": "Wähle aus, wie mehrsprachige Inhalte in deiner mobilen App angezeigt werden.",
-    "feedTitle": "Reihenfolge im Feed",
+    "title": "Übersetzung",
     "latestFeed": "Neueste Aktivitäten zuerst anzeigen",
-    "latestFeedHint": "Aktiviere dies, um chronologische Aktivitäten gegenüber einer personalisierten Reihenfolge zu bevorzugen.",
-    "autoTitle": "Automatische Übersetzung",
     "autoTranslate": "Beiträge und Angebote automatisch übersetzen",
     "autoTranslateHint": "Wenn dies aktiviert ist, werden Inhalte, die bereits in deine gewählte Sprache übersetzt wurden, automatisch angezeigt.",
     "targetLocale": "Übersetzen nach",
-    "save": "Einstellungen speichern",
-    "saving": "Einstellungen werden gespeichert ...",
-    "saved": "Einstellungen gespeichert",
-    "savedBody": "Deine Sprach- und Übersetzungseinstellungen wurden aktualisiert.",
     "loadError": "Die Übersetzungseinstellungen konnten nicht geladen werden. Versuche es erneut.",
     "saveError": "Die Übersetzungseinstellungen konnten nicht gespeichert werden. Versuche es erneut.",
     "locales": {
@@ -276,8 +243,6 @@
   "linkedAccounts": {
     "title": "Verknüpfte Konten",
     "settingsHint": "Verwalte den Zugriff für Familie, betreute Personen oder Bevollmächtigte.",
-    "eyebrow": "Bevollmächtigter Zugriff",
-    "subtitle": "Beantrage und verwalte Kontoverknüpfungen mit klaren Berechtigungen.",
     "addTitle": "Zugriff auf ein verknüpftes Konto beantragen",
     "addDescription": "Sende per E-Mail eine Anfrage an ein Mitglied deiner Gemeinschaft. Die Person kann zustimmen, bevor der Zugriff aktiv wird.",
     "emailLabel": "E-Mail-Adresse des Mitglieds",
@@ -349,7 +314,8 @@
         "other": "Aktivität"
       }
     },
-    "staffRecordedNote": "{{name}} hat diese Ebenen ausgewählt. Nur sie können sie über ihre eigenen Schutzeinstellungen ändern."
+    "staffRecordedNote": "{{name}} hat diese Ebenen ausgewählt. Nur sie können sie über ihre eigenen Schutzeinstellungen ändern.",
+    "requestSent": "Anfrage gesendet"
   },
   "biometricLock": {
     "title": "Mit Fingerabdruck oder Gesicht entsperren",
@@ -369,8 +335,6 @@
   },
   "deleteAccount": {
     "title": "Konto löschen",
-    "settingsHint": "Ihr Konto und Ihre persönlichen Daten endgültig löschen",
-    "permanentBadge": "Endgültig",
     "warning": "Das lässt sich nicht rückgängig machen",
     "warningBody": "Beim Löschen Ihres Kontos werden Ihre persönlichen Daten sofort aus dieser Gemeinschaft entfernt. Sie lassen sich nicht wiederherstellen.",
     "consequences": {
@@ -400,13 +364,12 @@
   },
   "language": {
     "title": "App-Sprache",
-    "hint": "Wähle die Sprache, die die App auf diesem Gerät verwendet.",
-    "optionHint": "Sprache der Oberfläche",
-    "current": "Derzeit ausgewählt"
+    "hint": "E-Mails und Benachrichtigungen kommen ebenfalls in dieser Sprache, sofern deine Gemeinschaft sie anbietet.",
+    "choose": "Sprache wählen",
+    "accountNotChanged": "Die App-Sprache wurde geändert. Deine E-Mails bleiben in der bisherigen Sprache."
   },
   "haptics": {
-    "title": "Vibration",
-    "hint": "Kurz vibrieren, wenn du eine Haupt- oder Löschschaltfläche antippst."
+    "title": "Vibration"
   },
   "safeguarding": {
     "title": "Schutzpräferenzen",
@@ -429,5 +392,43 @@
     "addConfirmYes": "Ja, hinzufügen",
     "added": "Hinzugefügt. Diese Unterstützung ist jetzt aktiv.",
     "addError": "Das konnte nicht hinzugefügt werden. Es wurde nichts geändert."
+  },
+  "signInSecurity": "Anmeldung und Sicherheit",
+  "appSection": "Die App",
+  "notificationSettings": {
+    "title": "Benachrichtigungseinstellungen",
+    "hint": "Was auf diesem Handy und per E-Mail ankommt",
+    "matches": "Benachrichtigungen zu Treffern",
+    "partners": "Aktivitäten aus Partnergemeinschaften"
+  },
+  "summaries": {
+    "title": "E-Mail-Zusammenfassungen",
+    "community": "Monatliche Zusammenfassung der Gemeinschaft",
+    "achievements": "Zusammenfassung deiner Erfolge",
+    "listings": "Neue Angebote und Gesuche",
+    "communityChoice": "Vorgabe der Gemeinschaft: {{frequency}}",
+    "groups": "Aktivitäten in deinen Gruppen",
+    "groupsHint": "Nachrichten und Verbindungsanfragen sind davon nicht betroffen.",
+    "frequency": {
+      "off": "Aus",
+      "instant": "Sofort",
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
+      "monthly": "Monatlich"
+    }
+  },
+  "organisationEmails": {
+    "title": "E-Mails zur Organisation",
+    "payments": "Zahlungen",
+    "transfers": "Übertragungen von Zeitguthaben",
+    "membership": "Ein- und Austritte von Mitgliedern",
+    "admin": "Verwaltung"
+  },
+  "noPassword": {
+    "title": "Du hast noch kein Passwort",
+    "body": "Du meldest dich mit Google oder einem anderen Konto an. Hierfür brauchst du zuerst ein Passwort. Wir können dir per E-Mail einen Link dazu senden.",
+    "action": "Link per E-Mail senden",
+    "sent": "Schau in dein Postfach. Wenn du den Link verwendest, wirst du überall abgemeldet. Melde dich danach mit deinem neuen Passwort wieder an.",
+    "failed": "Die E-Mail konnte nicht gesendet werden. Bitte versuche es erneut."
   }
 }

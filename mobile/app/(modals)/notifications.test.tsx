@@ -24,11 +24,8 @@ jest.mock('react-i18next', () => ({
     t: (key: string, opts?: Record<string, unknown>) => {
       const map: Record<string, string> = {
         'title': 'Notifications',
-        'eyebrow': 'Activity inbox',
         'allCaughtUp': 'You are all caught up!',
         'allCaughtUpSub': 'You have no new notifications.',
-        'unreadCount': opts ? `${String(opts.count ?? 0)} unread` : '0 unread',
-        'unreadSummary': opts ? `You have ${String(opts.count ?? 0)} unread notifications.` : 'You have unread notifications.',
         'markAllRead': 'Mark all read',
         'markRead': 'Mark read',
         'markGroupRead': 'Mark group read',
@@ -40,11 +37,17 @@ jest.mock('react-i18next', () => ({
         'markError': 'Failed to mark as read.',
         'deleteError': 'Could not delete notification.',
         'justNow': 'Just now',
-        'itemHint': 'Tap to view',
         'unreadItem': opts ? `Unread: ${String(opts.label ?? '')}` : 'Unread',
-        'groupCount': opts ? `${String(opts.count ?? 0)} notifications` : '0 notifications',
-        'expandGroup': 'Expand group',
-        'collapseGroup': 'Collapse group',
+        'filterAll': 'All',
+        'filterUnread': 'Unread',
+        'moreOptions': 'More options',
+        'settingsLink': 'Notification settings',
+        'deleteAll': 'Delete all',
+        'emptyTitle': 'No notifications yet',
+        'showAllInGroup': opts ? `Show all ${String(opts.total ?? 0)}` : 'Show all',
+        'showLatestInGroup': opts ? `Show the latest ${String(opts.total ?? 0)}` : 'Show the latest',
+        'showFewer': 'Show fewer',
+        'category.achievements': 'Achievements',
         'unknownActor': 'Community member',
         'andOthers': opts ? `And ${String(opts.count ?? 0)} others` : 'And others',
         'category.message': 'Message',
@@ -138,6 +141,7 @@ jest.mock('@/lib/api/notifications', () => ({
   markGroupRead: jest.fn().mockResolvedValue(undefined),
   markRead: jest.fn().mockResolvedValue(undefined),
   deleteNotification: jest.fn().mockResolvedValue(undefined),
+  deleteAllNotifications: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('@/components/ui/Avatar', () => 'View');
@@ -163,6 +167,16 @@ jest.mock('@/components/ui/useConfirm', () => ({
   }),
 }));
 
+// The menu's actions as plain buttons: the sheet itself has its own tests.
+jest.mock('@/components/ui/ActionSheet', () => {
+  const { Pressable, Text } = require('react-native');
+  return function MockActionSheet({ visible, actions }: { visible: boolean; actions: { label: string; onPress: () => void }[] }) {
+    return visible ? actions.map((action) => (
+      <Pressable key={action.label} onPress={action.onPress}><Text>{`menu: ${action.label}`}</Text></Pressable>
+    )) : null;
+  };
+});
+
 jest.mock('@/lib/utils/navigateToLink', () => ({
   navigateToLink: jest.fn(),
 }));
@@ -172,7 +186,8 @@ jest.mock('@/lib/utils/formatRelativeTime', () => ({
 }));
 
 import NotificationsScreen from './notifications';
-import { deleteNotification, markAllRead, markGroupRead, markRead } from '@/lib/api/notifications';
+import { router } from 'expo-router';
+import { deleteAllNotifications, deleteNotification, getNotifications, markAllRead, markGroupRead, markRead } from '@/lib/api/notifications';
 import { navigateToLink } from '@/lib/utils/navigateToLink';
 
 const defaultApiState = { data: null, isLoading: false, error: null, refresh: jest.fn() };
@@ -187,6 +202,7 @@ function pageState(items: unknown[] = [], overrides: Record<string, unknown> = {
     hasMore: false,
     loadMore: jest.fn(),
     refresh: jest.fn(),
+    mutateItems: jest.fn(),
     ...overrides,
   };
 }
@@ -221,7 +237,7 @@ describe('NotificationsScreen', () => {
 
   it('renders the empty state when there are no notifications', () => {
     const { getByText } = render(<NotificationsScreen />);
-    expect(getByText('You are all caught up!')).toBeTruthy();
+    expect(getByText('No notifications yet')).toBeTruthy();
   });
 
   it('renders a loading spinner when data is loading', () => {
@@ -252,8 +268,9 @@ describe('NotificationsScreen', () => {
   it('renders notification items when data is available', () => {
     mockUsePaginatedApi.mockReturnValueOnce(pageState([mockNotification]));
 
-    const { getByText } = render(<NotificationsScreen />);
-    expect(getByText('New message from Alice')).toBeTruthy();
+    const { getByText, queryByText } = render(<NotificationsScreen />);
+    // The title is the server's type code in English words, in every language.
+    expect(queryByText('New message from Alice')).toBeNull();
     expect(getByText('Alice sent you a message about your listing.')).toBeTruthy();
   });
 
@@ -342,8 +359,7 @@ describe('NotificationsScreen', () => {
 
     const { getByText } = render(<NotificationsScreen />);
 
-    expect(getByText('You have 26 unread notifications.')).toBeTruthy();
-    expect(getByText('You have 26 unread notifications.')).toBeTruthy();
+    expect(getByText('Unread (26)')).toBeTruthy();
   });
 
   it('falls back to the loaded page when the count request gives nothing', () => {
@@ -352,7 +368,7 @@ describe('NotificationsScreen', () => {
 
     const { getByText } = render(<NotificationsScreen />);
 
-    expect(getByText('You have 1 unread notifications.')).toBeTruthy();
+    expect(getByText('Unread (1)')).toBeTruthy();
   });
 
   it('refreshes both the notification list and the server unread total on pull', () => {
@@ -387,25 +403,27 @@ describe('NotificationsScreen', () => {
   });
 
   it('marks a single notification as read from the card action', async () => {
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValueOnce(pageState([mockNotification], { refresh: refresh }));
+    const mutateItems = jest.fn();
+    mockUsePaginatedApi.mockReturnValueOnce(pageState([mockNotification], { mutateItems }));
 
     const { getAllByText } = render(<NotificationsScreen />);
     fireEvent.press(getAllByText('Mark read')[0]);
 
     await waitFor(() => expect(markRead).toHaveBeenCalledWith(1));
-    expect(refresh).toHaveBeenCalled();
+    // The row changes where it stands; a refetch threw the reader back to the top.
+    await waitFor(() => expect(mutateItems).toHaveBeenCalled());
   });
 
   it('deletes a notification from the card action', async () => {
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValueOnce(pageState([mockNotification], { refresh: refresh }));
+    const mutateItems = jest.fn();
+    mockUsePaginatedApi.mockReturnValueOnce(pageState([mockNotification], { mutateItems }));
 
     const { getAllByText } = render(<NotificationsScreen />);
     fireEvent.press(getAllByText('Delete')[0]);
 
     await waitFor(() => expect(deleteNotification).toHaveBeenCalledWith(1));
-    expect(refresh).toHaveBeenCalled();
+    // The row changes where it stands; a refetch threw the reader back to the top.
+    await waitFor(() => expect(mutateItems).toHaveBeenCalled());
   });
 
   it('serializes rapid notification mutations before the busy state re-renders', async () => {
@@ -424,32 +442,34 @@ describe('NotificationsScreen', () => {
   });
 
   it('exposes a swipe action for marking an ungrouped notification read', async () => {
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValue(pageState([mockNotification], { refresh: refresh }));
+    const mutateItems = jest.fn();
+    mockUsePaginatedApi.mockReturnValue(pageState([mockNotification], { mutateItems }));
 
     const { getByLabelText } = render(<NotificationsScreen />);
 
     fireEvent.press(getByLabelText('Swipe action: mark read'));
     await waitFor(() => expect(markRead).toHaveBeenCalledWith(1));
-    expect(refresh).toHaveBeenCalled();
+    // The row changes where it stands; a refetch threw the reader back to the top.
+    await waitFor(() => expect(mutateItems).toHaveBeenCalled());
   });
 
   it('exposes a swipe action for deleting an ungrouped notification', async () => {
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValue(pageState([mockNotification], { refresh: refresh }));
+    const mutateItems = jest.fn();
+    mockUsePaginatedApi.mockReturnValue(pageState([mockNotification], { mutateItems }));
 
     const { getByLabelText } = render(<NotificationsScreen />);
     fireEvent.press(getByLabelText('Swipe action: delete notification'));
     await waitFor(() => expect(deleteNotification).toHaveBeenCalledWith(1));
-    expect(refresh).toHaveBeenCalled();
+    // The row changes where it stands; a refetch threw the reader back to the top.
+    await waitFor(() => expect(mutateItems).toHaveBeenCalled());
   });
 
   it('opens a notification link and marks it read when the card body is pressed', async () => {
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValueOnce(pageState([mockNotification], { refresh: refresh }));
+    const mutateItems = jest.fn();
+    mockUsePaginatedApi.mockReturnValueOnce(pageState([mockNotification], { mutateItems }));
 
     const { getByLabelText } = render(<NotificationsScreen />);
-    fireEvent.press(getByLabelText('Unread: New message from Alice. Alice sent you a message about your listing.'));
+    fireEvent.press(getByLabelText('Unread: Alice sent you a message about your listing.'));
 
     await waitFor(() => expect(markRead).toHaveBeenCalledWith(1));
     expect(navigateToLink).toHaveBeenCalledWith('/messages/1');
@@ -463,7 +483,7 @@ describe('NotificationsScreen', () => {
   ])('opens a %s notice where it can be answered', async (type, target) => {
     mockUsePaginatedApi.mockReturnValue(pageState([{ ...mockNotification, type, link: '/connections' }]));
     const { getByLabelText } = render(<NotificationsScreen />);
-    fireEvent.press(getByLabelText('Unread: New message from Alice. Alice sent you a message about your listing.'));
+    fireEvent.press(getByLabelText('Unread: Alice sent you a message about your listing.'));
     await waitFor(() => expect(navigateToLink).toHaveBeenCalledWith(target));
   });
 
@@ -473,7 +493,7 @@ describe('NotificationsScreen', () => {
     mockUsePaginatedApi.mockReturnValue(pageState([{ ...mockNotification, link: '/admin/users' }]));
 
     const { getByLabelText } = render(<NotificationsScreen />);
-    const card = getByLabelText('Unread: New message from Alice. Alice sent you a message about your listing.');
+    const card = getByLabelText('Unread: Alice sent you a message about your listing.');
     fireEvent.press(card);
     await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://app.project-nexus.net/hour-timebank/admin/users'));
     expect(mockToastShow).not.toHaveBeenCalled();
@@ -500,15 +520,14 @@ describe('NotificationsScreen', () => {
       remaining_count: 1,
       latest_at: new Date(Date.now() - 120_000).toISOString(),
     };
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValue(pageState([grouped], { refresh: refresh }));
+    const mutateItems = jest.fn();
+    mockUsePaginatedApi.mockReturnValue(pageState([grouped], { mutateItems }));
 
     const { getAllByText, getByLabelText, getByText, queryByText } = render(<NotificationsScreen />);
 
-    expect(getByText('2 notifications')).toBeTruthy();
     expect(queryByText('Delete')).toBeNull();
 
-    fireEvent.press(getByLabelText('Expand group'));
+    fireEvent.press(getByLabelText('Show all 2'));
     expect(getByText('Mina')).toBeTruthy();
     expect(getByText('Jo')).toBeTruthy();
     expect(getByText('And 1 others')).toBeTruthy();
@@ -516,7 +535,8 @@ describe('NotificationsScreen', () => {
     fireEvent.press(getAllByText('Mark group read')[0]);
 
     await waitFor(() => expect(markGroupRead).toHaveBeenCalledWith('federation_message:/federation/messages'));
-    expect(refresh).toHaveBeenCalled();
+    // The row changes where it stands; a refetch threw the reader back to the top.
+    await waitFor(() => expect(mutateItems).toHaveBeenCalled());
   });
 
   it('renders the "Mark all read" button when unread notifications exist', () => {
@@ -539,5 +559,91 @@ describe('NotificationsScreen', () => {
     const { getByText } = render(<NotificationsScreen />);
     expect(getByText('Failed to load notifications.')).toBeTruthy();
     expect(getByText('Retry')).toBeTruthy();
+  });
+
+  /** Applies what the screen asked the list to do, to the rows it was given. */
+  function applied(mutateItems: jest.Mock, rows: unknown[]) {
+    return mutateItems.mock.calls[0][0](rows) as Array<Record<string, unknown> & { group_items?: Array<{ id: number; is_read: boolean }> }>;
+  }
+
+  it('marks a whole group read when its row is opened, and leaves other rows alone', async () => {
+    const mutateItems = jest.fn();
+    const rows = [groupedNotification({ group_items: [{ id: 901, message: 'One', link: null, is_read: false }] }), mockNotification];
+    mockUsePaginatedApi.mockReturnValue(pageState(rows, { mutateItems }));
+    const { getByLabelText } = render(<NotificationsScreen />);
+
+    fireEvent.press(getByLabelText("Unread: You earned the 'First 5-Star' badge!"));
+
+    await waitFor(() => expect(markGroupRead).toHaveBeenCalledWith('achievement:/badges'));
+    expect(markRead).not.toHaveBeenCalled();
+    await waitFor(() => expect(mutateItems).toHaveBeenCalled());
+    const [group, other] = applied(mutateItems, rows);
+    expect(group.is_read).toBe(true);
+    expect(group.group_items?.[0].is_read).toBe(true);
+    expect(other.is_read).toBe(false);
+  });
+
+  it('marks only the notification that was opened inside a group', async () => {
+    const mutateItems = jest.fn();
+    const rows = [groupedNotification({ group_count: 2, group_items: [
+      { id: 901, message: 'One', link: '/achievements', is_read: false },
+      { id: 902, message: 'Two', link: '/achievements', is_read: false },
+    ] })];
+    mockUsePaginatedApi.mockReturnValue(pageState(rows, { mutateItems }));
+    const { getByTestId, getByLabelText } = render(<NotificationsScreen />);
+    fireEvent.press(getByTestId('notification-expand-900'));
+    fireEvent.press(getByLabelText('Unread: Two'));
+
+    await waitFor(() => expect(markRead).toHaveBeenCalledWith(902));
+    expect(markGroupRead).not.toHaveBeenCalled();
+    await waitFor(() => expect(mutateItems).toHaveBeenCalled());
+    const [group] = applied(mutateItems, rows);
+    expect(group.group_items?.map((entry) => entry.is_read)).toEqual([false, true]);
+    expect(group.is_read).toBe(false);
+  });
+
+  it('says how many it can show when a group is longer than the server sends', () => {
+    mockUsePaginatedApi.mockReturnValue(pageState([groupedNotification({
+      group_count: 230, remaining_count: 228,
+      group_items: [{ id: 901, message: 'One', is_read: true }, { id: 902, message: 'Two', is_read: true }],
+    })]));
+    const { getByText } = render(<NotificationsScreen />);
+    expect(getByText('Show the latest 2')).toBeTruthy();
+  });
+
+  it('asks the server for unread notifications only when that is chosen', () => {
+    const { getByTestId, getByText } = render(<NotificationsScreen />);
+    fireEvent.press(getByTestId('notifications-filter-unread'));
+
+    const [fetchPage, , dependencies] = mockUsePaginatedApi.mock.calls.at(-1) as [(cursor: string | null) => unknown, unknown, unknown[]];
+    void fetchPage('c1');
+    expect(getNotifications).toHaveBeenCalledWith('c1', true);
+    expect(dependencies).toEqual(['unread']);
+    expect(getByText('You are all caught up!')).toBeTruthy();
+  });
+
+  it('deletes everything, after asking, and reloads the list', async () => {
+    const refresh = jest.fn();
+    mockUsePaginatedApi.mockReturnValue(pageState([mockNotification], { refresh }));
+    const { getByLabelText, getByText } = render(<NotificationsScreen />);
+    fireEvent.press(getByLabelText('More options'));
+    fireEvent.press(getByText('menu: Delete all'));
+    await waitFor(() => expect(deleteAllNotifications).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it('leads to the notification settings, and offers no delete when there is nothing to delete', () => {
+    const { getByLabelText, getByText, queryByText } = render(<NotificationsScreen />);
+    fireEvent.press(getByLabelText('More options'));
+    expect(queryByText('menu: Delete all')).toBeNull();
+    fireEvent.press(getByText('menu: Notification settings'));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/settings-notifications');
+  });
+
+  it('shows a badge under Achievements with a trophy', () => {
+    mockUsePaginatedApi.mockReturnValue(pageState([{ ...mockNotification, id: 5, type: 'achievement', category: 'system', actor: null }]));
+    const { getByTestId, getByText } = render(<NotificationsScreen />);
+    expect(getByTestId('notification-icon-5').props.name).toBe('trophy-outline');
+    expect(getByText('Achievements')).toBeTruthy();
   });
 });

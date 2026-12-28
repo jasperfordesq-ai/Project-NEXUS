@@ -51,8 +51,6 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'marketplace:detail.quantity',
   'marketplace:publicCoupons.perMember',
   'messages:unreadCount',
-  'notifications:unreadCount',
-  'settings:blockedUsers.count',
   'volunteering:hoursValue',
   'volunteering:org.walletBalance',
   'volunteering:shiftCapacity',
@@ -62,7 +60,7 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'wallet:signedHours',
 ];
 
-const BUDGET = 32;
+const BUDGET = 30;
 
 type Catalogue = Record<string, string>;
 

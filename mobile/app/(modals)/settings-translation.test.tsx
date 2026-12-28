@@ -8,7 +8,6 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import SettingsTranslationScreen from './settings-translation';
 import { getUserPreferences, saveUserPreferences } from '@/lib/api/settings';
-import { changeLanguage } from '@/lib/i18n';
 
 jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
 
@@ -21,19 +20,9 @@ jest.mock('expo-router', () => ({
 const mockSettingsTranslationT = (key: string) => {
   const map: Record<string, string> = {
     'translation.title': 'Translation preferences',
-    'translation.badge': 'Language tools',
-    'translation.subtitle': 'Choose how multilingual content appears.',
-    'translation.feedTitle': 'Feed ordering',
-    'translation.latestFeed': 'Show latest activity first',
-    'translation.latestFeedHint': 'Prefer chronological activity.',
-    'translation.autoTitle': 'Automatic translation',
     'translation.autoTranslate': 'Auto-translate posts and listings',
     'translation.autoTranslateHint': 'Translated content is shown automatically.',
     'translation.targetLocale': 'Translate into',
-    'translation.save': 'Save preferences',
-    'translation.saving': 'Saving preferences...',
-    'translation.saved': 'Preferences saved',
-    'translation.savedBody': 'Your preferences have been updated.',
     'translation.loadError': 'Could not load translation preferences.',
     'translation.saveError': 'Could not save translation preferences.',
     'translation.locales.en': 'English',
@@ -85,7 +74,6 @@ jest.mock('@/lib/api/settings', () => ({
 
 jest.mock('@/lib/i18n', () => ({
   SUPPORTED_LANGUAGES: ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es'],
-  changeLanguage: jest.fn(),
 }));
 
 jest.mock('@/components/ui/AppToast', () => {
@@ -96,12 +84,13 @@ jest.mock('@/components/ui/AppToast', () => {
 
 const mockGetUserPreferences = getUserPreferences as jest.MockedFunction<typeof getUserPreferences>;
 const mockSaveUserPreferences = saveUserPreferences as jest.MockedFunction<typeof saveUserPreferences>;
-const mockChangeLanguage = changeLanguage as jest.MockedFunction<typeof changeLanguage>;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockChangeLanguage.mockResolvedValue(undefined);
+  mockSaveUserPreferences.mockReset().mockResolvedValue({});
 });
+
+const on = (target: string) => ({ translation: { auto_translate_ugc: true, auto_translate_target_locale: target } });
 
 describe('SettingsTranslationScreen', () => {
   it('does not replace a newer recovered preference with an older retry response', async () => {
@@ -110,128 +99,60 @@ describe('SettingsTranslationScreen', () => {
     await screen.findByTestId('translation-settings-error');
     let resolveOlder!: (value: Awaited<ReturnType<typeof getUserPreferences>>) => void;
     mockGetUserPreferences.mockImplementationOnce(() => new Promise(resolve => { resolveOlder = resolve; }))
-      .mockResolvedValueOnce({ translation: { auto_translate_ugc: true, auto_translate_target_locale: 'ga' } });
+      .mockResolvedValueOnce(on('ga'));
     const retry = screen.getByText('common:buttons.retry');
     act(() => { fireEvent.press(retry); fireEvent.press(retry); });
-    await screen.findByText('Save preferences');
+    await screen.findByText('Irish');
     await act(async () => resolveOlder({ translation: { auto_translate_ugc: false, auto_translate_target_locale: 'en' } }));
-    fireEvent.press(screen.getByText('Save preferences'));
-    await waitFor(() => expect(mockSaveUserPreferences).toHaveBeenCalledWith(expect.objectContaining({
-      translation: { auto_translate_ugc: true, auto_translate_target_locale: 'ga' },
-    })));
+    expect(screen.getByTestId('translation-target-ga').props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it('blocks default-value saves after a failed load and recovers the saved target on retry', async () => {
+  it('draws no choices after a failed load, so none can be saved over the real ones', async () => {
     mockGetUserPreferences.mockRejectedValueOnce(new Error('Unavailable'));
     const screen = render(<SettingsTranslationScreen />);
     await screen.findByTestId('translation-settings-error');
-    expect(screen.queryByText('Save preferences')).toBeNull();
-    expect(mockSaveUserPreferences).not.toHaveBeenCalled();
-    mockGetUserPreferences.mockResolvedValueOnce({
-      feed: { prefers_chronological: true },
-      translation: { auto_translate_ugc: true, auto_translate_target_locale: 'ga' },
-    });
+    expect(screen.queryByLabelText('Auto-translate posts and listings')).toBeNull();
+    mockGetUserPreferences.mockResolvedValueOnce(on('ga'));
     fireEvent.press(screen.getByText('common:buttons.retry'));
-    await screen.findByText('Save preferences');
+    await screen.findByText('Irish');
     expect(screen.queryByTestId('translation-settings-error')).toBeNull();
-    fireEvent.press(screen.getByText('Save preferences'));
-    await waitFor(() => expect(mockSaveUserPreferences).toHaveBeenCalledWith({
-      feed: { prefers_chronological: true },
-      translation: { auto_translate_ugc: true, auto_translate_target_locale: 'ga' },
-    }));
-  });
-
-  it('retains the chosen target after a failed save and retries the same preferences', async () => {
-    mockGetUserPreferences.mockResolvedValue({
-      feed: { prefers_chronological: false },
-      translation: { auto_translate_ugc: true, auto_translate_target_locale: 'en' },
-    });
-    mockSaveUserPreferences.mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce({});
-    const screen = render(<SettingsTranslationScreen />);
-    await screen.findByText('Save preferences');
-    fireEvent.press(screen.getByText('Irish'));
-    fireEvent.press(screen.getByText('Save preferences'));
-    await screen.findByText('Save preferences');
-    expect(mockSaveUserPreferences).toHaveBeenCalledTimes(1);
-    fireEvent.press(screen.getByText('Save preferences'));
-    await waitFor(() => expect(mockSaveUserPreferences).toHaveBeenCalledTimes(2));
-    expect(mockSaveUserPreferences.mock.calls[1][0]).toEqual(mockSaveUserPreferences.mock.calls[0][0]);
-    expect(mockSaveUserPreferences.mock.calls[1][0].translation?.auto_translate_target_locale).toBe('ga');
-  });
-
-  it('renders saved translation preferences from the API', async () => {
-    mockGetUserPreferences.mockResolvedValue({
-      feed: { prefers_chronological: true },
-      translation: { auto_translate_ugc: true, auto_translate_target_locale: 'ga' },
-    });
-
-    const { getByText } = render(<SettingsTranslationScreen />);
-
-    await waitFor(() => expect(getByText('Feed ordering')).toBeTruthy());
-    expect(getByText('Automatic translation')).toBeTruthy();
-    expect(getByText('Irish')).toBeTruthy();
-    expect(getByText('Save preferences')).toBeTruthy();
-  });
-
-  it('ignores a retained save callback after leaving the screen', async () => {
-    mockGetUserPreferences.mockResolvedValue({
-      feed: { prefers_chronological: false },
-      translation: { auto_translate_ugc: true, auto_translate_target_locale: 'en' },
-    });
-    const screen = render(<SettingsTranslationScreen />);
-    let control = await screen.findByText('Save preferences');
-    while (typeof control.props.onPress !== 'function' && control.parent) control = control.parent;
-    const save = control.props.onPress;
-    expect(save).toEqual(expect.any(Function));
-    screen.unmount();
-    await act(async () => save());
     expect(mockSaveUserPreferences).not.toHaveBeenCalled();
   });
 
-  it('saves feed and translation preferences', async () => {
-    mockGetUserPreferences.mockResolvedValue({
-      feed: { prefers_chronological: false },
-      translation: { auto_translate_ugc: true, auto_translate_target_locale: 'en' },
-    });
-    mockSaveUserPreferences.mockResolvedValue({});
-
-    const { getByText } = render(<SettingsTranslationScreen />);
-    await waitFor(() => expect(getByText('Save preferences')).toBeTruthy());
-
-    await act(async () => {
-      fireEvent.press(getByText('Irish'));
-    });
-    await act(async () => {
-      fireEvent.press(getByText('Save preferences'));
-    });
-
-    await waitFor(() => expect(mockSaveUserPreferences).toHaveBeenCalledWith({
-      feed: { prefers_chronological: false },
-      translation: {
-        auto_translate_ugc: true,
-        auto_translate_target_locale: 'ga',
-      },
-    }));
-    // The translation target is not the interface language (audit 2026-09-07, B/F-16).
-    expect(mockChangeLanguage).not.toHaveBeenCalled();
+  it('saves a language as it is tapped, and only that', async () => {
+    mockGetUserPreferences.mockResolvedValue(on('en'));
+    const screen = render(<SettingsTranslationScreen />);
+    fireEvent.press(await screen.findByText('Irish'));
+    await waitFor(() => expect(mockSaveUserPreferences).toHaveBeenCalledWith({ translation: { auto_translate_target_locale: 'ga' } }));
   });
 
-  it('starts only one save for rapid repeated taps', async () => {
+  it('asks for a language only while translation is on', async () => {
+    mockGetUserPreferences.mockResolvedValue({ translation: { auto_translate_ugc: false, auto_translate_target_locale: 'ga' } });
+    const screen = render(<SettingsTranslationScreen />);
+    const toggle = await screen.findByLabelText('Auto-translate posts and listings');
+    expect(screen.queryByText('Irish')).toBeNull();
+    fireEvent(toggle, 'valueChange', true);
+    await waitFor(() => expect(mockSaveUserPreferences).toHaveBeenCalledWith(on('ga')));
+    expect(screen.getByText('Irish')).toBeTruthy();
+  });
+
+  it('goes back to the saved choice when a save fails', async () => {
+    mockGetUserPreferences.mockResolvedValue(on('en'));
+    mockSaveUserPreferences.mockRejectedValueOnce(new Error('Unavailable'));
+    const screen = render(<SettingsTranslationScreen />);
+    fireEvent.press(await screen.findByText('Irish'));
+    await waitFor(() => expect(screen.getByTestId('translation-target-en').props.accessibilityState).toMatchObject({ selected: true, disabled: false }));
+  });
+
+  it('starts only one save for rapid taps', async () => {
     let release!: () => void;
-    mockGetUserPreferences.mockResolvedValue({
-      feed: { prefers_chronological: false },
-      translation: { auto_translate_ugc: true, auto_translate_target_locale: 'en' },
-    });
+    mockGetUserPreferences.mockResolvedValue(on('en'));
     mockSaveUserPreferences.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({}); }));
-
-    const { getByText } = render(<SettingsTranslationScreen />);
-    await waitFor(() => expect(getByText('Save preferences')).toBeTruthy());
-    const saveButton = getByText('Save preferences');
-    fireEvent.press(saveButton);
-    fireEvent.press(saveButton);
-
+    const screen = render(<SettingsTranslationScreen />);
+    const irish = await screen.findByText('Irish');
+    act(() => { fireEvent.press(irish); fireEvent.press(screen.getByText('German')); });
     expect(mockSaveUserPreferences).toHaveBeenCalledTimes(1);
-    release();
-    await waitFor(() => expect(mockSaveUserPreferences).toHaveBeenCalledTimes(1));
+    await act(async () => release());
+    expect(mockSaveUserPreferences).toHaveBeenCalledTimes(1);
   });
 });

@@ -93,6 +93,14 @@ jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'View',
 }));
 
+// Whether the account has a password; `null` is "not known", which keeps the usual form.
+let mockHasPassword: boolean | null = null;
+jest.mock('@/lib/hooks/useHasPassword', () => ({ useHasPassword: () => mockHasPassword }));
+jest.mock('@/components/settings/NoPasswordCard', () => {
+  const { Text } = require('react-native');
+  return function MockNoPasswordCard() { return <Text>no password card</Text>; };
+});
+
 jest.mock('@/lib/api/profile', () => ({
   updatePassword: jest.fn().mockResolvedValue(undefined),
 }));
@@ -116,6 +124,7 @@ import { ApiResponseError } from '@/lib/api/client';
 const mockUpdatePassword = updatePassword as jest.MockedFunction<typeof updatePassword>;
 
 beforeEach(() => {
+  mockHasPassword = null;
   jest.clearAllMocks();
   mockSessionIsCurrent.mockReturnValue(true);
   mockUpdatePassword.mockResolvedValue(undefined);
@@ -164,6 +173,13 @@ describe('ChangePasswordScreen', () => {
     screen.unmount();
     await act(async () => { onPress(); });
     expect(mockUpdatePassword).not.toHaveBeenCalled();
+  });
+
+  it('offers a member without a password a way to set one, not a form they cannot fill in', () => {
+    mockHasPassword = false;
+    const screen = render(<ChangePasswordScreen />);
+    expect(screen.getByText('no password card')).toBeTruthy();
+    expect(screen.queryByLabelText('Current Password')).toBeNull();
   });
 
   it('renders without crashing', () => {

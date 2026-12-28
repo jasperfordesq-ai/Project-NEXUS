@@ -17,19 +17,14 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn(), canGoBack: jest.fn(() => false), replace: jest.fn(), push: jest.fn() },
 }));
 
-const mockSettingsDataExportT = (key: string, options?: Record<string, unknown>) => {
+const mockSettingsDataExportT = (key: string) => {
   const map: Record<string, string> = {
         'dataExport.title': 'Data export',
-        'dataExport.privacyBadge': 'Account data',
-        'dataExport.subtitle': 'Download a portable copy.',
         'dataExport.intro': 'Exports may include account activity.',
         'dataExport.warning': 'Keep exported files private.',
-        'dataExport.loading': 'Loading export history...',
         'dataExport.loadError': 'Could not load export history.',
         'dataExport.requestButton': 'Request export',
         'dataExport.requesting': 'Requesting export...',
-        'dataExport.requested': 'Export requested',
-        'dataExport.requestedBody': 'Your export request has been submitted.',
         'dataExport.requestError': 'Could not request your export.',
         'dataExport.format.label': 'Export format',
         'dataExport.format.json': 'JSON',
@@ -37,9 +32,7 @@ const mockSettingsDataExportT = (key: string, options?: Record<string, unknown>)
         'dataExport.format.zip': 'ZIP archive',
         'dataExport.format.zipHelp': 'Best for multiple files.',
         'dataExport.history.title': 'Export history',
-        'dataExport.history.count': `${options?.count ?? 0} exports`,
         'dataExport.history.empty': 'No exports yet',
-        'dataExport.history.emptyDesc': 'Exports will appear here.',
         'common:buttons.back': 'Back',
         // Read by <SourceRepositoryLink /> from the 'common' namespace.
         attribution: 'AGPL attribution',
@@ -111,12 +104,12 @@ describe('SettingsDataExportScreen', () => {
     mockRequestDataExport.mockResolvedValueOnce(undefined);
     const screen = render(<SettingsDataExportScreen />);
     fireEvent.press(screen.getByText('Request export'));
-    await screen.findByText('1 exports');
+    await screen.findByTestId('export-7');
     await act(async () => {
       if (outcome === 'success') resolveOld([]);
       else rejectOld(new Error('Old request failed'));
     });
-    expect(screen.getByText('1 exports')).toBeTruthy();
+    expect(screen.getByTestId('export-7')).toBeTruthy();
     expect(screen.queryByTestId('data-export-history-error')).toBeNull();
   });
 
@@ -151,10 +144,8 @@ describe('SettingsDataExportScreen', () => {
     let rejectHistory!: (reason: Error) => void;
     mockGetDataExportHistory.mockReturnValueOnce(new Promise((_, reject) => { rejectHistory = reject; }));
     const screen = render(<SettingsDataExportScreen />);
-    expect(screen.queryByText('0 exports')).toBeNull();
     await act(async () => rejectHistory(new Error('Unavailable')));
     expect(screen.getByTestId('data-export-history-error')).toBeTruthy();
-    expect(screen.queryByText('0 exports')).toBeNull();
     expect(screen.queryByText('No exports yet')).toBeNull();
   });
 
@@ -165,11 +156,9 @@ describe('SettingsDataExportScreen', () => {
 
     const { getByText } = render(<SettingsDataExportScreen />);
 
-    await waitFor(() => expect(getByText('json')).toBeTruthy());
+    await waitFor(() => expect(getByText('JSON · 2.0 KB')).toBeTruthy());
     expect(getByText('JSON')).toBeTruthy();
     expect(getByText('ZIP archive')).toBeTruthy();
-    expect(getByText('1 exports')).toBeTruthy();
-    expect(getByText('2.0 KB')).toBeTruthy();
   });
 
   it('requests a data export using the selected format', async () => {
@@ -233,10 +222,10 @@ describe('SettingsDataExportScreen', () => {
     const screen = render(<SettingsDataExportScreen />);
     mockUserId = 2;
     screen.rerender(<SettingsDataExportScreen />);
-    await waitFor(() => expect(screen.getByText('zip')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('export-2')).toBeTruthy());
 
     await act(async () => resolveOld([{ id: 1, format: 'json', requested_at: null, completed_at: null, file_size_bytes: 1024 }]));
-    expect(screen.queryByText('json')).toBeNull();
-    expect(screen.getByText('zip')).toBeTruthy();
+    expect(screen.queryByTestId('export-1')).toBeNull();
+    expect(screen.getByTestId('export-2')).toBeTruthy();
   });
 });

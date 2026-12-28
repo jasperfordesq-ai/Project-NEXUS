@@ -38,6 +38,7 @@ const NO_PULL_TO_REFRESH: Record<string, string> = {
   'new-challenge': 'A form. Refetching would overwrite half-finished edits with the server copy.',
   'new-exchange': 'A form. Nothing on it comes from the server after the first load.',
   'new-volunteering': 'A form. Same reason.',
+  'settings-notifications': 'Switches that save a moment after they are tapped; a pull would redraw them from before the save.',
   settings: 'A form of toggles bound to unsaved local state; a pull would revert them.',
 };
 

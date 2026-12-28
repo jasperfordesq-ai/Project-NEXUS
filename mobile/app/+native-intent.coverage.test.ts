@@ -185,6 +185,8 @@ describe('the routes this outage actually broke', () => {
       .toBe('/(modals)/reviews');
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/settings?tab=linked-accounts'))
       .toBe('/(modals)/settings-linked-accounts?tab=linked-accounts');
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/settings?tab=notifications'))
+      .toBe('/(modals)/settings-notifications?tab=notifications');
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/settings/verification'))
       .toBe('/(modals)/verify-identity');
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/groups/42/chat?chatroom_id=7'))

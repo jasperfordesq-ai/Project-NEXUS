@@ -23,7 +23,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Ionicons } from '@/components/ui/Icon';
 import { Card as HeroCard, Text } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
@@ -36,11 +35,12 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { getTwoFactorStatus, type TwoFactorStatus } from '@/lib/api/twoFactor';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { useHasPassword } from '@/lib/hooks/useHasPassword';
+import NoPasswordCard from '@/components/settings/NoPasswordCard';
 import { useScrollToEndOnKeyboard } from '@/lib/hooks/useScrollToEndOnKeyboard';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import { useTheme } from '@/lib/hooks/useTheme';
-import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
-import { withAlpha } from '@/lib/utils/color';
+import { useTenant } from '@/lib/hooks/useTenant';
 
 function SettingsTwoFactorScreen() {
   const { t } = useTranslation(['settings', 'common']);
@@ -48,7 +48,7 @@ function SettingsTwoFactorScreen() {
   const translateRef = useRef(t);
   translateRef.current = t;
   const theme = useTheme();
-  const primary = usePrimaryColor();
+  const hasPassword = useHasPassword();
   const { user } = useAuth();
   const { show: showToast } = useAppToast();
   const [status, setStatus] = useState<TwoFactorStatus | null>(null);
@@ -130,21 +130,6 @@ function SettingsTwoFactorScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }}
         >
-          <HeroCard className="overflow-hidden rounded-panel p-0">
-            <View className="h-1.5" style={{ backgroundColor: primary }} />
-            <HeroCard.Body className="gap-3 p-4">
-              <View className="flex-row items-start gap-3">
-                <View className="size-11 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.12) }}>
-                  <Ionicons name="shield-half-outline" size={22} color={primary} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text accessibilityRole="header" className="text-xl font-bold" style={{ color: theme.text }}>{t('twoFactor.title')}</Text>
-                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('twoFactor.screen.intro')}</Text>
-                </View>
-              </View>
-            </HeroCard.Body>
-          </HeroCard>
-
           {isLoading ? (
             <LoadingSpinner />
           ) : loadError ? (
@@ -162,9 +147,12 @@ function SettingsTwoFactorScreen() {
                 <Text testID="two-factor-settings-not-allowed" className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('twoFactor.screen.notAllowed')}</Text>
               </HeroCard.Body>
             </HeroCard>
+          ) : hasPassword === false ? (
+            <NoPasswordCard />
           ) : (
             <HeroCard className="rounded-panel p-0">
               <HeroCard.Body className="gap-4 p-4">
+                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('twoFactor.screen.intro')}</Text>
                 <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('twoFactor.screen.needApp')}</Text>
                 <TwoFactorEnrolment
                   accountLabel={user?.email ?? null}

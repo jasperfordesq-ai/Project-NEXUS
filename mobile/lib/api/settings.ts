@@ -167,6 +167,14 @@ export function saveUserPreferences(preferences: UserPreferences): Promise<unkno
   return api.put<unknown>(`${API_V2}/users/me/preferences`, preferences).then(result => { refreshUgcPreferences(); return result; });
 }
 
+/**
+ * PUT /v2/users/me/language: the language the server writes to this member in, by email and
+ * in notifications. Refused when the community does not offer it.
+ */
+export function saveAccountLanguage(language: string): Promise<unknown> {
+  return api.put<unknown>(`${API_V2}/users/me/language`, { language });
+}
+
 export async function getManagedSubAccounts(): Promise<SubAccountRelationship[]> {
   const response = await api.get<ApiEnvelope<SubAccountRelationship[]>>(`${API_V2}/users/me/sub-accounts`);
   return unwrap(response, []);

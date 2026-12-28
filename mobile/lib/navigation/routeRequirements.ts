@@ -305,6 +305,7 @@ export const UNGATED_ROUTES: Readonly<Record<string, string>> = {
   'settings-delete-account': 'GDPR right of erasure — must always be reachable.',
   'settings-two-factor': 'Account security is never optional; the screen asks the server whether two-factor is allowed and says so when it is not.',
   'settings-linked-accounts': 'Account relationships are an account surface, not a module.',
+  'settings-notifications': 'What the member is told and how; each switch hides itself when its feature is off.',
   'settings-translation': 'Personal language preference — always available.',
 };
 

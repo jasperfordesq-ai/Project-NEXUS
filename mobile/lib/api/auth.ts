@@ -66,6 +66,8 @@ export interface User {
   tenant_id: number;
   created_at: string | null;
   onboarding_completed?: boolean;
+  /** Settings: show the newest activity first on the home page. Own profile only. */
+  prefers_chronological_feed?: boolean;
   /**
    * True when the member has no location. Decided only by the server (`location` empty or
    * blank) and sent only on the own-profile `GET /v2/users/me`.

@@ -1,10 +1,7 @@
 {
   "title": "Definições",
-  "eyebrow": "Preferências",
-  "subtitle": "Gerencie notificações, segurança e informações de aplicativos.",
   "appearance": {
     "title": "Aparência",
-    "hint": "Escolha como a app aparece neste dispositivo.",
     "mode": {
       "system": "Sistema",
       "systemHint": "Acompanhar as definições do dispositivo",
@@ -16,9 +13,7 @@
   },
   "changePasswordTitle": "Alterar palavra-passe",
   "pushNotifications": "Notificações push",
-  "pushHint": "Escolha quais atividades podem aparecer como notificações do dispositivo.",
   "emailNotifications": "Notificações por e-mail",
-  "emailHint": "Escolha quais atualizações também devem chegar até email.",
   "push": {
     "device": "Permitir notificações neste dispositivo",
     "promotions": "Notificações promocionais",
@@ -33,16 +28,16 @@
     "messages": "Mensagens",
     "connections": "Ligações",
     "transactions": "Transações de crédito de tempo",
-    "reviews": "Avaliações"
+    "reviews": "Avaliações",
+    "events": "Eventos",
+    "listings": "Respostas aos seus anúncios",
+    "achievements": "Emblemas e níveis"
   },
   "saveError": "Não foi possível salvar a configuração. Tente novamente.",
   "about": "Sobre",
-  "aboutHint": "Versão do aplicativo e licenciamento de código aberto.",
   "version": "Versão",
   "unknownVersion": "Desconhecida",
   "license": "Licença",
-  "security": "Segurança",
-  "securityHint": "Mantenha o acesso à sua conta até data.",
   "twoFactor": {
     "title": "Autenticação de dois fatores",
     "settingsHint": "Pedir um código de uma aplicação de autenticação além da palavra-passe.",
@@ -100,7 +95,6 @@
   },
   "changePassword": "Alterar Palavra-passe",
   "password": {
-    "eyebrow": "Segurança da conta",
     "title": "Alterar Palavra-passe",
     "hint": "Digite sua senha atual e escolha uma nova.",
     "currentLabel": "Palavra-passe atual",
@@ -117,7 +111,6 @@
     "footerMissing": "Preenche os três campos para continuar.",
     "footerMismatch": "A nova palavra-passe e a confirmação ainda não coincidem.",
     "success": "Senha alterada",
-    "successMessage": "Sua senha foi atualizada com sucesso.",
     "successSignIn": "Sua senha foi alterada. Entre novamente com a nova senha.",
     "unconfirmedTitle": "Verifique sua senha",
     "unconfirmedMessage": "Não foi possível confirmar se a alteração foi concluída. Entre novamente e tente primeiro a nova senha. Se ela não for aceita, use a senha anterior.",
@@ -174,32 +167,26 @@
     "hint": "Inicie ou consulte o estado da sua verificação de identidade Stripe."
   },
   "account": "Conta",
-  "accountHint": "Perfil, verificação de identidade e segurança da conta.",
-  "notifications": "Notificações",
   "editProfile": "Editar perfil",
-  "editProfileHint": "Atualize o perfil público, os dados de contacto e a imagem de perfil.",
-  "changePasswordHint": "Altere a palavra-passe utilizada para iniciar sessão.",
   "privacy": {
     "title": "Privacidade",
-    "hint": "Controle quem pode encontrar, visualizar e entrar em contato com você.",
     "profileVisibility": "Visibilidade do perfil",
-    "changeVisibility": "Alterar",
     "searchIndexing": "Aparecer na pesquisa de membros",
     "saveError": "Não foi possível salvar as configurações de privacidade. Tente novamente.",
     "visibility": {
       "public": "Visível publicamente",
       "members": "Visível para membros conectados",
       "connections": "Visível para as suas ligações"
+    },
+    "visibilityShort": {
+      "public": "Todos",
+      "members": "Membros",
+      "connections": "As minhas ligações"
     }
   },
   "blockedUsers": {
     "title": "Utilizadores bloqueados",
-    "settingsHint": "Consulte os membros que bloqueou e desbloqueie-os se necessário.",
-    "privacyBadge": "Controlo de privacidade",
     "subtitle": "Os membros bloqueados não podem contactá-lo nem interagir com o seu perfil.",
-    "summaryLabel": "Membros bloqueados",
-    "count": "{{count}} bloqueados",
-    "loading": "A carregar utilizadores bloqueados…",
     "empty": "Nenhum utilizador bloqueado",
     "emptyDesc": "As pessoas que bloquear aparecerão aqui.",
     "blockedOn": "Bloqueado em {{date}}",
@@ -210,57 +197,37 @@
     "unblockedDesc": "{{name}} foi desbloqueado.",
     "loadError": "Não foi possível carregar os utilizadores bloqueados. Tente novamente.",
     "unblockError": "Não foi possível desbloquear este utilizador. Tente novamente.",
-    "unblocking": "A desbloquear..."
+    "unblocking": "A desbloquear...",
+    "unblockNamed": "Desbloquear {{name}}"
   },
   "dataExport": {
-    "title": "Exportação de dados",
-    "settingsHint": "Peça uma cópia dos dados da sua conta e consulte as exportações recentes.",
-    "privacyBadge": "Dados da conta",
-    "subtitle": "Descarregue uma cópia portátil dos dados pessoais armazenados para a sua conta.",
-    "intro": "As exportações podem incluir detalhes do perfil, histórico de trocas, mensagens, preferências e atividades relacionadas.",
+    "title": "Transferir os meus dados",
+    "intro": "Obtenha uma cópia do que é guardado sobre si: perfil, trocas, mensagens, definições e outra atividade.",
     "warning": "Mantenha os ficheiros exportados privados. Podem conter informações pessoais ou sensíveis.",
-    "loading": "A carregar o histórico de exportações…",
     "loadError": "Não foi possível carregar o histórico de exportações. Tente novamente.",
-    "requestButton": "Pedir exportação",
-    "requesting": "A pedir a exportação…",
-    "requested": "Exportação solicitada",
-    "requestedBody": "O seu pedido de exportação foi enviado. Atualize este ecrã para ver o histórico mais recente.",
-    "requestError": "Não foi possível pedir a exportação. Tente novamente.",
+    "requestButton": "Transferir",
+    "requesting": "A preparar o ficheiro…",
+    "requestError": "Não foi possível transferir os seus dados. Tente novamente.",
     "format": {
-      "label": "Formato de exportação",
+      "label": "Tipo de ficheiro",
       "json": "JSON",
-      "jsonHelp": "Mais indicado para portabilidade e cópias de segurança legíveis por computador.",
+      "jsonHelp": "Um único ficheiro, destinado a ser lido por outro programa.",
       "zip": "Arquivo ZIP",
-      "zipHelp": "Mais indicado quando a exportação inclui vários ficheiros."
+      "zipHelp": "O mesmo ficheiro, com um breve guia do que contém."
     },
     "history": {
-      "title": "Histórico de exportações",
-      "count": "{{count}} exportações",
-      "count_one": "{{count}} exportação",
-      "empty": "Ainda não há exportações",
-      "emptyDesc": "Os seus pedidos de exportação concluídos aparecerão aqui."
+      "title": "Transferências anteriores",
+      "empty": "Ainda nenhuma"
     },
-    "downloaded": "A sua exportação está pronta",
-    "downloadedBody": "O arquivo foi transferido e aberto na folha de partilha, para que o possa guardar ou enviar para outra aplicação."
+    "downloaded": "O seu ficheiro está pronto",
+    "downloadedBody": "Escolha onde o guardar ou a quem o enviar."
   },
   "translation": {
-    "preferencesTitle": "Preferências de conteúdo",
-    "preferencesHint": "Idioma, tradução e ordenação do feed.",
-    "title": "Preferências de tradução",
-    "settingsHint": "Controle a tradução automática e a ordenação do feed.",
-    "badge": "Ferramentas de idioma",
-    "subtitle": "Escolha como os conteúdos multilingues aparecem na aplicação móvel.",
-    "feedTitle": "Ordenação do feed",
+    "title": "Tradução",
     "latestFeed": "Mostrar primeiro as atividades mais recentes",
-    "latestFeedHint": "Ative esta opção para preferir a ordem cronológica à classificação personalizada.",
-    "autoTitle": "Tradução automática",
     "autoTranslate": "Traduzir automaticamente publicações e anúncios",
     "autoTranslateHint": "Quando ativada, os conteúdos já traduzidos para o idioma escolhido são apresentados automaticamente.",
     "targetLocale": "Traduzir para",
-    "save": "Guardar preferências",
-    "saving": "A guardar preferências…",
-    "saved": "Preferências guardadas",
-    "savedBody": "As suas preferências de idioma e tradução foram atualizadas.",
     "loadError": "Não foi possível carregar as preferências de tradução. Tente novamente.",
     "saveError": "Não foi possível guardar as preferências de tradução. Tente novamente.",
     "locales": {
@@ -276,8 +243,6 @@
   "linkedAccounts": {
     "title": "Contas associadas",
     "settingsHint": "Gira o acesso à conta por familiares, dependentes ou representantes.",
-    "eyebrow": "Acesso delegado",
-    "subtitle": "Peça e gira relações entre contas com permissões claras.",
     "addTitle": "Pedir acesso a uma conta associada",
     "addDescription": "Envie um pedido por e-mail a um membro da sua comunidade. A pessoa pode aprová-lo antes de o acesso ficar ativo.",
     "emailLabel": "E-mail do membro",
@@ -349,7 +314,8 @@
         "other": "Atividade"
       }
     },
-    "staffRecordedNote": "{{name}} escolheu esses níveis. Só eles podem alterá-los, a partir das suas próprias configurações de salvaguarda."
+    "staffRecordedNote": "{{name}} escolheu esses níveis. Só eles podem alterá-los, a partir das suas próprias configurações de salvaguarda.",
+    "requestSent": "Pedido enviado"
   },
   "biometricLock": {
     "title": "Desbloquear com impressão digital ou rosto",
@@ -369,8 +335,6 @@
   },
   "deleteAccount": {
     "title": "Eliminar conta",
-    "settingsHint": "Eliminar definitivamente a sua conta e os seus dados pessoais",
-    "permanentBadge": "Definitivo",
     "warning": "Não é possível anular esta ação",
     "warningBody": "Eliminar a conta remove imediatamente os seus dados pessoais desta comunidade. Não há forma de os recuperar.",
     "consequences": {
@@ -400,13 +364,12 @@
   },
   "language": {
     "title": "Idioma da aplicação",
-    "hint": "Escolha o idioma que a aplicação usa neste dispositivo.",
-    "optionHint": "Idioma da interface",
-    "current": "Atualmente selecionado"
+    "hint": "Os e-mails e as notificações também usam este idioma, se a sua comunidade o oferecer.",
+    "choose": "Escolher um idioma",
+    "accountNotChanged": "A aplicação mudou de idioma. Os seus e-mails continuam no idioma anterior."
   },
   "haptics": {
-    "title": "Vibração",
-    "hint": "Emitir uma vibração curta quando toca num botão principal ou destrutivo."
+    "title": "Vibração"
   },
   "safeguarding": {
     "title": "Preferências de salvaguarda",
@@ -429,5 +392,43 @@
     "addConfirmYes": "Sim, adicionar",
     "added": "Adicionado. Este apoio está agora ativo.",
     "addError": "Não foi possível adicionar. Nada foi alterado."
+  },
+  "signInSecurity": "Início de sessão e segurança",
+  "appSection": "A aplicação",
+  "notificationSettings": {
+    "title": "Definições de notificações",
+    "hint": "O que chega a este telemóvel e ao seu e-mail",
+    "matches": "Notificações de correspondências",
+    "partners": "Atividade de comunidades parceiras"
+  },
+  "summaries": {
+    "title": "Resumos por e-mail",
+    "community": "Resumo mensal da comunidade",
+    "achievements": "Resumo das suas conquistas",
+    "listings": "Novas ofertas e pedidos",
+    "communityChoice": "Definição da comunidade: {{frequency}}",
+    "groups": "Atividade nos seus grupos",
+    "groupsHint": "Não afeta as mensagens nem os pedidos de ligação.",
+    "frequency": {
+      "off": "Desativado",
+      "instant": "De imediato",
+      "daily": "Diário",
+      "weekly": "Semanal",
+      "monthly": "Mensal"
+    }
+  },
+  "organisationEmails": {
+    "title": "E-mails da organização",
+    "payments": "Pagamentos",
+    "transfers": "Transferências de créditos de tempo",
+    "membership": "Entradas e saídas de membros",
+    "admin": "Administração"
+  },
+  "noPassword": {
+    "title": "Ainda não tem palavra-passe",
+    "body": "Inicia sessão com o Google ou outra conta. Para fazer isto precisa primeiro de uma palavra-passe. Podemos enviar-lhe por e-mail uma ligação para a definir.",
+    "action": "Enviar-me uma ligação",
+    "sent": "Verifique o seu e-mail. Ao usar a ligação, a sessão termina em todo o lado; volte a entrar depois com a nova palavra-passe.",
+    "failed": "Não foi possível enviar o e-mail. Tente novamente."
   }
 }

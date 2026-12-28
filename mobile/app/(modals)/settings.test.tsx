@@ -32,51 +32,35 @@ jest.mock('react-i18next', () => ({
       const map: Record<string, string> = {
         'title': 'Settings',
         'account': 'Account',
-        'accountHint': 'Account settings.',
-        'notifications': 'Notifications',
         'privacy.title': 'Privacy',
-        'privacy.hint': 'Control who can find, view, and contact you.',
         'privacy.profileVisibility': 'Profile visibility',
-        'privacy.changeVisibility': 'Change',
         'privacy.searchIndexing': 'Appear in member search',
         'privacy.saveError': 'Could not save privacy settings. Please try again.',
         'privacy.visibility.public': 'Visible publicly',
         'privacy.visibility.members': 'Visible to signed-in members',
         'privacy.visibility.connections': 'Visible to your connections',
         'blockedUsers.title': 'Blocked users',
-        'blockedUsers.settingsHint': 'Review blocked users.',
         'safeguarding.title': 'Safeguarding preferences',
         'safeguarding.settingsHint': 'See, add or remove extra support.',
         'dataExport.title': 'Data export',
-        'dataExport.settingsHint': 'Request your data.',
         'linkedAccounts.title': 'Linked accounts',
         'linkedAccounts.settingsHint': 'Manage delegated account access.',
-        'translation.preferencesTitle': 'Content preferences',
-        'translation.preferencesHint': 'Language and feed ordering.',
         'translation.title': 'Translation preferences',
-        'translation.settingsHint': 'Control translation.',
         'editProfile': 'Edit profile',
-        'editProfileHint': 'Edit profile details.',
-        'pushNotifications': 'Push Notifications',
-        'emailNotifications': 'Email Notifications',
-        'push.device': 'Allow notifications on this device',
-        'push.promotions': 'Promotional notifications',
-        'email.messages': 'Email Messages',
-        'email.connections': 'Connections',
-        'email.transactions': 'Email Transactions',
-        'email.reviews': 'Reviews',
         'about': 'About',
+        'notificationSettings.title': 'Notification settings',
+        'privacy.visibilityShort.public': 'Everyone',
+        'privacy.visibilityShort.members': 'Members',
+        'privacy.visibilityShort.connections': 'My connections',
+        'translation.latestFeed': 'Show latest activity first',
+        'language.accountNotChanged': 'Emails stay as they were.',
         'version': 'Version',
         'license': 'License',
-        'security': 'Security',
         'changePassword': 'Change Password',
-        'changePasswordHint': 'Change password.',
         'identity.page_title': 'Verify Identity',
-        'identity.hint': 'Verify identity.',
         'saveError': 'Failed to save.',
         'common:errors.generic': 'Error',
         'appearance.title': 'Appearance',
-        'appearance.hint': 'Choose how the app looks on this device.',
         'appearance.mode.system': 'System',
         'appearance.mode.systemHint': 'Match your device settings',
         'appearance.mode.light': 'Light',
@@ -96,9 +80,10 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ tenant: { slug: 'hour-timebank' }, hasFeature: () => true }),
+  useTenant: () => ({ tenant: { slug: 'hour-timebank' }, hasFeature: () => true, hasModule: () => true }),
 }));
-jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+const mockRefreshUser = jest.fn();
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 }, refreshUser: mockRefreshUser }) }));
 
 const mockSetThemeMode = jest.fn();
 jest.mock('@/lib/hooks/useTheme', () => ({
@@ -146,19 +131,13 @@ jest.mock('@/lib/api/client', () => ({
   },
 }));
 
-const mockIsPushPermissionGranted = jest.fn().mockResolvedValue(true);
-const mockRegisterForPushNotifications = jest.fn().mockResolvedValue('registered');
-const mockUnregisterPushNotifications = jest.fn().mockResolvedValue(undefined);
-jest.mock('@/lib/notifications', () => ({
-  isPushPermissionGranted: (...args: unknown[]) => mockIsPushPermissionGranted(...args),
-  registerForPushNotifications: (...args: unknown[]) => mockRegisterForPushNotifications(...args),
-  unregisterPushNotifications: (...args: unknown[]) => mockUnregisterPushNotifications(...args),
-}));
+jest.mock('@/lib/notifications', () => ({ scheduleDevMessagePush: jest.fn() }));
 
+const mockToastShow = jest.fn();
 jest.mock('@/components/ui/AppToast', () => {
   // Stable references so screens that put `show` in a useCallback/useEffect
   // dependency array don't re-run their effects on every render.
-  const show = jest.fn();
+  const show = (...args: unknown[]) => mockToastShow(...args);
   const hide = jest.fn();
   return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
 });
@@ -187,22 +166,6 @@ jest.mock('expo-constants', () => ({
 import SettingsScreen from './settings';
 import { api } from '@/lib/api/client';
 
-const notificationState = {
-  data: {
-    data: {
-      email_messages: true,
-      email_connections: true,
-      email_transactions: false,
-      email_reviews: true,
-      push_enabled: true,
-      push_campaigns_opted_in: false,
-    },
-  },
-  isLoading: false,
-  error: null,
-  refresh: jest.fn(),
-};
-
 const preferencesState = {
   data: {
     data: {
@@ -210,6 +173,7 @@ const preferencesState = {
         privacy_profile: 'members',
         privacy_search: true,
       },
+      feed: { prefers_chronological: false },
     },
   },
   isLoading: false,
@@ -220,11 +184,7 @@ const preferencesState = {
 beforeEach(() => {
   jest.clearAllMocks();
   mockGetTwoFactorStatus.mockReset().mockRejectedValue(new Error('not requested in this test'));
-  let call = 0;
-  mockUseApi.mockImplementation(() => {
-    call += 1;
-    return call % 2 === 1 ? notificationState : preferencesState;
-  });
+  mockUseApi.mockReturnValue(preferencesState);
 });
 
 describe('SettingsScreen', () => {
@@ -233,30 +193,11 @@ describe('SettingsScreen', () => {
     expect(toJSON()).toBeTruthy();
   });
 
-  it('renders the Push Notifications section heading', () => {
+  it('leads to the notification settings', () => {
+    const { router } = require('expo-router');
     const { getByText } = render(<SettingsScreen />);
-    expect(getByText('Push Notifications')).toBeTruthy();
-  });
-
-  it('offers explicit device and promotional push controls', () => {
-    const { getByText } = render(<SettingsScreen />);
-    expect(getByText('Allow notifications on this device')).toBeTruthy();
-    expect(getByText('Promotional notifications')).toBeTruthy();
-  });
-
-  it('requests system permission only when the member enables device push', async () => {
-    mockIsPushPermissionGranted.mockResolvedValueOnce(false);
-    const { getByLabelText } = render(<SettingsScreen />);
-
-    await waitFor(() => expect(mockIsPushPermissionGranted).toHaveBeenCalled());
-    fireEvent(getByLabelText('Allow notifications on this device'), 'valueChange', true);
-
-    await waitFor(() => expect(mockRegisterForPushNotifications).toHaveBeenCalledWith(true));
-  });
-
-  it('renders the Email Notifications section heading', () => {
-    const { getByText } = render(<SettingsScreen />);
-    expect(getByText('Email Notifications')).toBeTruthy();
+    fireEvent.press(getByText('Notification settings'));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/settings-notifications');
   });
 
   it('renders the About section with version info', () => {
@@ -292,29 +233,39 @@ describe('SettingsScreen', () => {
     expect(getByText('Appear in member search')).toBeTruthy();
   });
 
-  it('cycles and saves profile visibility privacy preference', () => {
-    const { getByText } = render(<SettingsScreen />);
-    fireEvent.press(getByText('Change'));
+  it('offers all three visibility choices and saves the one tapped', () => {
+    const { getByTestId } = render(<SettingsScreen />);
+    fireEvent.press(getByTestId('settings-visibility-connections'));
     expect(api.put).toHaveBeenCalledWith('/api/v2/users/me/preferences', {
-      privacy: {
-        privacy_profile: 'connections',
-        privacy_search: true,
-      },
+      privacy: { privacy_profile: 'connections', privacy_search: true },
     });
   });
 
-  it('serializes rapid preference taps before the disabled state re-renders', async () => {
+  it('starts one privacy save for rapid taps', async () => {
     let release!: () => void;
     (api.put as jest.Mock).mockImplementationOnce(() => new Promise<void>((resolve) => { release = resolve; }));
     const { getByLabelText } = render(<SettingsScreen />);
-    const messages = getByLabelText('Email Messages');
-
-    fireEvent(messages, 'valueChange', false);
-    fireEvent(messages, 'valueChange', false);
-
+    const search = getByLabelText('Appear in member search');
+    fireEvent(search, 'valueChange', false);
+    fireEvent(search, 'valueChange', false);
     expect(api.put).toHaveBeenCalledTimes(1);
-    release();
-    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    await act(async () => release());
+    expect(api.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws no privacy choice after a failed read', () => {
+    mockUseApi.mockReturnValue({ ...preferencesState, data: null, error: 'Unavailable' });
+    const { getByTestId, queryByTestId, queryByLabelText } = render(<SettingsScreen />);
+    expect(getByTestId('settings-privacy-error')).toBeTruthy();
+    expect(queryByTestId('settings-visibility-public')).toBeNull();
+    expect(queryByLabelText('Show latest activity first')).toBeNull();
+  });
+
+  it('saves the feed order and tells the home page about it', async () => {
+    const { getByLabelText } = render(<SettingsScreen />);
+    fireEvent(getByLabelText('Show latest activity first'), 'valueChange', true);
+    await waitFor(() => expect(mockRefreshUser).toHaveBeenCalledWith({ id: 1, prefers_chronological_feed: true }));
+    expect(api.put).toHaveBeenCalledWith('/api/v2/users/me/preferences', { feed: { prefers_chronological: true } });
   });
 
   it('navigates to change-password when Change Password is pressed', () => {
@@ -361,14 +312,27 @@ describe('SettingsScreen', () => {
    * language change in the app was a side effect of the translation-target setting.
    */
   it('lets the member choose the interface language', async () => {
-    const { getByText, getByTestId } = render(<SettingsScreen />);
+    const { getByText, getByTestId, queryByText } = render(<SettingsScreen />);
 
+    // One row until it is opened: seven languages are not a thing to scroll past each time.
+    expect(queryByText('Gaeilge')).toBeNull();
+    fireEvent.press(getByTestId('settings-language'));
     expect(getByText('Gaeilge')).toBeTruthy();
-    expect(getByTestId('settings-language-en').props.accessibilityState).toEqual({ selected: true });
-
     fireEvent.press(getByTestId('settings-language-ga'));
 
     await waitFor(() => expect(mockChangeLanguage).toHaveBeenCalledWith('ga'));
+    // The server writes emails in the language the account holds.
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/api/v2/users/me/language', { language: 'ga' }));
+    expect(mockToastShow).not.toHaveBeenCalled();
+  });
+
+  it('keeps the app language and says so when the community does not offer it', async () => {
+    (api.put as jest.Mock).mockRejectedValueOnce(new Error('unsupported'));
+    const { getByTestId } = render(<SettingsScreen />);
+    fireEvent.press(getByTestId('settings-language'));
+    fireEvent.press(getByTestId('settings-language-ga'));
+    await waitFor(() => expect(mockToastShow).toHaveBeenCalledWith(expect.objectContaining({ title: 'Emails stay as they were.' })));
+    expect(mockChangeLanguage).toHaveBeenCalledTimes(1);
   });
 
   it('renders the Appearance section with theme mode options', () => {

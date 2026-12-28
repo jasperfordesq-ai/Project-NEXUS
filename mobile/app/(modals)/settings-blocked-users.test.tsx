@@ -20,11 +20,7 @@ jest.mock('expo-router', () => ({
 const mockSettingsBlockedUsersT = (key: string, options?: Record<string, unknown>) => {
   const map: Record<string, string> = {
         'blockedUsers.title': 'Blocked users',
-        'blockedUsers.privacyBadge': 'Privacy control',
         'blockedUsers.subtitle': 'Blocked members cannot contact you.',
-        'blockedUsers.summaryLabel': 'Blocked members',
-        'blockedUsers.count': `${options?.count ?? 0} blocked`,
-        'blockedUsers.loading': 'Loading blocked users...',
         'blockedUsers.empty': 'No blocked users',
         'blockedUsers.emptyDesc': 'People you block will appear here.',
         'blockedUsers.blockedOn': `Blocked on ${options?.date ?? ''}`,
@@ -131,26 +127,21 @@ describe('SettingsBlockedUsersScreen', () => {
     fireEvent.press(await screen.findByText('Unblock'));
     await screen.findByText('Unblock');
     expect(screen.getByText('Sam Carter')).toBeTruthy();
-    expect(screen.getByText('1 blocked')).toBeTruthy();
     fireEvent.press(screen.getByText('Unblock'));
     await screen.findByText('No blocked users');
     expect(mockUnblockUser).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('0 blocked')).toBeTruthy();
   });
 
   it('does not report zero blocked members while loading or after a failed read', async () => {
     let rejectLoad!: (reason: Error) => void;
     mockGetBlockedUsers.mockReturnValueOnce(new Promise((_resolve, reject) => { rejectLoad = reject; }));
     const screen = render(<SettingsBlockedUsersScreen />);
-    expect(screen.queryByText('0 blocked')).toBeNull();
     await act(async () => rejectLoad(new Error('Unavailable')));
     await screen.findByTestId('blocked-users-error');
-    expect(screen.queryByText('0 blocked')).toBeNull();
     expect(screen.queryByText('No blocked users')).toBeNull();
     mockGetBlockedUsers.mockResolvedValueOnce([]);
     fireEvent.press(screen.getByText('common:buttons.retry'));
     await screen.findByText('No blocked users');
-    expect(screen.getByText('0 blocked')).toBeTruthy();
   });
 
   it('renders blocked users from the API', async () => {
@@ -170,8 +161,8 @@ describe('SettingsBlockedUsersScreen', () => {
     const { getByText } = render(<SettingsBlockedUsersScreen />);
 
     await waitFor(() => expect(getByText('Sam Carter')).toBeTruthy());
-    expect(getByText('1 blocked')).toBeTruthy();
     expect(getByText('Unblock')).toBeTruthy();
+    expect(getByText(/^Blocked on /)).toBeTruthy();
   });
 
   it('confirms and unblocks a user', async () => {
@@ -217,5 +208,16 @@ describe('SettingsBlockedUsersScreen', () => {
     expect(mockUnblockUser).toHaveBeenCalledTimes(1);
     release();
     await waitFor(() => expect(mockUnblockUser).toHaveBeenCalledTimes(1));
+  });
+
+  it('leaves out a missing date and the app\'s own reason code', async () => {
+    mockGetBlockedUsers.mockResolvedValue([{
+      block_id: 1, user_id: 42, name: 'Sam', first_name: 'Sam', last_name: '',
+      avatar_url: null, reason: 'safety_concern', blocked_at: '',
+    }]);
+    const screen = render(<SettingsBlockedUsersScreen />);
+    await screen.findByText('Sam');
+    expect(screen.queryByText(/^Blocked on/)).toBeNull();
+    expect(screen.queryByText('safety_concern')).toBeNull();
   });
 });
