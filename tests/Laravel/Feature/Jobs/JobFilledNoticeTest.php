@@ -14,6 +14,7 @@ use App\Models\JobInterview;
 use App\Models\JobOffer;
 use App\Models\JobVacancy;
 use App\Models\User;
+use App\Services\EmailDispatchService;
 use App\Services\JobHiringDeliveryService;
 use App\Services\JobOfferService;
 use App\Services\JobVacancyService;
@@ -135,6 +136,8 @@ final class JobFilledNoticeTest extends TestCase
             ['Interview cancelled — Garden helper', 'The job has been filled — Garden helper'],
             array_column($this->sentTo($invited), 'subject'),
         );
+        // The email says which interview is off, on the community's clock.
+        $this->assertSame(['Interview time: ' . $lost->fresh()->whenInWords()], array_column($this->sentTo($invited), 'detail'));
         $this->assertSame([$lost->id], $this->interviewsToldOff());
         $this->assertSame(['The job has been filled — Garden helper'], array_column($this->sentTo($hadInterview), 'subject'));
         $this->assertSame([], $this->sentTo($chosen));
@@ -289,22 +292,50 @@ final class JobFilledNoticeTest extends TestCase
         $this->assertSame('accepted', $interview->fresh()->status);
     }
 
+    public function test_the_email_itself_says_which_interview_is_off(): void
+    {
+        $this->app->instance(JobHiringDeliveryService::class, new class extends JobHiringDeliveryService {
+            protected function dispatchPush(int $userId, string $category, string $message, string $link): void {}
+
+            protected function dispatchRealtime(int $userId, string $title, array $payload): void {}
+        });
+        $mailer = new class extends EmailDispatchService {
+            /** @var array<string, string> */
+            public array $bodies = [];
+
+            public function send(string $to, string $subject, string $body, array $options = []): bool
+            {
+                $this->bodies[$subject] = $body;
+
+                return true;
+            }
+        };
+        $this->app->instance(EmailDispatchService::class, $mailer);
+        $interview = $this->interview($this->apply(), '+2 days');
+
+        $this->mark('filled');
+        $this->runTimer();
+
+        $this->assertStringContainsString($interview->fresh()->whenInWords(), $mailer->bodies['Interview cancelled — Garden helper']);
+    }
+
     public function test_every_language_has_its_own_words(): void
     {
         // Tests load three languages only, so the files are read as they are.
         $words = static fn (string $locale): array => array_filter(
             json_decode((string) file_get_contents(lang_path("{$locale}/emails_misc.json")), true)['jobs'],
-            static fn (string $key): bool => str_starts_with($key, 'filled_'),
+            static fn (string $key): bool => str_starts_with($key, 'filled_') || $key === 'interview_email_when',
             ARRAY_FILTER_USE_KEY,
         );
         $english = $words('en');
-        $this->assertCount(4, $english);
+        $this->assertCount(5, $english);
         foreach (['ar', 'de', 'es', 'fr', 'ga', 'it', 'ja', 'nl', 'pl', 'pt'] as $locale) {
             $own = $words($locale);
             $this->assertSame(array_keys($english), array_keys($own), $locale);
             $this->assertSame([], array_intersect_assoc($english, $own), $locale);
             $this->assertStringContainsString('{{title}}', $own['filled_bell'], $locale);
             $this->assertStringContainsString('{{title}}', $own['filled_email_subject'], $locale);
+            $this->assertStringContainsString('{{when}}', $own['interview_email_when'], $locale);
         }
     }
 

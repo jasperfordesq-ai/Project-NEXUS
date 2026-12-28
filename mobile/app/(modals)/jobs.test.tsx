@@ -439,6 +439,16 @@ describe('my applications', () => {
     expect(ui.queryByTestId(`application-calendar-259`)).toBeNull();
   });
 
+  it('says where to go only for an interview that is still on', async () => {
+    const notes = { location_notes: 'https://meet.example.test/room' };
+    const on = await applied(application({ status: 'interview', interview: interview({ status: 'accepted', ...notes }) }));
+    expect(on.getByText(notes.location_notes)).toBeTruthy();
+    on.unmount();
+    const off = await applied(application({ status: 'interview', interview: interview({ status: 'cancelled', ...notes }) }));
+    expect(within(off.getByTestId('application-interview-259')).getByText('Cancelled')).toBeTruthy();
+    expect(off.queryByText(notes.location_notes)).toBeNull();
+  });
+
   it('says that the member did not answer an interview, not that a reply is awaited', async () => {
     const ui = await applied(application({ status: 'interview', interview: interview({ scheduled_at: '2027-06-20T08:00:00.000000Z' }) }));
     expect(within(ui.getByTestId('application-interview-259')).getByText('Not answered')).toBeTruthy();

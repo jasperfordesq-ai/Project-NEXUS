@@ -4,6 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { getFormattingLocale, resolveUserDisplayName } from '@/lib/helpers';
+import { jobPayLabel } from '@/lib/jobPay';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
@@ -1644,7 +1645,7 @@ export function CreateJobPage() {
                 <DollarSign className="w-4 h-4" aria-hidden="true" />
                 {form.salary_negotiable
                   ? t('salary.negotiable')
-                  : `${form.salary_currency || ''} ${form.salary_min ? Number(form.salary_min).toLocaleString(getFormattingLocale()) : '?'} - ${form.salary_max ? Number(form.salary_max).toLocaleString(getFormattingLocale()) : '?'}${form.salary_type ? ` / ${t(`salary.${form.salary_type}`)}` : ''}`
+                  : jobPayLabel(form, t)
                 }
               </div>
             )}

@@ -744,15 +744,29 @@ class JobInterviewService
                 }
             }
 
-            return static::interviewReminderEmailAlreadySent($userId, 'emails_misc.jobs.interview_email_subject_reminder', $params)
+            // One email for each interview, window and person. The subject names only the job,
+            // so it cannot tell the last-hour reminder from the one the day before.
+            $emailKey = 'job-interview-reminder:' . $interview->id . ':' . ($isOneHourWindow ? '1h' : '24h') . ':' . $userId;
+
+            return static::interviewReminderEmailAlreadySent($emailKey)
                 || static::sendInterviewEmail(
                     $userId,
                     'emails_misc.jobs.interview_email_subject_reminder',
                     'emails_misc.jobs.interview_reminder',
                     $params,
-                    $link
+                    $link,
+                    $emailKey
                 );
         });
+    }
+
+    private static function interviewReminderEmailAlreadySent(string $emailKey): bool
+    {
+        return DB::table('email_log')
+            ->where('tenant_id', TenantContext::getId())
+            ->where('idempotency_key', $emailKey)
+            ->whereIn('status', ['sent', 'delivered'])
+            ->exists();
     }
 
     /**
@@ -763,32 +777,9 @@ class JobInterviewService
      * @param string $messageKey Translation key for the notification message (reused as body)
      * @param array  $params     Translation params (must include 'title')
      * @param string $jobLink    URL to include as CTA
+     * @param string $emailKey   What the email log records, to recognise this email later
      */
-    private static function interviewReminderEmailAlreadySent(int $userId, string $subjectKey, array $params): bool
-    {
-        $tenantId = TenantContext::getId();
-        $user = DB::table('users')
-            ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->select(['email', 'preferred_language'])
-            ->first();
-
-        if (!$user || empty($user->email)) {
-            return false;
-        }
-
-        $subject = LocaleContext::withLocale($user, fn () => __($subjectKey, $params));
-
-        return DB::table('email_log')
-            ->where('tenant_id', $tenantId)
-            ->where('recipient_email', $user->email)
-            ->where('category', 'job_interview')
-            ->where('subject', $subject)
-            ->whereIn('status', ['sent', 'delivered'])
-            ->exists();
-    }
-
-    private static function sendInterviewEmail(int $userId, string $subjectKey, string $messageKey, array $params, string $jobLink): bool
+    private static function sendInterviewEmail(int $userId, string $subjectKey, string $messageKey, array $params, string $jobLink, string $emailKey): bool
     {
         try {
             $tenantId = TenantContext::getId();
@@ -802,7 +793,7 @@ class JobInterviewService
                 return false;
             }
 
-            return (bool) LocaleContext::withLocale($user, function () use ($user, $userId, $subjectKey, $messageKey, $params, $jobLink, $tenantId) {
+            return (bool) LocaleContext::withLocale($user, function () use ($user, $userId, $subjectKey, $messageKey, $params, $jobLink, $emailKey, $tenantId) {
                 $firstName  = $user->first_name ?? $user->name ?? __('emails.common.fallback_name');
                 $bodyText   = __($messageKey, $params);
                 $subject    = __($subjectKey, $params);
@@ -816,7 +807,7 @@ class JobInterviewService
                     ->button(__('emails_misc.jobs.interview_email_cta'), $fullUrl)
                     ->render();
 
-                if (!\App\Services\EmailDispatchService::sendRaw($user->email, $subject, $html, null, null, null, 'job_interview', ['tenant_id' => $tenantId])) {
+                if (!\App\Services\EmailDispatchService::sendRaw($user->email, $subject, $html, null, null, null, 'job_interview', ['tenant_id' => $tenantId, 'idempotency_key' => $emailKey])) {
                     Log::warning('[JobInterviewService] Interview email failed', ['user_id' => $userId, 'subject_key' => $subjectKey]);
                     return false;
                 }

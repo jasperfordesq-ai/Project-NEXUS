@@ -15,7 +15,7 @@ vi.mock('react-i18next', async (importOriginal) => {
     ...orig,
     useTranslation: () => ({
       t: (key: string, opts?: Record<string, unknown>) =>
-        (opts?.fallbackValue as string | undefined) ?? key,
+        key === 'salary_display' ? `${opts?.min} – ${opts?.max}` : (opts?.fallbackValue as string | undefined) ?? key,
       i18n: { language: 'en' },
     }),
   };
@@ -279,12 +279,13 @@ describe('JobsPage', () => {
   it('shows salary display when salary_min and salary_max present (J9)', async () => {
     vi.mocked(api.get).mockResolvedValue({
       success: true,
-      data: [makeVacancy({ id: 20, title: 'Salaried Role', salary_min: 30000, salary_max: 50000, salary_currency: 'EUR' })],
+      data: [makeVacancy({ id: 20, title: 'Salaried Role', salary_min: 12.5, salary_max: 30000, salary_currency: 'EUR', salary_type: 'hourly' })],
       meta: { has_more: false, cursor: null },
     });
     render(<JobsPage />);
     await waitFor(() => { expect(screen.getByText('Salaried Role')).toBeInTheDocument(); });
-    expect(screen.getByText(/30,000/)).toBeInTheDocument();
+    // Never rounded: this used to say €13.
+    expect(screen.getByText('€12.50 – €30,000 salary.hourly')).toBeInTheDocument();
   });
 
   it('shows remote indicator when is_remote is true', async () => {

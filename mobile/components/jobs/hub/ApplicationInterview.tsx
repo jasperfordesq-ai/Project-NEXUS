@@ -42,6 +42,8 @@ export default function ApplicationInterview({ application, interview, title, bu
   if (application.status === 'accepted' && interview.status === 'cancelled') return null;
 
   const hasPassed = interviewHasPassed(interview);
+  // A cancelled or declined interview has nowhere to go to.
+  const isOn = interview.status !== 'cancelled' && interview.status !== 'declined';
   const waits = interview.status === 'proposed' && isActiveApplication(application.status);
   const answer = (status: 'accepted' | 'declined') => send({
     name: `interview-${status}`,
@@ -59,7 +61,7 @@ export default function ApplicationInterview({ application, interview, title, bu
       label={waits ? t(hasPassed ? 'applications.notAnswered' : 'applications.yourAnswer') : t(`owner.interviewStatus.${interview.status}`)}
     >
       <PartText strong>{interviewFacts(interview, t)}</PartText>
-      {interview.location_notes?.trim() ? (
+      {isOn && interview.location_notes?.trim() ? (
         <View>
           <Text className="text-xs font-semibold" style={{ color: theme.textSecondary }}>{t('owner.interviewLocationNotes')}</Text>
           <LinkedText text={interview.location_notes.trim()} textColor={theme.text} linkColor={accent} onOpenLink={(url) => void openExternal(url)} />

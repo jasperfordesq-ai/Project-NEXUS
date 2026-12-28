@@ -778,21 +778,34 @@ function timestampForFilename(date = new Date()) {
   ].join('');
 }
 
+// Never rounded: "£12.50", and "£30,000" without its empty pence.
 function money(value, currency) {
-  if (value === null || value === undefined || value === '') return null;
-  const number = Number(value);
-  const amount = Number.isFinite(number)
-    ? number.toLocaleString(getRequestIntlLocale(), { maximumFractionDigits: 0 })
-    : trimmed(value);
-  return trimmed(`${currency || ''} ${amount}`);
+  const amount = Number(value);
+  if (value === null || value === undefined || value === '' || !Number.isFinite(amount) || amount <= 0) return null;
+  const locale = getRequestIntlLocale();
+  const digits = Number.isInteger(amount) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: trimmed(currency, 10).toUpperCase(), ...digits }).format(amount);
+  } catch {
+    // No currency, or not one this server knows.
+    return trimmed(`${currency || ''} ${amount.toLocaleString(locale)}`);
+  }
+}
+
+function perPeriod(pay, type, translate) {
+  if (!pay || !JOB_SALARY_TYPES.includes(type)) return pay || '';
+  return `${pay} ${translate(`govuk_alpha_jobs.responses.period_${type}`)}`;
 }
 
 function salaryLabel(job) {
   const currency = trimmed(job.salary_currency, 10);
   const min = money(job.salary_min, currency);
   const max = money(job.salary_max, currency);
-  if (min && max) return `${min} – ${max}`;
-  return min || max || '';
+  let pay = null;
+  if (min && max) pay = min === max ? min : `${min} – ${max}`;
+  else if (min) pay = translateForRequest('govuk_alpha_jobs.responses.salary_from', { amount: min });
+  else if (max) pay = translateForRequest('govuk_alpha_jobs.responses.salary_up_to', { amount: max });
+  return perPeriod(pay, job.salary_type, translateForRequest);
 }
 
 function personName(value) {
@@ -1047,16 +1060,11 @@ function offerSalaryLine(offer, req) {
     return jobTranslation(req, 'govuk_alpha_jobs.responses.salary_unspecified', 'No pay specified');
   }
 
-  const currency = trimmed(offer.salary_currency || offer.currency || '', 10);
-  const periodValue = trimmed(offer.salary_type || offer.salary_period || 'hourly');
-  const periodKey = ['hourly', 'monthly', 'annual'].includes(periodValue) ? periodValue : 'hourly';
-  const period = jobTranslation(req, `govuk_alpha_jobs.responses.period_${periodKey}`, periodKey);
-  const amountLabel = formatPlainNumber(amount);
-  return jobTranslation(req, 'govuk_alpha_jobs.responses.salary_line', `${amountLabel} ${currency} per ${period}`, {
-    amount: amountLabel,
-    currency,
-    period
-  });
+  return perPeriod(
+    money(amount, offer.salary_currency || offer.currency),
+    trimmed(offer.salary_type || offer.salary_period),
+    (key) => jobTranslation(req, key)
+  );
 }
 
 function compactUtcTimestamp(date) {
@@ -1106,7 +1114,9 @@ function decorateInterview(interview, req, res) {
   const title = vacancyTitle(interview) || jobTranslation(req, 'govuk_alpha_jobs.responses.opportunity_unknown', 'An opportunity');
   const typeLabel = jobTranslation(req, `govuk_alpha_jobs.responses.type_${typeKey}`, typeKey);
   const scheduledAt = interview.scheduled_at || interview.scheduled_for;
-  const details = trimmed(interview.location_notes || interview.details || interview.notes || interview.message, 2000);
+  // A cancelled or declined interview has nowhere to go to and nothing to put in a calendar.
+  const isOn = !['cancelled', 'declined'].includes(status);
+  const details = isOn ? trimmed(interview.location_notes || interview.details || interview.notes || interview.message, 2000) : '';
 
   return {
     ...interview,
@@ -1120,9 +1130,9 @@ function decorateInterview(interview, req, res) {
     scheduledLabel: `${formatDateTimeLong(onCommunityClock(scheduledAt, req, res))} ${communityClockName(scheduledAt, req, res)}`.trim(),
     duration,
     details,
-    calendarHref: interviewCalendarHref(interview, req, title, typeLabel, details, duration),
-    outlookHref: interviewOutlookHref(interview, req, title, typeLabel, details, duration),
-    icsHref: positiveInteger(interview.id) ? `/jobs/interviews/${positiveInteger(interview.id)}/calendar.ics` : '',
+    calendarHref: isOn ? interviewCalendarHref(interview, req, title, typeLabel, details, duration) : '',
+    outlookHref: isOn ? interviewOutlookHref(interview, req, title, typeLabel, details, duration) : '',
+    icsHref: isOn && positiveInteger(interview.id) ? `/jobs/interviews/${positiveInteger(interview.id)}/calendar.ics` : '',
     canRespond: status === 'proposed'
   };
 }
@@ -1365,8 +1375,8 @@ function decoratePredictions(result) {
       aboveAverage: predictionAboveAverage(conversionRate)
     },
     salaryComparison: salaryComparison ? {
-      yourSalary: formatPlainNumber(salaryComparison.your_salary),
-      marketAverage: formatPlainNumber(salaryComparison.market_avg),
+      yourSalary: money(salaryComparison.your_salary),
+      marketAverage: money(salaryComparison.market_avg),
       diffPercent: finiteNumber(salaryComparison.diff_percent, 0)
     } : null
   };

@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "近日中の面接 — {{title}}",
     "interview_email_title": "面接の更新",
     "interview_email_cta": "求人を見る",
+    "interview_email_when": "面接日時：{{when}}",
     "filled_title": "採用者が決まりました",
     "filled_bell": "「{{title}}」は採用者が決まったため、あなたの応募の選考は終了しました。",
     "filled_email_subject": "採用者が決まりました — {{title}}",

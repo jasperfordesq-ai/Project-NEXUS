@@ -331,6 +331,7 @@ class JobEmailReliabilityTest extends TestCase
                     'recipient_email' => $to,
                     'category' => $options['category'] ?? null,
                     'subject' => $subject,
+                    'idempotency_key' => $options['idempotency_key'] ?? null,
                     'provider' => 'smtp',
                     'status' => 'sent',
                     'sent_at' => now(),
@@ -370,6 +371,12 @@ class JobEmailReliabilityTest extends TestCase
                     'body' => $body,
                     'options' => $options,
                 ];
+                // The real mailer keeps this record, and the reminders read it.
+                DB::table('email_log')->insert([
+                    'tenant_id' => $options['tenant_id'] ?? null, 'recipient_email' => $to, 'subject' => $subject,
+                    'category' => $options['category'] ?? null, 'idempotency_key' => $options['idempotency_key'] ?? null,
+                    'provider' => 'smtp', 'status' => 'sent', 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
 
                 return true;
             }

@@ -732,9 +732,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/JobVacanciesController.php:567:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/JobVacanciesController.php:568:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/JobVacanciesController.php",
-            "line": 567,
+            "line": 568,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $job->user_id",
@@ -2149,9 +2149,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/JobHiringDeliveryService.php:414:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/JobHiringDeliveryService.php:418:NotificationDispatcher::fanOutPush",
             "file": "app/Services/JobHiringDeliveryService.php",
-            "line": 414,
+            "line": 418,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$userId",

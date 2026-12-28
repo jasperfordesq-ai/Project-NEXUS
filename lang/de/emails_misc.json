@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Bevorstehendes Vorstellungsgespräch — {{title}}",
     "interview_email_title": "Aktualisierung zum Vorstellungsgespräch",
     "interview_email_cta": "Stelle ansehen",
+    "interview_email_when": "Termin des Vorstellungsgesprächs: {{when}}",
     "filled_title": "Die Stelle ist besetzt",
     "filled_bell": "Die Stelle „{{title}}“ ist besetzt. Ihre Bewerbung wird daher nicht weiter berücksichtigt.",
     "filled_email_subject": "Die Stelle ist besetzt — {{title}}",

@@ -33,6 +33,7 @@ import { usePageTitle } from '@/hooks';
 import { PageMeta } from '@/components/seo';
 import { api } from '@/lib/api';
 import { getFormattingLocale } from '@/lib/helpers';
+import { jobPayLabel } from '@/lib/jobPay';
 import { logError } from '@/lib/logger';
 
 interface EmployerProfile {
@@ -119,34 +120,6 @@ function StarRating({ rating, size = 16, interactive, onChange, getStarLabel }: 
       })}
     </span>
   );
-}
-
-function formatSalaryRange(
-  min: number | null,
-  max: number | null,
-  currency: string | null,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
-  const currencyCode = currency && /^[A-Z]{3}$/.test(currency) ? currency : t('salary.currency_eur');
-  const formatter = new Intl.NumberFormat(getFormattingLocale(), {
-    style: 'currency',
-    currency: currencyCode,
-    maximumFractionDigits: 0,
-  });
-
-  if (min && max) {
-    return t('salary_display', { min: formatter.format(min), max: formatter.format(max) });
-  }
-
-  if (min) {
-    return t('salary.min_only', { min: formatter.format(min) });
-  }
-
-  if (max) {
-    return t('salary.max_only', { max: formatter.format(max) });
-  }
-
-  return '';
 }
 
 export function EmployerBrandPage() {
@@ -395,7 +368,7 @@ export function EmployerBrandPage() {
                         </Chip>
                         {(job.salary_min || job.salary_max) && (
                           <span>
-                            {formatSalaryRange(job.salary_min, job.salary_max, job.salary_currency, t)}
+                            {jobPayLabel(job, t)}
                           </span>
                         )}
                         {job.salary_negotiable && !job.salary_min && (

@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { getFormattingLocale } from '@/lib/helpers';
+import { jobPayLabel } from '@/lib/jobPay';
 import { Button } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { CardRowsSkeleton } from '@/components/ui/Skeletons';
@@ -729,19 +729,7 @@ export function JobDetailPage() {
   }, [id, aiChatInput, aiChatLoading, aiChatMessages]);
 
   // J9: Format salary display (EU Pay Transparency)
-  const formatSalary = () => {
-    if (!vacancy) return null;
-    if (vacancy.salary_negotiable && !vacancy.salary_min && !vacancy.salary_max) return null;
-    if (!vacancy.salary_min && !vacancy.salary_max) return null;
-    const currency = vacancy.salary_currency || '';
-    const typeLabel = vacancy.salary_type ? ` / ${t(`salary.${vacancy.salary_type}`)}` : '';
-    if (vacancy.salary_min && vacancy.salary_max) {
-      return `${currency}${Number(vacancy.salary_min).toLocaleString(getFormattingLocale())} \u2013 ${currency}${Number(vacancy.salary_max).toLocaleString(getFormattingLocale())}${typeLabel}`;
-    }
-    if (vacancy.salary_min) return `${t('salary.min_only', { min: `${currency}${Number(vacancy.salary_min).toLocaleString(getFormattingLocale())}` })}${typeLabel}`;
-    if (vacancy.salary_max) return `${t('salary.max_only', { max: `${currency}${Number(vacancy.salary_max).toLocaleString(getFormattingLocale())}` })}${typeLabel}`;
-    return null;
-  };
+  const formatSalary = () => (vacancy ? jobPayLabel(vacancy, t) : null);
 
   // Loading state
   if (isLoading) {

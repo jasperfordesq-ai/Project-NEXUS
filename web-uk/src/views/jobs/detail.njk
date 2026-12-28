@@ -38,7 +38,10 @@
   <span class="govuk-caption-xl">{{ job.posterName or tenantName or serviceName }}</span>
   <div class="nexus-alpha-module-row">
     <h1 class="govuk-heading-xl govuk-!-margin-bottom-2">{{ job.title }}</h1>
-    {{ govukTag({ text: t(job.typeTranslationKey), classes: "govuk-tag--blue" }) }}
+    <div>
+      {{ govukTag({ text: t(job.typeTranslationKey), classes: "govuk-tag--blue" }) }}
+      {% if job.status in ["closed", "filled", "draft"] %}{{ govukTag({ text: t(job.statusTranslationKey), classes: "govuk-tag--grey" }) }}{% endif %}
+    </div>
   </div>
 
   {% if not job.isOwner %}
@@ -189,6 +192,8 @@
       <a class="govuk-link" href="{{ urlFor('/jobs/' ~ job.id ~ '/team') }}">{{ t("govuk_alpha_jobs.hiring.team_link") }}</a>
     </div>
     <div class="govuk-button-group">
+      {# A filled job is reopened, not renewed: the server refuses a renewal. #}
+      {% if job.status != 'filled' %}
       <form method="post" action="{{ urlFor('/jobs/' ~ job.id ~ '/renew') }}" novalidate>
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <div class="govuk-form-group govuk-!-margin-bottom-2">
@@ -199,6 +204,7 @@
         </div>
         <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button">{{ t("jobs_t3.renew_button") }}</button>
       </form>
+      {% endif %}
       {% if job.status == 'open' %}
         <form method="post" action="{{ urlFor('/jobs/' ~ job.id ~ '/close') }}" novalidate>
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">

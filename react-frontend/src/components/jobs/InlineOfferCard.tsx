@@ -11,6 +11,7 @@ import CheckCircle from 'lucide-react/icons/circle-check-big';
 import XCircle from 'lucide-react/icons/circle-x';
 import { useTranslation } from 'react-i18next';
 import { formatDateValue } from '@/lib/helpers';
+import { offerPayLabel } from '@/lib/jobPay';
 import type { InlineOffer } from './JobDetailTypes';
 
 interface InlineOfferCardProps {
@@ -30,6 +31,8 @@ export function InlineOfferCard({
 
   if (pendingOffer.status !== 'pending') return null;
 
+  const pay = offerPayLabel(pendingOffer, t);
+
   return (
     <GlassCard className="p-5 border-l-4 border-l-success bg-success/5">
       <div className="flex items-start gap-3">
@@ -42,11 +45,10 @@ export function InlineOfferCard({
               {t('inline_response.offer_pending')}
             </h3>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-theme-secondary">
-              {pendingOffer.salary_offered && (
+              {pay && (
                 <span className="flex items-center gap-1 font-medium">
                   <DollarSign className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t('inline_response.offer_salary')}: {pendingOffer.salary_currency}{pendingOffer.salary_offered}
-                  {pendingOffer.salary_type && ` / ${t(`salary.${pendingOffer.salary_type}`, { defaultValue: pendingOffer.salary_type })}`}
+                  {t('inline_response.offer_salary')}: {pay}
                 </span>
               )}
               {pendingOffer.start_date && (

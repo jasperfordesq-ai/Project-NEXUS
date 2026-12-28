@@ -4,6 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { getFormattingLocale } from '@/lib/helpers';
+import { offerPayLabel } from '@/lib/jobPay';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -256,6 +257,10 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
   const isActive = ACTIVE_STATUSES.has(application.status);
   // A cancelled or declined interview has nothing to join or to put in a calendar.
   const interviewIsOn = application.interview?.status === 'proposed' || application.interview?.status === 'accepted';
+  const interviewTone = interviewIsOn ? 'text-accent' : 'text-theme-muted';
+  const offerIsOn = application.offer?.status === 'pending' || application.offer?.status === 'accepted';
+  const offerTone = offerIsOn ? 'text-success-soft-foreground' : 'text-theme-muted';
+  const offerPay = application.offer ? offerPayLabel(application.offer, t) : null;
 
   return (
     <motion.div variants={itemVariants}>
@@ -359,9 +364,9 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
 
         {/* Interview section — inline details */}
         {application.interview && (
-          <div className='mt-3 p-3 rounded-lg bg-surface-secondary dark:bg-surface-secondary border border-accent dark:border-accent'>
+          <div className={`mt-3 p-3 rounded-lg bg-surface-secondary border ${interviewIsOn ? 'border-accent' : 'border-theme-default'}`}>
             <div className='flex flex-wrap items-center justify-between gap-2'>
-              <div className='flex items-center gap-2 text-sm font-medium text-accent dark:text-accent'>
+              <div className={`flex items-center gap-2 text-sm font-medium ${interviewTone}`}>
                 <Video size={14} aria-hidden="true" />
                 {t('interview_inline', {
                   date: new Date(application.interview.scheduled_at).toLocaleString(getFormattingLocale(), {
@@ -389,7 +394,7 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
               </Chip>
             </div>
             {application.interview.duration_mins && (
-              <div className='text-xs text-accent dark:text-accent mt-1'>
+              <div className={`text-xs mt-1 ${interviewTone}`}>
                 {t('interview.duration')}: {application.interview.duration_mins} {t('interview.minutes')}
               </div>
             )}
@@ -423,10 +428,10 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
                   {t('interview_join')}
                 </Button>
               )}
-              {application.interview.location_notes
+              {interviewIsOn && application.interview.location_notes
                 && (application.interview.interview_type !== 'video'
                   || (!safeHref(application.interview.meeting_link) && !webHref(application.interview.location_notes))) && (
-                <span className='text-xs text-accent dark:text-accent'>
+                <span className='text-xs text-accent'>
                   {application.interview.location_notes}
                 </span>
               )}
@@ -457,37 +462,32 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
 
         {/* Offer section — inline details for all statuses */}
         {application.offer && (
-          <div className={`mt-3 p-3 rounded-lg border ${
-            application.offer.status === 'pending'
-              ? 'bg-success/10 border-success/30'
-              : application.offer.status === 'accepted'
-              ? 'bg-success/10 border-success/30'
-              : 'bg-danger/10 border-danger/30'
-          }`}>
+          <div className={`mt-3 p-3 rounded-lg border ${offerIsOn ? 'bg-success/10 border-success/30' : 'bg-surface-secondary border-theme-default'}`}>
             <div className='flex flex-wrap items-center justify-between gap-2'>
-              <div className='text-sm font-medium text-success-soft-foreground'>
-                {application.offer.salary_offered
-                  ? t('offer_inline', {
-                      salary: `${application.offer.salary_currency} ${Number(application.offer.salary_offered).toLocaleString(getFormattingLocale())} / ${t(`salary.${application.offer.salary_type}`)}`,
-                    })
-                  : t('offer.title')}
+              <div className={`text-sm font-medium ${offerTone}`}>
+                {offerPay
+                  ? t('offer_inline', { salary: offerPay })
+                  : application.offer.status === 'pending' ? t('offer.title') : t('application_status.offer')}
               </div>
-              <Chip
-                size='sm'
-                variant='tertiary'
-                color={application.offer.status === 'accepted' ? 'success' : application.offer.status === 'rejected' ? 'danger' : 'warning'}
-              >
-                {application.offer.status === 'accepted'
-                  ? t('offer.accepted')
-                  : application.offer.status === 'rejected'
-                  ? t('offer.rejected')
-                  : application.offer.status === 'withdrawn'
-                  ? t('application_status.withdrawn')
-                  : t('inline_response.offer_pending')}
-              </Chip>
+              {/* Without an amount, the heading of an open offer already says this. */}
+              {(offerPay || application.offer.status !== 'pending') && (
+                <Chip
+                  size='sm'
+                  variant='tertiary'
+                  color={application.offer.status === 'accepted' ? 'success' : application.offer.status === 'pending' ? 'warning' : 'default'}
+                >
+                  {application.offer.status === 'accepted'
+                    ? t('offer.accepted')
+                    : application.offer.status === 'rejected'
+                    ? t('offer.rejected')
+                    : application.offer.status === 'withdrawn'
+                    ? t('application_status.withdrawn')
+                    : t('inline_response.offer_pending')}
+                </Chip>
+              )}
             </div>
             {application.offer.start_date && (
-              <div className='text-xs text-success-soft-foreground mt-1'>
+              <div className={`text-xs mt-1 ${offerTone}`}>
                 {t('offer_start_date', {
                   date: new Date(application.offer.start_date).toLocaleDateString(getFormattingLocale()),
                 })}

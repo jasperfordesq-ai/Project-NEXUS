@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Prossimo colloquio — {{title}}",
     "interview_email_title": "Aggiornamento colloquio",
     "interview_email_cta": "Visualizza offerta",
+    "interview_email_when": "Data e ora del colloquio: {{when}}",
     "filled_title": "Il posto è stato assegnato",
     "filled_bell": "Il lavoro «{{title}}» è stato assegnato, quindi la tua candidatura non andrà avanti.",
     "filled_email_subject": "Il posto è stato assegnato — {{title}}",

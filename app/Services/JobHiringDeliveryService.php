@@ -304,6 +304,10 @@ class JobHiringDeliveryService
                 'cta' => __('emails_misc.jobs.interview_email_cta'),
                 'link' => $link,
             ];
+            // Which interview it is: the message names only the job.
+            if ($source instanceof JobInterview && $source->scheduled_at !== null) {
+                $email['detail'] = __('emails_misc.jobs.interview_email_when', ['when' => $source->whenInWords()]);
+            }
         } elseif ($source instanceof JobOffer) {
             $email = $this->offerEmail($event, $source, $title, $link);
         } elseif ($source instanceof JobApplication) {
@@ -427,13 +431,13 @@ class JobHiringDeliveryService
 
         $firstName = $recipient->first_name ?? $recipient->name ?? __('emails.common.fallback_name');
         $fullUrl = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . $email['link'];
-        $html = EmailTemplateBuilder::make()
+        $builder = EmailTemplateBuilder::make()
             ->title($email['title'])
             ->previewText($email['body'])
             ->greeting($firstName)
-            ->paragraph($email['body'])
-            ->button($email['cta'], $fullUrl)
-            ->render();
+            ->paragraph($email['body']);
+        if (!empty($email['detail'])) $builder->paragraph($email['detail']);
+        $html = $builder->button($email['cta'], $fullUrl)->render();
 
         if (!EmailDispatchService::sendRaw($recipient->email, $email['subject'], $html, null, null, null, $email['category'], [
             'tenant_id' => $tenantId,

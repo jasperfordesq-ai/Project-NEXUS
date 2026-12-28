@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Upcoming interview — {{title}}",
     "interview_email_title": "Interview Update",
     "interview_email_cta": "View Job",
+    "interview_email_when": "Interview time: {{when}}",
     "filled_title": "The job has been filled",
     "filled_bell": "The job “{{title}}” has been filled, so your application will go no further.",
     "filled_email_subject": "The job has been filled — {{title}}",

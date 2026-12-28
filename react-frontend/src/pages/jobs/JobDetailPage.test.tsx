@@ -16,7 +16,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     i18n: { language: 'en' },
     t: (key: string, opts?: Record<string, unknown>) =>
-      (opts?.fallbackValue as string | undefined) ?? key,
+      key === 'salary_display' ? `${opts?.min} – ${opts?.max}` : (opts?.fallbackValue as string | undefined) ?? key,
   }),
 }));
 

@@ -4,6 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { getFormattingLocale } from '@/lib/helpers';
+import { jobPayLabel } from '@/lib/jobPay';
 import { Button } from '@/components/ui/Button';
 import { Chip as HeroChip } from '@/components/ui/Chip';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -963,37 +964,7 @@ export const JobCard = memo(function JobCard({ vacancy }: JobCardProps) {
   const deadlineDate = vacancy.deadline ? new Date(vacancy.deadline) : null;
   const isPastDeadline = deadlineDate ? deadlineDate < new Date() : false;
 
-  // J9: Format salary with Intl.NumberFormat
-  const currency = vacancy.salary_currency || 'EUR';
-  const currencyFormatter = useMemo(() => {
-    try {
-      return new Intl.NumberFormat(getFormattingLocale(), {
-        style: 'currency',
-        currency,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-      });
-    } catch {
-      return null;
-    }
-  }, [currency]);
-  const formatCurrency = (value: number) => {
-    if (!currencyFormatter) {
-      return `${currency} ${value.toLocaleString(getFormattingLocale())}`;
-    }
-    return currencyFormatter.format(value);
-  };
-
-  const salaryDisplay = (() => {
-    if (!vacancy.salary_min && !vacancy.salary_max) return null;
-    const periodSuffix = vacancy.salary_type === 'hourly' ? `/${t('salary.hourly')}` : vacancy.salary_type === 'annual' ? `/${t('salary.annual')}` : '';
-    if (vacancy.salary_min && vacancy.salary_max) {
-      return `${formatCurrency(vacancy.salary_min)} – ${formatCurrency(vacancy.salary_max)}${periodSuffix}`;
-    }
-    if (vacancy.salary_min) return `${formatCurrency(vacancy.salary_min)}+${periodSuffix}`;
-    if (vacancy.salary_max) return `${t('salary.max_only', { max: formatCurrency(vacancy.salary_max) })}${periodSuffix}`;
-    return null;
-  })();
+  const salaryDisplay = jobPayLabel(vacancy, t);
 
   // Deadline countdown
   const daysUntilDeadline = deadlineDate

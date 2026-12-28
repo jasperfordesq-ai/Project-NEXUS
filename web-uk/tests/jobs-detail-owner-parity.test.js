@@ -156,6 +156,21 @@ describe('b. close and reopen', () => {
     expect(page.text).toContain(t('govuk_alpha_jobs.detail.states.filled'));
     expect(page.text).not.toContain('action="/jobs/31/fill"');
     expect(page.text).toContain(t('govuk_alpha_jobs.detail.reopen_filled_note'));
+    expect(page.text).toContain(t('jobs_t3.status_filled'));
+    // The server refuses to renew a filled job.
+    expect(before.text).toContain('action="/jobs/31/renew"');
+    expect(page.text).not.toContain('action="/jobs/31/renew"');
+  });
+
+  it.each([
+    [{ salary_min: 12.5, salary_max: 14, salary_type: 'hourly', salary_currency: 'EUR' }, '€12.50 – €14 per hour'],
+    [{ salary_min: 30000, salary_max: 30000, salary_type: 'annual', salary_currency: 'GBP' }, '£30,000 per year'],
+    [{ salary_min: null, salary_max: 20.25, salary_type: null, salary_currency: null }, 'Up to 20.25'],
+    [{ salary_min: 12.5, salary_max: null, salary_type: 'monthly', salary_currency: 'GBP' }, 'From £12.50 per month'],
+  ])('says what the job pays without rounding it: %j', async (pay, label) => {
+    api.getJob.mockResolvedValue({ data: { ...JOB, ...pay } });
+    const text = (await request(app).get('/jobs/31')).text;
+    expect(text).toMatch(new RegExp(`summary-list__value">${label.replace(/\./g, '\\.')}</dd>`));
   });
 
   it('offers it for a closed job too, unless the community refused the job', async () => {

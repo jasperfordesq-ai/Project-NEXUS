@@ -46,6 +46,12 @@
 }
 
 .nexus-alpha-header__brand,
+.nexus-alpha-header__link {
+  // Neither carries a GOV.UK text class, so without this the browser uses its serif font.
+  font-family: $govuk-font-family;
+}
+
+.nexus-alpha-header__brand,
 .nexus-alpha-header__brand:visited {
   color: var(--nexus-alpha-header-fg, govuk-colour("white"));
   font-weight: 700;

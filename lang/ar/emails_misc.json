@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "مقابلة قادمة — {{title}}",
     "interview_email_title": "تحديث المقابلة",
     "interview_email_cta": "عرض الوظيفة",
+    "interview_email_when": "موعد المقابلة: {{when}}",
     "filled_title": "تم شغل الوظيفة",
     "filled_bell": "تم شغل وظيفة «{{title}}»، ولذلك لن يستمر النظر في طلبك.",
     "filled_email_subject": "تم شغل الوظيفة — {{title}}",

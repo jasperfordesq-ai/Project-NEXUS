@@ -47,6 +47,7 @@ use Illuminate\Support\Facades\Log;
 use App\Support\Jobs\HiringRefusal;
 use App\Support\Authorization\AdminTier;
 use App\Support\UserDisplayName;
+use App\Support\MarketplaceMoneyFormatter;
 
 /**
  * JobVacanciesController — Community job vacancy listings.
@@ -3094,7 +3095,9 @@ class JobVacanciesController extends BaseApiController
 
         foreach ($offers as $offer) {
             $candidateName = $candidateLabel($offer->application);
-            $salary = $offer->salary_offered ? '$' . number_format($offer->salary_offered, 0) : '';
+            $salary = $offer->salary_offered
+                ? MarketplaceMoneyFormatter::format((float) $offer->salary_offered, (string) $offer->salary_currency)
+                : '';
             $events->push([
                 'type' => 'offer',
                 'timestamp' => $offer->created_at,
@@ -3114,6 +3117,21 @@ class JobVacanciesController extends BaseApiController
         $paginated = $sorted->slice(($page - 1) * $limit, $limit)->values();
 
         return $this->respondWithPaginatedCollection($paginated->toArray(), $total, $page, $limit);
+    }
+
+    /** The pay as the job page gives it: exact, in the job's own currency. Null when none is given. */
+    private static function payForAdviser(\App\Models\JobVacancy $vacancy): ?string
+    {
+        $show = static fn ($amount): ?string => (float) $amount > 0
+            ? MarketplaceMoneyFormatter::format((float) $amount, (string) $vacancy->salary_currency)
+            : null;
+        $min = $show($vacancy->salary_min);
+        $max = $show($vacancy->salary_max);
+        if ($min === null && $max === null) return null;
+
+        $pay = $min !== null && $max !== null ? "{$min} - {$max}" : ($min !== null ? ">= {$min}" : "<= {$max}");
+
+        return $vacancy->salary_type ? "{$pay} ({$vacancy->salary_type})" : $pay;
     }
 
     /** POST /api/v2/jobs/{id}/ai-chat — AI chat about a specific job vacancy. */
@@ -3147,9 +3165,7 @@ class JobVacanciesController extends BaseApiController
             'location' => $vacancy->location ?? __('api.job_ai_not_specified'),
             'remote' => $vacancy->is_remote ? __('api.job_ai_yes') : __('api.job_ai_no'),
             'skills' => $vacancy->skills_required ?? __('api.job_ai_not_specified'),
-            'salary' => $vacancy->salary_min
-                ? '$' . number_format($vacancy->salary_min) . ' - $' . number_format($vacancy->salary_max ?? 0)
-                : __('api.job_ai_salary_not_disclosed'),
+            'salary' => self::payForAdviser($vacancy) ?? __('api.job_ai_salary_not_disclosed'),
             'description' => substr($vacancy->description ?? '', 0, 1500),
         ]);
 
@@ -3269,7 +3285,7 @@ class JobVacanciesController extends BaseApiController
             $diff = round((($vacancy->salary_min - $avgSalary) / $avgSalary) * 100, 0);
             $salaryComparison = [
                 'your_salary' => $vacancy->salary_min,
-                'market_avg' => round($avgSalary, 0),
+                'market_avg' => round((float) $avgSalary, 2),
                 'diff_percent' => $diff,
                 'currency' => $vacancy->salary_currency,
                 'salary_type' => $vacancy->salary_type,

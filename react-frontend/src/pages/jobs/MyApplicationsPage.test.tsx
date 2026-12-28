@@ -378,7 +378,7 @@ describe('MyApplicationsPage', () => {
     vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
       success: true,
       data: url.includes('my-interviews')
-        ? [{ id: 6, application_id: 1, status: 'cancelled', scheduled_at: '2027-07-15T08:00:00.000000Z', interview_type: 'video', meeting_link: 'https://meet.example.test/a' }]
+        ? [{ id: 6, application_id: 1, status: 'cancelled', scheduled_at: '2027-07-15T08:00:00.000000Z', interview_type: 'in_person', location_notes: 'Room 4', meeting_link: 'https://meet.example.test/a' }]
         : url.includes('my-offers') ? [] : mockApplicationsResponse.data,
     }) as never);
     render(<MyApplicationsPage />);
@@ -386,6 +386,23 @@ describe('MyApplicationsPage', () => {
     expect(await screen.findByText('interview.cancelled')).toBeInTheDocument();
     expect(screen.queryByText('interview.proposed')).not.toBeInTheDocument();
     expect(screen.queryByText('interview.join_call')).not.toBeInTheDocument();
+    expect(screen.queryByText('Room 4')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['pending', 1, 0], ['withdrawn', 0, 1],
+  ])('says once what an offer without an amount is: %s', async (status, received, ended) => {
+    const offer = { id: 3, application_id: 1, salary_offered: null, salary_currency: null, salary_type: null, start_date: null, message: 'Welcome', status };
+    vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
+      success: true,
+      data: url.includes('my-offers') ? [offer] : url.includes('my-interviews') ? [] : mockApplicationsResponse.data,
+    }) as never);
+    render(<MyApplicationsPage />);
+
+    expect(await screen.findByText(/Welcome/)).toBeInTheDocument();
+    expect(screen.queryAllByText('offer.title')).toHaveLength(received);
+    expect(screen.queryAllByText('application_status.withdrawn')).toHaveLength(ended);
+    expect(screen.queryByText('inline_response.offer_pending')).not.toBeInTheDocument();
   });
 
   it('shows the newest invitation when an earlier one was declined', async () => {

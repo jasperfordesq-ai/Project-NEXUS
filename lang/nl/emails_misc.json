@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Aankomend sollicitatiegesprek — {{title}}",
     "interview_email_title": "Update sollicitatiegesprek",
     "interview_email_cta": "Vacature bekijken",
+    "interview_email_when": "Datum en tijd van het sollicitatiegesprek: {{when}}",
     "filled_title": "De baan is ingevuld",
     "filled_bell": "De baan “{{title}}” is ingevuld, dus je sollicitatie gaat niet verder.",
     "filled_email_subject": "De baan is ingevuld — {{title}}",

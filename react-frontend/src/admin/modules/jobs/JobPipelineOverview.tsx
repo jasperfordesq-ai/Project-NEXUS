@@ -1,4 +1,5 @@
 import { getFormattingLocale } from '@/lib/helpers';
+import { offerPayLabel } from '@/lib/jobPay';
 import { Chip, Card, CardBody, Spinner, Select, SelectItem, Tabs, Tab } from '@/components/ui';
 // Copyright © 2024–2026 Jasper Ford
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -48,7 +49,9 @@ interface Offer {
   id: number;
   vacancy_id: number;
   application_id: number;
-  salary_offered?: number;
+  salary_offered?: number | string | null;
+  salary_currency?: string | null;
+  salary_type?: string | null;
   start_date?: string;
   details?: string;
   status: string;
@@ -82,13 +85,6 @@ function getStatusKey(status: string) {
   return `jobs.pipeline_status_${status.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
 }
 
-const salaryFormatter = () =>
-  new Intl.NumberFormat(getFormattingLocale(), {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  });
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Filter options
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,6 +100,7 @@ const PAGE_SIZE = 20;
 
 export function JobPipelineOverview() {
   const { t } = useTranslation('admin_jobs');
+  const { t: tJobs } = useTranslation('jobs');
   usePageTitle(t('jobs.pipeline_title'));
   const toast = useToast();
 
@@ -297,10 +294,7 @@ export function JobPipelineOverview() {
         key: 'salary_offered',
         label: t('jobs.pipeline_salary'),
         sortable: true,
-        render: (item) =>
-          item.salary_offered != null
-            ? salaryFormatter().format(item.salary_offered)
-            : '—',
+        render: (item) => offerPayLabel(item, tJobs) ?? '—',
       },
       {
         key: 'start_date',
@@ -338,7 +332,7 @@ export function JobPipelineOverview() {
             : '—',
       },
     ],
-    [t]
+    [t, tJobs]
   );
 
   // ── Render ──────────────────────────────────────────────────────────────

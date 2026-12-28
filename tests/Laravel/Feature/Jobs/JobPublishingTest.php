@@ -304,7 +304,7 @@ class JobPublishingTest extends TestCase
     {
         $pay = ['type' => 'paid', 'salary_type' => 'hourly', 'salary_currency' => 'GBP', 'salary_max' => 99, 'moderation_status' => 'approved'];
         $job = $this->stored($pay + ['salary_min' => 15, 'views_count' => 1]);
-        $this->stored($pay + ['salary_min' => 10]);
+        $this->stored($pay + ['salary_min' => 10.4]);
         $this->stored(['salary_min' => 30000, 'salary_type' => 'annual'] + $pay);
         $this->stored(['salary_min' => 500, 'salary_currency' => 'JPY'] + $pay);
         $this->stored($pay + ['salary_min' => 90, 'status' => 'draft']);
@@ -319,10 +319,35 @@ class JobPublishingTest extends TestCase
         $this->apiGet("/v2/jobs/{$job->id}/analytics")->assertOk()->assertJsonPath('data.conversion_rate', 100);
         $figures = $this->apiGet("/v2/jobs/{$job->id}/predictions")->assertOk()->json('data');
         $this->assertEquals(100, $figures['conversion_rate']['yours']);
-        $this->assertEquals([10, 50, 'GBP', 'hourly'], [
+        $this->assertEquals([10.4, 44, 'GBP', 'hourly'], [
             $figures['salary_comparison']['market_avg'], $figures['salary_comparison']['diff_percent'],
             $figures['salary_comparison']['currency'], $figures['salary_comparison']['salary_type'],
         ]);
+    }
+
+    public function test_pay_is_never_rounded_nor_turned_into_dollars(): void
+    {
+        $pay = ['type' => 'paid', 'salary_min' => 12.5, 'salary_max' => 14, 'salary_type' => 'hourly', 'salary_currency' => 'EUR', 'moderation_status' => 'approved'];
+        $job = $this->stored($pay);
+        $application = DB::table('job_vacancy_applications')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'vacancy_id' => $job->id, 'user_id' => $this->member()->id,
+            'status' => 'offer', 'stage' => 'offer', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('job_offers')->insert([
+            'tenant_id' => $this->testTenantId, 'vacancy_id' => $job->id, 'application_id' => $application, 'status' => 'pending',
+            'salary_offered' => 13.75, 'salary_currency' => 'EUR', 'salary_type' => 'hourly', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        Sanctum::actingAs($this->poster, ['*']);
+        $log = $this->apiGet("/v2/jobs/{$job->id}/audit-trail")->assertOk()->getContent();
+        $this->assertStringContainsString('EUR 13.75', $log);
+        $this->assertStringNotContainsString('$', $log);
+
+        // What the AI adviser is told about the job on the same page.
+        $told = new \ReflectionMethod(\App\Http\Controllers\Api\JobVacanciesController::class, 'payForAdviser');
+        $this->assertSame('EUR 12.50 - EUR 14.00 (hourly)', $told->invoke(null, $job->fresh()));
+        $this->assertSame('<= EUR 20.50 (hourly)', $told->invoke(null, $this->stored(['salary_min' => null, 'salary_max' => 20.5] + $pay)));
+        $this->assertNull($told->invoke(null, $this->stored(['salary_min' => null, 'salary_max' => null] + $pay)));
     }
 
     public function test_job_notices_are_filed_under_jobs(): void

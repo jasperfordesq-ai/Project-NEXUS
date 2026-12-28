@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Nadchodząca rozmowa kwalifikacyjna — {{title}}",
     "interview_email_title": "Aktualizacja rozmowy kwalifikacyjnej",
     "interview_email_cta": "Zobacz ofertę",
+    "interview_email_when": "Termin rozmowy kwalifikacyjnej: {{when}}",
     "filled_title": "Stanowisko zostało obsadzone",
     "filled_bell": "Stanowisko „{{title}}” zostało obsadzone, dlatego zgłoszenie nie będzie dalej rozpatrywane.",
     "filled_email_subject": "Stanowisko zostało obsadzone — {{title}}",

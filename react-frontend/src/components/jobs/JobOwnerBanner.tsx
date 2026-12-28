@@ -11,6 +11,7 @@ import Edit3 from 'lucide-react/icons/pen-line';
 import BarChart3 from 'lucide-react/icons/chart-column';
 import Users from 'lucide-react/icons/users';
 import CalendarClock from 'lucide-react/icons/calendar-clock';
+import CheckCircle from 'lucide-react/icons/circle-check-big';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/contexts';
 import { api } from '@/lib/api';
@@ -127,7 +128,7 @@ export function JobOwnerBanner({ vacancy, tenantPath, onVacancyUpdated }: JobOwn
             {t('self_scheduling.manage_slots')}
           </Button>
           {(vacancy.status === 'open' || vacancy.status === 'closed') && (
-            <Button size="sm" color="primary" variant="flat" onPress={handleFillVacancy}>
+            <Button size="sm" color="success" variant="flat" startContent={<CheckCircle className="w-4 h-4" aria-hidden="true" />} onPress={handleFillVacancy}>
               {t('detail.fill_vacancy')}
             </Button>
           )}

@@ -123,6 +123,9 @@ class JobFeedController extends BaseApiController
         // the CDATA section and inject forged <job> entries into the feed (F-076).
         $e = fn (mixed $value): string => $this->feedService->xmlEscape((string) $value);
 
+        // Pence only where there are any, and never rounded away.
+        $pay = static fn ($amount): string => number_format((float) $amount, floor((float) $amount) === (float) $amount ? 0 : 2);
+
         foreach ($jobs as $job) {
             $xml .= '  <job>' . "\n";
             $xml .= '    <title>' . $e($job->title ?? '') . '</title>' . "\n";
@@ -134,7 +137,7 @@ class JobFeedController extends BaseApiController
             $xml .= '    <description>' . $e(mb_substr((string) ($job->description ?? ''), 0, 5000)) . '</description>' . "\n";
 
             if ($job->salary_min) {
-                $xml .= '    <salary>' . $e(number_format($job->salary_min, 0) . ' - ' . number_format($job->salary_max ?? $job->salary_min, 0)) . '</salary>' . "\n";
+                $xml .= '    <salary>' . $e($pay($job->salary_min) . ' - ' . $pay($job->salary_max ?? $job->salary_min)) . '</salary>' . "\n";
             }
 
             $typeMap = ['full_time' => 'fulltime', 'part_time' => 'parttime', 'one_off' => 'contract', 'flexible' => 'parttime'];

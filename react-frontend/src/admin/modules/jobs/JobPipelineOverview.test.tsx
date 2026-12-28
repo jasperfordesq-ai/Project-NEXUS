@@ -285,6 +285,18 @@ describe('JobPipelineOverview', () => {
     });
   });
 
+  it('gives an offer in its own currency, without rounding it', async () => {
+    mockApi.get.mockImplementation((url: string) => Promise.resolve(makeApiResponse(
+      url.includes('offers') ? [makeOffer({ salary_offered: '12.50', salary_currency: 'GBP', salary_type: 'hourly' })] : [],
+    )));
+    const { JobPipelineOverview } = await import('./JobPipelineOverview');
+    render(<JobPipelineOverview />);
+    fireEvent.click((await screen.findAllByRole('tab')).find((tab) => tab.textContent?.toLowerCase().includes('offer'))!);
+
+    // It used to say €13.
+    expect(await screen.findByText(/^£12\.50 /)).toBeInTheDocument();
+  });
+
   it('shows offers empty state when no offers are returned', async () => {
     // Both endpoints return empty
     const { JobPipelineOverview } = await import('./JobPipelineOverview');

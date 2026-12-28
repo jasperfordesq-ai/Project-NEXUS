@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Entretien à venir — {{title}}",
     "interview_email_title": "Mise à jour de l'entretien",
     "interview_email_cta": "Voir l'offre",
+    "interview_email_when": "Date et heure de l’entretien : {{when}}",
     "filled_title": "Le poste a été pourvu",
     "filled_bell": "Le poste « {{title}} » a été pourvu. Votre candidature n’ira donc pas plus loin.",
     "filled_email_subject": "Le poste a été pourvu — {{title}}",

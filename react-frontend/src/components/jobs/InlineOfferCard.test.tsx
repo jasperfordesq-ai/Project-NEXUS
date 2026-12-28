@@ -94,8 +94,7 @@ describe('InlineOfferCard — pending offer renders correctly', () => {
         onDeclineOpen={vi.fn()}
       />
     );
-    expect(screen.getByText(/3000/)).toBeInTheDocument();
-    expect(screen.getByText(/EUR/)).toBeInTheDocument();
+    expect(screen.getByText(/€3,000 per month/)).toBeInTheDocument();
   });
 
   it('does not render salary row when salary_offered is null', () => {
@@ -107,7 +106,7 @@ describe('InlineOfferCard — pending offer renders correctly', () => {
         onDeclineOpen={vi.fn()}
       />
     );
-    expect(screen.queryByText(/EUR3000/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/inline_response\.offer_salary/)).not.toBeInTheDocument();
   });
 
   it('displays the offer message in italics when present', () => {

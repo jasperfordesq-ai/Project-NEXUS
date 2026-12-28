@@ -312,6 +312,17 @@ describe('3. add an interview to a calendar', () => {
     const res = await request(app).get('/jobs/responses');
     expect(res.text).toContain(t('govuk_alpha.exchanges.statuses.cancelled'));
     expect(res.text).not.toContain('/jobs/interviews/12/accept');
+    // Nor does it offer to add one that is off to a calendar, or say where to go.
+    expect(res.text).not.toContain('calendar.google.com');
+    expect(res.text).not.toContain('outlook.live.com');
+    expect(res.text).not.toContain('calendar.ics');
+    expect(res.text).not.toContain('Video link to follow');
+  });
+
+  it('says what an offer pays without rounding it', async () => {
+    const offer = { id: 4, status: 'pending', salary_offered: '12.50', salary_currency: 'EUR', salary_type: 'hourly' };
+    jobApi({ 'GET /my-interviews': { data: [] }, 'GET /my-offers': { data: [offer] } });
+    expect((await request(app).get('/jobs/responses')).text).toContain('€12.50 per hour');
   });
 
   it('streams the API calendar file', async () => {

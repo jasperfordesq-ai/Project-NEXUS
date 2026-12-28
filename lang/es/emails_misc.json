@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Próxima entrevista — {{title}}",
     "interview_email_title": "Actualización de la entrevista",
     "interview_email_cta": "Ver oferta",
+    "interview_email_when": "Fecha y hora de la entrevista: {{when}}",
     "filled_title": "El puesto ya se ha cubierto",
     "filled_bell": "El puesto «{{title}}» ya se ha cubierto, así que tu solicitud no seguirá adelante.",
     "filled_email_subject": "El puesto ya se ha cubierto — {{title}}",

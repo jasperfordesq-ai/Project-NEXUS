@@ -19170,7 +19170,7 @@ describe('shared accessible frontend shell', () => {
     expect(response.text).toContain('name="from" value="detail"');
     expect(response.text).toContain('Part time');
     expect(response.text).toContain('Cork');
-    expect(response.text).toContain('EUR 20,000 – EUR 30,000');
+    expect(response.text).toContain('€20,000 – €30,000');
     expect(response.text).toContain('Applications received');
     expect(response.text).toContain('3');
     expect(response.text).toContain('Coordinate volunteer shifts.');
@@ -19334,7 +19334,7 @@ describe('shared accessible frontend shell', () => {
     expect(response.status).toBe(200);
     expect(response.text).toContain('href="/jobs/0">Boundary role</a>');
     expect(response.text).toContain('action="/jobs/0/unsave"');
-    expect(response.text).toContain('EUR 10 – EUR 20');
+    expect(response.text).toContain('€10 – €20');
     expect(response.text).toContain('1 view');
     expect(response.text).toContain('2 applications');
     expect(response.text).not.toContain('Alias organisation');
@@ -20909,7 +20909,7 @@ describe('shared accessible frontend shell', () => {
     expect(response.text).toContain('action="/jobs/interviews/33/decline"');
     expect(response.text).toContain('id="iv-decline-note-33" name="note" type="text"');
     expect(response.text).toContain('Offers');
-    expect(response.text).toContain('20,000 EUR per year');
+    expect(response.text).toContain('€20,000 per year');
     expect(response.text).toContain('Start date: 1 August 2099');
     expect(response.text).toContain('Respond by 5 August 2099');
     expect(response.text).toContain('Message from the employer');

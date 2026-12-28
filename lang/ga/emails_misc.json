@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Agallamh atá ag teacht — {{title}}",
     "interview_email_title": "Nuashonrú Agallaimh",
     "interview_email_cta": "Féach ar an bpost",
+    "interview_email_when": "Am an agallaimh: {{when}}",
     "filled_title": "Líonadh an post",
     "filled_bell": "Líonadh an post “{{title}}”, mar sin ní rachaidh d’iarratas níos faide.",
     "filled_email_subject": "Líonadh an post — {{title}}",

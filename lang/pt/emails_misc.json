@@ -30,6 +30,7 @@
     "interview_email_subject_reminder": "Próxima entrevista — {{title}}",
     "interview_email_title": "Atualização da entrevista",
     "interview_email_cta": "Ver vaga",
+    "interview_email_when": "Data e hora da entrevista: {{when}}",
     "filled_title": "A vaga foi preenchida",
     "filled_bell": "A vaga «{{title}}» foi preenchida, por isso a sua candidatura não vai avançar.",
     "filled_email_subject": "A vaga foi preenchida — {{title}}",
