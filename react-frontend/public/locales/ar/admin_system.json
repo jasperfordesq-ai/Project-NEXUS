@@ -1172,6 +1172,8 @@
       "delete_comment": "حذف التعليق",
       "delete_feed_item": "حذف عنصر الخلاصة",
       "delete_poll": "حذف الاستطلاع",
+      "delete_reported_idea": "حذف فكرة مُبلَّغ عنها",
+      "delete_reported_idea_comment": "حذف تعليق مُبلَّغ عنه على فكرة",
       "delete_review": "حذف المراجعة",
       "dismiss_report": "رفض التقرير",
       "email_suppression_removed": "تمت إزالة البريد الإلكتروني من قائمة المنع",

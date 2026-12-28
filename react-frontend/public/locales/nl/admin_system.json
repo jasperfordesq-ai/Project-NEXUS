@@ -1152,6 +1152,8 @@
       "delete_comment": "Reactie verwijderen",
       "delete_feed_item": "Feeditem verwijderen",
       "delete_poll": "Peiling verwijderen",
+      "delete_reported_idea": "Gemeld idee verwijderen",
+      "delete_reported_idea_comment": "Gemelde reactie op een idee verwijderen",
       "delete_review": "Beoordeling verwijderen",
       "dismiss_report": "Rapport afwijzen",
       "email_suppression_removed": "E-mail verwijderd van de onderdrukkingslijst",

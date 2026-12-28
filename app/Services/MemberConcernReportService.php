@@ -193,10 +193,9 @@ final class MemberConcernReportService
 
         $safeguarding = $category === 'safeguarding_concern';
         $alert = match ($targetType) {
-            'message' => 'message_alert',
             'challenge_idea' => 'idea_alert',
             'challenge_idea_comment' => 'idea_comment_alert',
-            default => 'member_alert',
+            default => $targetType === 'message' ? 'message_alert' : 'member_alert',
         };
         [$subjectKey, $bodyKey] = match (true) {
             $safeguarding => ['emails_misc.moderation.safeguarding_subject', 'emails_misc.moderation.safeguarding_body'],

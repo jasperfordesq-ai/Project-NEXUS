@@ -30942,6 +30942,8 @@ export default interface Resources {
         "delete_comment": "Delete Comment",
         "delete_feed_item": "Delete Feed Item",
         "delete_poll": "Delete Poll",
+        "delete_reported_idea": "Delete Reported Idea",
+        "delete_reported_idea_comment": "Delete Reported Idea Comment",
         "delete_review": "Delete Review",
         "dismiss_report": "Dismiss Report",
         "email_suppression_removed": "Email Removed from Suppression List",

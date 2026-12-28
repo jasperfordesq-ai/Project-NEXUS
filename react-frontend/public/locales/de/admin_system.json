@@ -1151,6 +1151,8 @@
       "delete_comment": "Kommentar löschen",
       "delete_feed_item": "Feedelement löschen",
       "delete_poll": "Umfrage löschen",
+      "delete_reported_idea": "Gemeldete Idee löschen",
+      "delete_reported_idea_comment": "Gemeldeten Kommentar zu einer Idee löschen",
       "delete_review": "Bewertung löschen",
       "dismiss_report": "Bericht verwerfen",
       "email_suppression_removed": "E-Mail aus der Unterdrückungsliste entfernt",

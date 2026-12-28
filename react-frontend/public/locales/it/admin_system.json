@@ -1156,6 +1156,8 @@
       "delete_comment": "Elimina commento",
       "delete_feed_item": "Elimina elemento feed",
       "delete_poll": "Elimina sondaggio",
+      "delete_reported_idea": "Elimina idea segnalata",
+      "delete_reported_idea_comment": "Elimina commento segnalato su un'idea",
       "delete_review": "Elimina recensione",
       "dismiss_report": "Ignora rapporto",
       "email_suppression_removed": "E-mail rimossa dall'elenco di soppressione",

@@ -1163,6 +1163,8 @@
       "delete_comment": "Usuń komentarz",
       "delete_feed_item": "Usuń element kanału",
       "delete_poll": "Usuń ankietę",
+      "delete_reported_idea": "Usuń zgłoszony pomysł",
+      "delete_reported_idea_comment": "Usuń zgłoszony komentarz do pomysłu",
       "delete_review": "Usuń recenzję",
       "dismiss_report": "Odrzuć raport",
       "email_suppression_removed": "Usunięto e-mail z listy wykluczeń",

@@ -1163,6 +1163,8 @@
       "delete_comment": "Scrios Trácht",
       "delete_feed_item": "Scrios Mír Fothaithe",
       "delete_poll": "Scrios an phobalbhreith",
+      "delete_reported_idea": "Scrios Smaoineamh Tuairiscithe",
+      "delete_reported_idea_comment": "Scrios Trácht Tuairiscithe ar Smaoineamh",
       "delete_review": "Scrios Léirmheas",
       "dismiss_report": "Cuir an tuairisc ar leataobh",
       "email_suppression_removed": "Baineadh ríomhphost den liosta faoi chois",

@@ -1169,6 +1169,8 @@
       "delete_comment": "Eliminar comentario",
       "delete_feed_item": "Eliminar elemento del feed",
       "delete_poll": "Eliminar encuesta",
+      "delete_reported_idea": "Eliminar idea denunciada",
+      "delete_reported_idea_comment": "Eliminar comentario denunciado sobre una idea",
       "delete_review": "Eliminar reseña",
       "dismiss_report": "Descartar informe",
       "email_suppression_removed": "Correo electrónico eliminado de la lista de supresión",

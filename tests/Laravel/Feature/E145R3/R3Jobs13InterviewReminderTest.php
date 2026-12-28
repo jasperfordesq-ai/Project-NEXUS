@@ -48,7 +48,8 @@ class R3Jobs13InterviewReminderTest extends TestCase
                 R3Jobs13InterviewReminderTest::$sent[] = $to;
                 DB::table('email_log')->insert([
                     'tenant_id' => $options['tenant_id'], 'recipient_email' => $to, 'category' => 'job_interview',
-                    'subject' => $subject, 'status' => 'sent', 'created_at' => now(),
+                    'subject' => $subject, 'idempotency_key' => $options['idempotency_key'] ?? null,
+                    'status' => 'sent', 'created_at' => now(),
                 ]);
 
                 return true;

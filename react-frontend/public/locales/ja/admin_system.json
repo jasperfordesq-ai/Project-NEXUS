@@ -1151,6 +1151,8 @@
       "delete_comment": "コメントの削除",
       "delete_feed_item": "フィード項目の削除",
       "delete_poll": "投票の削除",
+      "delete_reported_idea": "報告されたアイデアの削除",
+      "delete_reported_idea_comment": "アイデアへの報告されたコメントの削除",
       "delete_review": "レビューの削除",
       "dismiss_report": "レポートの却下",
       "email_suppression_removed": "メールアドレスを抑制リストから削除しました",

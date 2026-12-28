@@ -539,8 +539,12 @@ class MemberConcernReportControllerTest extends TestCase
 
     private function idea(int $authorId, string $status = 'submitted', string $challengeStatus = 'open', ?int $tenantId = null): int
     {
+        // Its own organiser: in an empty database the first member is the reporter, and whoever
+        // set a challenge may see it while it is a draft.
+        $organiserId = (int) User::factory()->forTenant($tenantId ?? $this->testTenantId)->create()->id;
+        TenantContext::setById($this->testTenantId);
         $challengeId = DB::table('ideation_challenges')->insertGetId([
-            'tenant_id' => $tenantId ?? $this->testTenantId, 'user_id' => (int) DB::table('users')->min('id'),
+            'tenant_id' => $tenantId ?? $this->testTenantId, 'user_id' => $organiserId,
             'title' => 'Greener streets', 'description' => 'How?', 'status' => $challengeStatus, 'created_at' => now(), 'updated_at' => now(),
         ]);
 

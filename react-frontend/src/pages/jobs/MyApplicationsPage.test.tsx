@@ -125,6 +125,8 @@ function myApplicationsUiMock() {
 }
 
 vi.mock('@/components/ui', myApplicationsUiMock);
+vi.mock('@/components/ui/Button', myApplicationsUiMock);
+vi.mock('@/components/ui/GlassCard', myApplicationsUiMock);
 vi.mock('@/components/ui/Modal', myApplicationsUiMock);
 vi.mock('@/components/ui/Tabs', myApplicationsUiMock);
 vi.mock('@/components/ui/useDisclosure', myApplicationsUiMock);

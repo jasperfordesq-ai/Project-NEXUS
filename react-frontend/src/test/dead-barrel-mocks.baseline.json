@@ -479,9 +479,7 @@
     },
     "src/pages/jobs/MyApplicationsPage.test.tsx": {
       "@/components/ui": [
-        "Button",
         "Chip",
-        "GlassCard",
         "Skeleton",
         "Spinner"
       ]
@@ -528,6 +526,6 @@
   },
   "totals": {
     "offenderFileCount": 79,
-    "rowCount": 253
+    "rowCount": 251
   }
 }

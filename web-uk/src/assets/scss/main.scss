@@ -145,6 +145,27 @@
     color: CanvasText;
     forced-color-adjust: none;
   }
+
+  // The block above switches the remapping off for everything inside it, so its
+  // links stayed dark blue and its headings dark grey on the reader's black page.
+  // The brand cards are left out: they keep their own white background.
+  .govuk-footer__meta-custom .nexus-alpha-footer__mark-heading,
+  .govuk-footer__meta-custom .nexus-alpha-footer__sep,
+  .govuk-label,
+  .govuk-hint,
+  .govuk-body,
+  .govuk-body-s,
+  .govuk-heading-xl,
+  .govuk-heading-l,
+  .govuk-heading-m,
+  .govuk-heading-s {
+    color: CanvasText;
+  }
+
+  .govuk-link:not(:focus),
+  .govuk-footer__link:not(.nexus-alpha-footer__brand-link):not(:focus) {
+    color: LinkText;
+  }
 }
 
 // GOV.UK Frontend 6 is primarily authored for left-to-right documents. These
