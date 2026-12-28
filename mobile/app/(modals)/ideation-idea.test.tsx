@@ -220,6 +220,12 @@ describe('an idea', () => {
       expect(screen.queryByText('Love this')).toBeNull();
     });
 
+    it.each(['Ages <12 or >70, option <b or c>', 'Ask <me at home>\n\nTea &amp; <b>cake</b>'])('shows a comment exactly as it was typed: %s', async (body) => {
+      mocked.getIdeationComments.mockResolvedValue(page([{ ...comment, body }]));
+      await open();
+      expect(await screen.findByText(body, { normalizer: (text) => text })).toBeTruthy();
+    });
+
     it('loads older ones when asked', async () => {
       mocked.getIdeationComments.mockImplementation(async (_id, cursor) => (cursor ? page([{ ...comment, id: 3, body: 'The first ever' }]) : page([comment], true)));
       await open();

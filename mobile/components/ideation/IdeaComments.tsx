@@ -28,7 +28,6 @@ import { announceIdeationChange } from '@/lib/ideation/ideationChanges';
 import { useIdeationList } from '@/lib/ideation/useIdeationList';
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { mutationAttemptFor, type MutationAttempt } from '@/lib/utils/idempotencyKey';
-import { memberText } from '@/lib/utils/plainText';
 
 /**
  * What members say about an idea, newest first as the server sends it.
@@ -187,7 +186,8 @@ export default function IdeaComments({ ideaId, challengeId, count, canManage, te
                 </HeroButton>
               ) : null}
             </View>
-            <Text selectable className="text-base leading-6" style={{ color: theme.text }}>{memberText(item.body)}</Text>
+            {/* Stored exactly as typed, so nothing in it is markup: cleaning it could only hide words. */}
+            <Text selectable className="text-base leading-6" style={{ color: theme.text }}>{item.body}</Text>
           </View>
         );
       })}

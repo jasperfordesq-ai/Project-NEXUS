@@ -242,6 +242,16 @@ describe('IdeaDetailPage', () => {
     expect(screen.queryByText('15')).not.toBeInTheDocument();
   });
 
+  it('shows a comment exactly as it was typed, and never as markup', async () => {
+    const body = 'Ages <12 or >70, option <b or c>\n<img src=x onerror=alert(1)> &amp; <b>tea</b>';
+    vi.mocked(api.get).mockImplementation((url: string) => (url.includes('/comments')
+      ? Promise.resolve({ ...mockCommentsResponse, data: [{ ...mockComments[0]!, body }] })
+      : Promise.resolve({ success: true, data: mockIdea })));
+    const { container } = render(<IdeaDetailPage />);
+    expect(await screen.findByText(body, { normalizer: (text) => text })).toBeInTheDocument();
+    expect(container.querySelector('img[src="x"]')).toBeNull();
+  });
+
   it('shows an error toast (no fake success) when posting a comment fails', async () => {
     // Regression: handlePostComment showed an unconditional success toast and cleared
     // the input after `await api.post(...)` without checking response.success — a

@@ -745,7 +745,8 @@ export function IdeaDetailPage() {
                         <span className="font-semibold text-[var(--color-text)]">{comment.author.name}</span>
                         <span className="text-sm text-[var(--color-text-secondary)]">{formatRelativeTime(comment.created_at, 'long')}</span>
                       </p>
-                      <MemberPlainText content={comment.body} className="text-[var(--color-text)] whitespace-pre-wrap" as="div" />
+                      {/* Stored exactly as typed, so nothing in it is markup: cleaning it could only hide words. */}
+                      <div className="whitespace-pre-wrap break-words text-[var(--color-text)]">{comment.body}</div>
                     </div>
                     {/* Delete comment (owner or admin) */}
                     {(user?.id === comment.user_id || isAdmin) && (
