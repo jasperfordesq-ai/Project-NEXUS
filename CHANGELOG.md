@@ -323,6 +323,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - **`egulias/email-validator` 4.0.7 (F-786).** Fixes GHSA-gqww-hx7q-rvqm, GHSA-8fc8-4g95-gg3h and GHSA-9h5m-6mj8-8r36. The package behind every email address check accepted an address with a line break and a mail-server command inside it, and could be made to use a lot of processor time by a very long address. `doctrine/lexer` 3.0.3 and `symfony/polyfill-intl-idn` 1.43.0 come with it.
+- **`nette/utils` 4.1.7 (F-787).** Fixes GHSA-hccp-p4jh-xqp3, rated low: two text helpers could use a lot of processor time on very long input. The platform does not call them; the package comes in with the Markdown library.
 - **A goal made private leaves the community feed.** Its card stayed there, with its title and description, for every member. The feed now checks the goal itself, on every site and in the phone app.
 - **Goals respect blocks and suspensions.** Another member's goals are no longer listed or opened when one of the two has blocked the other, or when their owner is suspended or banned.
 - **`league/commonmark` 2.12.0.** Fixes GHSA-5gh6-chcf-gvwv, published on 28 December 2026: unlimited fetching in its Embed extension. The platform does not use that extension.
