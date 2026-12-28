@@ -201,6 +201,76 @@ class IdeationRepliesAndOrganisersTest extends TestCase
         self::assertGreaterThan(now()->subHour()->toDateTimeString(), $entry()->value('created_at'));
     }
 
+    public function test_an_unsent_idea_is_seen_only_by_the_member_who_wrote_it(): void
+    {
+        $challengeId = $this->challenge();
+        $draft = $this->idea($challengeId, 'Zqunsent words', 'draft');
+        $withdrawn = $this->idea($challengeId, 'Taken down', 'withdrawn');
+        $media = DB::table('idea_media')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'idea_id' => $draft, 'media_type' => 'link', 'url' => 'https://example.org/zqunsent', 'created_at' => now(),
+        ]);
+
+        Sanctum::actingAs($this->organiser, ['*']);
+        foreach (['votes', 'newest'] as $sort) {
+            $ids = array_map('intval', array_column($this->apiGet("/v2/ideation-challenges/{$challengeId}/ideas?sort={$sort}")->json('data'), 'id'));
+            self::assertSame([$withdrawn], $ids, 'an organiser still sees what was taken down');
+        }
+        self::assertSame([], $this->apiGet("/v2/ideation-challenges/{$challengeId}/ideas/drafts")->json('data'));
+        foreach (['', '/comments', '/media'] as $page) {
+            $this->apiGet("/v2/ideation-ideas/{$draft}{$page}")->assertNotFound();
+        }
+
+        // Nor may they publish it, remove it, or show its words by another way.
+        $answers = [
+            $this->apiPut("/v2/ideation-ideas/{$draft}/status", ['status' => 'submitted']),
+            $this->apiDelete("/v2/ideation-ideas/{$draft}"),
+            $this->apiPut("/v2/ideation-ideas/{$draft}/draft", ['title' => 'Mine now', 'publish' => true]),
+            $this->apiPost("/v2/ideation-ideas/{$draft}/media", ['url' => 'https://example.org/x', 'media_type' => 'link']),
+            $this->apiDelete("/v2/ideation-media/{$media}"),
+            $this->apiPost("/v2/ideation-ideas/{$draft}/convert-to-group", ['name' => 'Team']),
+        ];
+        foreach ($answers as $i => $answer) {
+            self::assertSame(404, $answer->status(), "way {$i}: " . $answer->getContent());
+            self::assertStringNotContainsString('Zqunsent', (string) $answer->getContent());
+        }
+        $this->apiPut("/v2/ideation-challenges/{$challengeId}/outcome", ['status' => 'implemented', 'winning_idea_id' => $draft])->assertStatus(422);
+        self::assertSame('draft', DB::table('challenge_ideas')->where('id', $draft)->value('status'));
+        self::assertTrue(DB::table('idea_media')->where('id', $media)->exists());
+
+        // Its author still can do all of it.
+        Sanctum::actingAs($this->author, ['*']);
+        $this->apiGet("/v2/ideation-ideas/{$draft}")->assertOk()->assertJsonPath('data.title', 'Zqunsent words');
+        $this->apiGet("/v2/ideation-ideas/{$draft}/media")->assertOk()->assertJsonCount(1, 'data');
+        self::assertCount(1, $this->apiGet("/v2/ideation-challenges/{$challengeId}/ideas/drafts")->json('data'));
+        $this->apiDelete("/v2/ideation-media/{$media}")->assertSuccessful();
+        $this->apiPut("/v2/ideation-ideas/{$draft}/draft", ['title' => 'Zqunsent words', 'description' => 'Now shared.', 'publish' => true])->assertOk();
+
+        // Once it is sent, the organiser has it.
+        Sanctum::actingAs($this->organiser, ['*']);
+        $this->apiGet("/v2/ideation-ideas/{$draft}")->assertOk();
+        $this->apiPut("/v2/ideation-ideas/{$draft}/status", ['status' => 'shortlisted'])->assertOk();
+    }
+
+    public function test_the_person_who_set_the_challenge_cannot_make_a_team_from_an_unsent_idea(): void
+    {
+        $challengeId = $this->challenge();
+        DB::table('ideation_challenges')->where('id', $challengeId)->update(['user_id' => $this->member->id]);
+
+        $this->apiPost('/v2/ideation-ideas/' . $this->idea($challengeId, 'Zqunsent words', 'draft') . '/convert-to-group')->assertNotFound();
+    }
+
+    public function test_a_result_saved_earlier_does_not_show_an_unsent_idea(): void
+    {
+        $challengeId = $this->challenge();
+        $this->outcome($challengeId, $this->idea($challengeId, 'Zqunsent words', 'draft'));
+
+        foreach (["/v2/ideation-challenges/{$challengeId}/outcome", '/v2/ideation-outcomes/dashboard'] as $page) {
+            $reply = $this->apiGet($page)->assertOk();
+            self::assertStringNotContainsString('Zqunsent', (string) $reply->getContent());
+        }
+        $this->apiGet("/v2/ideation-challenges/{$challengeId}/outcome")->assertJsonPath('data.winning_idea', null);
+    }
+
     // ---- Helpers -----------------------------------------------------------
 
     /** @param array<string, mixed> $extra */

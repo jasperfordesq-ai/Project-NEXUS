@@ -54,7 +54,7 @@ class IdeaMediaServiceTest extends TestCase
         DB::shouldReceive('where')->andReturnSelf();
         DB::shouldReceive('select')->andReturnSelf();
         DB::shouldReceive('first')->andReturn(
-            (object) ['id' => 1, 'user_id' => 5, 'challenge_id' => 1], // idea
+            (object) ['id' => 1, 'user_id' => 5, 'challenge_id' => 1, 'status' => 'submitted'], // idea
             (object) ['role' => 'member'], // user role check
         );
 
@@ -70,7 +70,7 @@ class IdeaMediaServiceTest extends TestCase
         DB::shouldReceive('where')->andReturnSelf();
         DB::shouldReceive('select')->andReturnSelf();
         DB::shouldReceive('first')->andReturn(
-            (object) ['id' => 1, 'user_id' => 10, 'challenge_id' => 1],
+            (object) ['id' => 1, 'user_id' => 10, 'challenge_id' => 1, 'status' => 'submitted'],
         );
 
         $result = $this->service->addMedia(1, 10, ['url' => '']);
@@ -85,7 +85,7 @@ class IdeaMediaServiceTest extends TestCase
         DB::shouldReceive('where')->andReturnSelf();
         DB::shouldReceive('select')->andReturnSelf();
         DB::shouldReceive('first')->andReturn(
-            (object) ['id' => 1, 'user_id' => 10, 'challenge_id' => 1],
+            (object) ['id' => 1, 'user_id' => 10, 'challenge_id' => 1, 'status' => 'submitted'],
         );
 
         $media = Mockery::mock();

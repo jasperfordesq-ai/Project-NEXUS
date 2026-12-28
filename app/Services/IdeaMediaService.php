@@ -81,10 +81,11 @@ class IdeaMediaService
             ->join('ideation_challenges as ic', 'ic.id', '=', 'ci.challenge_id')
             ->where('ci.id', $ideaId)
             ->where('ic.tenant_id', $tenantId)
-            ->select('ci.id', 'ci.user_id', 'ci.challenge_id')
+            ->select('ci.id', 'ci.user_id', 'ci.challenge_id', 'ci.status')
             ->first();
 
-        if (!$idea) {
+        // Somebody else's draft answers as if it were not there, to an administrator too.
+        if (!$idea || ($idea->status === 'draft' && (int) $idea->user_id !== $userId)) {
             $this->addError('RESOURCE_NOT_FOUND', 'Idea not found');
             return null;
         }
@@ -171,9 +172,9 @@ class IdeaMediaService
         // Check the idea author or admin
         $idea = DB::table('challenge_ideas')
             ->where('id', $media->idea_id)
-            ->first(['user_id']);
+            ->first(['user_id', 'status']);
 
-        if (!$idea) {
+        if (!$idea || ($idea->status === 'draft' && (int) $idea->user_id !== $userId)) {
             $this->addError('RESOURCE_NOT_FOUND', 'Associated idea not found');
             return false;
         }

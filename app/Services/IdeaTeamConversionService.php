@@ -75,7 +75,8 @@ class IdeaTeamConversionService
             ->select('ci.id', 'ci.title', 'ci.description', 'ci.user_id', 'ci.challenge_id', 'ci.status')
             ->first();
 
-        if (!$idea) {
+        // Somebody else's draft answers as if it were not there: a team would show its words to all.
+        if (!$idea || ($idea->status === 'draft' && (int) $idea->user_id !== $userId)) {
             $this->addError('RESOURCE_NOT_FOUND', __('api.idea_not_found'));
             return null;
         }

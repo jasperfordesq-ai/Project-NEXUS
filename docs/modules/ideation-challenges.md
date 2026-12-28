@@ -2,7 +2,7 @@
 
 Audience: maintainers and contributors working on community idea management, challenge lifecycles, voting, outcomes, or campaign organisation.
 
-Last reviewed: 2026-12-27
+Last reviewed: 2026-12-28
 
 ---
 
@@ -93,7 +93,7 @@ All ideation tables are prefixed with `challenge_` or `ideation_`; they carry no
 | `team_tasks` | Kanban tasks inside implementation groups |
 | `team_documents` | File uploads inside implementation groups |
 
-Tenant scoping: `ideation_challenges.tenant_id` is the root anchor. Idea, vote, comment, and media reads scope transitively through that parent challenge. Standard member lists exclude draft and withdrawn ideas; only the idea author and tenant administrators can read those states directly. Ideas beneath unpublished challenges inherit the challenge's creator/admin visibility rule. Categories, tags, templates, and outcomes carry their own `tenant_id` via the `HasTenantScope` trait on the relevant Eloquent models.
+Tenant scoping: `ideation_challenges.tenant_id` is the root anchor. Idea, vote, comment, and media reads scope transitively through that parent challenge. Idea lists exclude drafts for everyone, administrators included, and exclude withdrawn ideas for members. A withdrawn idea can be opened by its author and tenant administrators; a draft only by its author. Ideas beneath unpublished challenges inherit the challenge's creator/admin visibility rule. Categories, tags, templates, and outcomes carry their own `tenant_id` via the `HasTenantScope` trait on the relevant Eloquent models.
 
 ---
 
@@ -222,7 +222,7 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 
 ## Security and privacy invariants
 
-- Challenge CRUD and idea, comment, and media reads scope through `ideation_challenges.tenant_id`. Collection routes validate the named parent challenge before querying children and retain the tenant join in the child query. Hidden challenge states are creator/admin-only; standard member lists exclude draft and withdrawn ideas, while direct reads of those idea states are limited to the idea author and tenant administrators.
+- Challenge CRUD and idea, comment, and media reads scope through `ideation_challenges.tenant_id`. Collection routes validate the named parent challenge before querying children and retain the tenant join in the child query. Hidden challenge states are creator/admin-only; no list contains drafts and member lists also exclude withdrawn ideas. A direct read of a withdrawn idea is limited to its author and tenant administrators. A draft belongs to its author alone: for anybody else, administrators included, reading it, its comments or attachments, changing its status, deleting it, attaching to it or converting it to a team answers 404, and it cannot be recorded as a winner.
 - Voting: users cannot vote on their own ideas; votes are rejected if the challenge is not in `open` or `voting` status or its `voting_deadline` has passed; a duplicate vote toggles the existing vote off (idempotent toggle).
 - "Admin" here is `AdminTier::allows()`: the role word or an account flag, never a broker. Clients should use `can_manage` from the server rather than the role word.
 - Members of whom one blocked the other do not see each other's ideas or comments; admins see all. Names follow `UserDisplayName` (first name only except for staff).

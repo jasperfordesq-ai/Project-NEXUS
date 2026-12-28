@@ -867,10 +867,12 @@ class IdeationChallengeService
             ->leftJoin('users as u', 'i.user_id', '=', 'u.id')
             ->where('i.challenge_id', $challengeId)
             ->where('c.tenant_id', $tenantId)
+            // A draft has not been sent to anybody, organisers included. Its author has getUserDrafts().
+            ->where('i.status', '<>', 'draft')
             ->select('i.*', 'u.first_name', 'u.last_name', 'u.profile_type', 'u.organization_name', 'u.avatar_url');
 
         if (! $canManage) {
-            $query->whereNotIn('i.status', ['draft', 'withdrawn']);
+            $query->where('i.status', '<>', 'withdrawn');
             $query->whereNotIn('i.user_id', BlockUserService::getBlockedPairIds($viewerId));
         }
 
@@ -981,10 +983,11 @@ class IdeationChallengeService
         }
 
         $canManage = $this->isAdmin($userId, $tenantId);
+        // An organiser may see what was withdrawn. A draft has not been sent to anybody: only its
+        // author sees it, so nobody else can comment on it, change its status or delete it either.
         if (
-            in_array((string) $idea->status, ['draft', 'withdrawn'], true)
-            && (int) $idea->user_id !== $userId
-            && !$canManage
+            (int) $idea->user_id !== $userId
+            && ($idea->status === 'draft' || ($idea->status === 'withdrawn' && ! $canManage))
         ) {
             return null;
         }

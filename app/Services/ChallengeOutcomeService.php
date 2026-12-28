@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Models\ChallengeOutcome;
 use App\Support\Authorization\AdminTier;
 use App\Support\UserDisplayName;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -74,12 +75,13 @@ class ChallengeOutcomeService
         }
 
         $outcome = DB::table('challenge_outcomes as co')
-            ->leftJoin('challenge_ideas as ci', 'co.winning_idea_id', '=', 'ci.id')
+            ->leftJoin('challenge_ideas as ci', self::sharedWinner(...))
             ->leftJoin('users as u', 'ci.user_id', '=', 'u.id')
             ->where('co.challenge_id', $challengeId)
             ->where('co.tenant_id', $tenantId)
             ->select([
                 'co.*',
+                'ci.id as winning_idea_id',
                 'ci.title as idea_title',
                 'ci.description as idea_description',
                 'u.id as idea_author_id',
@@ -169,6 +171,7 @@ class ChallengeOutcomeService
             $idea = DB::table('challenge_ideas')
                 ->where('id', $winningIdeaId)
                 ->where('challenge_id', $challengeId)
+                ->where('status', '<>', 'draft') // the result is public; a draft is its author's alone
                 ->first(['id']);
 
             if (!$idea) {
@@ -215,7 +218,7 @@ class ChallengeOutcomeService
 
         $query = DB::table('challenge_outcomes as co')
             ->join('ideation_challenges as ic', 'co.challenge_id', '=', 'ic.id')
-            ->leftJoin('challenge_ideas as ci', 'co.winning_idea_id', '=', 'ci.id')
+            ->leftJoin('challenge_ideas as ci', self::sharedWinner(...))
             ->where('co.tenant_id', $tenantId)
             ->where('ic.tenant_id', $tenantId);
         if (! $canManage) {
@@ -231,6 +234,7 @@ class ChallengeOutcomeService
         $outcomes = $query
             ->select([
                 'co.*',
+                'ci.id as winning_idea_id',
                 'ic.title as challenge_title',
                 'ic.status as challenge_status',
                 'ci.title as idea_title',
@@ -277,6 +281,12 @@ class ChallengeOutcomeService
         $authId = Auth::id();
 
         return $authId !== null && (int) $authId > 0 ? (int) $authId : null;
+    }
+
+    /** The winning idea, unless it is a draft: a result is public and a draft is its author's alone. */
+    private static function sharedWinner(JoinClause $join): void
+    {
+        $join->on('co.winning_idea_id', '=', 'ci.id')->where('ci.status', '<>', 'draft');
     }
 
     private function isAdmin(int $userId): bool

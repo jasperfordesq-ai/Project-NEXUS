@@ -186,13 +186,19 @@ class F279RatingPathsBlockCheckTest extends TestCase
     #[DataProvider('blockDirections')]
     public function test_a_blocked_pair_cannot_comment_on_the_other_members_idea(string $direction): void
     {
-        [$commenter, $author] = [$this->member(), $this->member()];
+        [$commenter, $organiser, $author] = [$this->member(), $this->member(), $this->member()];
+        DB::table('users')->where('id', $organiser->id)->update(['role' => 'admin']);
         $ideaId = $this->idea($author);
         $this->applyBlock($direction, $commenter, $author);
+        $this->applyBlock($direction, $organiser, $author);
+        $service = app(IdeationChallengeService::class);
 
-        $code = $this->reasonCodeOf(fn () => app(IdeationChallengeService::class)
-            ->addComment($ideaId, (int) $commenter->id, 'F279-IDEA'));
+        // A blocked pair does not see each other's ideas (F-778), so it is not there to comment on.
+        $this->assertNull($service->addComment($ideaId, (int) $commenter->id, 'F279-IDEA'));
+        $this->assertSame('NOT_FOUND', $service->getErrors()[0]['code']);
 
+        // An organiser sees every idea that was sent, and is still stopped by the block.
+        $code = $this->reasonCodeOf(fn () => $service->addComment($ideaId, (int) $organiser->id, 'F279-IDEA'));
         $this->assertSame('BLOCKED', $code);
         $this->assertSame(0, (int) DB::table('challenge_idea_comments')->where('idea_id', $ideaId)->count());
     }

@@ -305,7 +305,7 @@ public function test_ideas_requires_auth(): void
             ->assertJsonMissing(['caption' => 'Hidden media caption']);
     }
 
-    public function test_idea_author_and_admin_retain_hidden_idea_access(): void
+    public function test_an_admin_keeps_access_to_a_withdrawn_idea_but_not_to_a_draft(): void
     {
         $author = $this->authenticatedUser();
         $challengeId = $this->createOpenChallenge((int) $author->id);
@@ -322,8 +322,10 @@ public function test_ideas_requires_auth(): void
         Sanctum::actingAs($admin, ['*']);
         $adminList = $this->apiGet("/v2/ideation-challenges/{$challengeId}/ideas")->assertOk();
         $adminIds = array_map('intval', array_column($adminList->json('data'), 'id'));
-        $this->assertContains($draftId, $adminIds);
+        $this->assertNotContains($draftId, $adminIds);
         $this->assertContains($withdrawnId, $adminIds);
+        $this->apiGet("/v2/ideation-ideas/{$draftId}")->assertNotFound();
+        $this->apiGet("/v2/ideation-ideas/{$withdrawnId}")->assertOk();
     }
 
     public function test_native_idea_submission_replays_one_accepted_write_and_rejects_changed_content(): void
