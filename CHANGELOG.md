@@ -307,6 +307,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **`league/commonmark` 2.12.0.** Fixes GHSA-5gh6-chcf-gvwv, published on 28 December 2026: unlimited fetching in its Embed extension. The platform does not use that extension.
 - **Ideas & Challenges: an unsent idea is private to the member who wrote it.** Organisers saw members' drafts among the shared ideas on the main website, and could publish or delete one, make a team from it or name it as the winner, which showed its words to every member. The server now treats somebody else's draft as not there. Organisers still see ideas that were withdrawn.
 - **Ideas & Challenges: two members of whom one blocked the other no longer see each other's ideas and comments there**, the author of a winning idea is shown by first name only, as elsewhere, and only an organiser can start a challenge at a later stage than open.
 - **Jobs follow blocks, suspension and approval everywhere (F-766, F-767, F-769, F-776, F-777).** Members with a block between them no longer see each other's jobs or get alerts about them, and a suspended member's jobs are hidden, also on Explore, in the AI assistant, among saved items and in the list for search engines. Saving a job by its number no longer reveals a draft or a refused job, and renewing or publishing cannot skip approval or the spam check.
