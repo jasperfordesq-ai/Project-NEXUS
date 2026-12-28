@@ -314,8 +314,13 @@ return [
         'contact_phone_label' => 'Téléphone de contact',
         'close_button' => 'Clôturer cette opportunité',
         'reopen_button' => 'Rouvrir cette opportunité',
+        'fill_button' => 'Marquer comme pourvue',
+        'fill_warning' => 'Si vous avez choisi une des personnes qui ont postulé, acceptez d’abord sa candidature. Les autres personnes encore en attente apprendront que le poste est pourvu, et leurs entretiens et leurs offres prendront fin. Plus personne ne pourra postuler.',
+        'reopen_filled_note' => 'Le poste sera de nouveau visible et on pourra de nouveau postuler. Les personnes qui avaient postulé n’en sont pas informées, et les entretiens et offres terminés ne reviennent pas.',
+        'filled_note' => 'Cette opportunité a été pourvue.',
         'states' => [
             'closed' => 'Cette opportunité est clôturée et n\'accepte plus de candidatures.',
+            'filled' => 'Cette opportunité est marquée comme pourvue. Les personnes encore en attente seront prévenues.',
             'reopened' => 'Cette opportunité est de nouveau ouverte et accepte les candidatures.',
             'reopen_pending_review' => 'Votre opportunité a été envoyée pour vérification. Elle rouvrira une fois approuvée.',
             'status_change_failed' => 'Nous n\'avons pas pu modifier le statut de cette opportunité. Veuillez réessayer.',

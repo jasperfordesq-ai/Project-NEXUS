@@ -2,9 +2,9 @@
 
 Status: **Generated snapshot — structural route inventory, not certification**
 
-Generated: 2026-12-28T08:47:48.327Z
-Laravel commit SHA: `b49c82b73376527b4091abf6454bd74c23151d01`
-Web UK repository commit SHA: `b49c82b73376527b4091abf6454bd74c23151d01`
+Generated: 2026-12-28T09:19:58.887Z
+Laravel commit SHA: `edb32f2e2a2e01aa2007d4e5ccfed56106d7afab`
+Web UK repository commit SHA: `edb32f2e2a2e01aa2007d4e5ccfed56106d7afab`
 Laravel working tree dirty: yes
 Web UK repository working tree dirty: yes
 Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
@@ -12,10 +12,10 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | Metric | Count |
 | --- | ---: |
 | Laravel accessible routes | 707 |
-| web-uk routes | 1113 |
+| web-uk routes | 1115 |
 | Matched routes | 707 |
 | Missing routes | 0 |
-| Extra web-uk routes | 403 |
+| Extra web-uk routes | 405 |
 | Ignored web-uk infrastructure routes | 4 |
 
 ## Family Counts
@@ -62,7 +62,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | ideation | 34 | 0 | 0 | 0 |
 | impact-report | 0 | 0 | 1 | 0 |
 | impact-summary | 0 | 0 | 1 | 0 |
-| jobs | 38 | 0 | 24 | 0 |
+| jobs | 38 | 0 | 26 | 0 |
 | kb | 2 | 0 | 2 | 0 |
 | leaderboard | 5 | 0 | 0 | 0 |
 | legal | 6 | 0 | 3 | 0 |
@@ -280,11 +280,13 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | GET | `/jobs/{param}/team/{param}/remove` | jobs | jobs/hiring-confirm | web-uk/src/routes/jobs.js |
 | GET | `/jobs/applications/export.json` | jobs |  | web-uk/src/routes/jobs.js |
 | GET | `/jobs/interviews/{param}/calendar.ics` | jobs |  | web-uk/src/routes/jobs.js |
+| GET | `/jobs/my-applications` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/applications/{param}/interview` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/applications/{param}/offer` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/applications/{param}/scorecard` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/applications/bulk-status` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/close` | jobs |  | web-uk/src/routes/jobs.js |
+| POST | `/jobs/{param}/fill` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/quick-apply` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/reopen` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/rules` | jobs |  | web-uk/src/routes/jobs.js |

@@ -371,6 +371,7 @@ function getToastConfig(type: string): { title: string } {
     vol_opportunity_closed: { title: getNotificationToastTitle('vol_opportunity_closed') },
     job_application_status: { title: getNotificationToastTitle('job_application_status') },
     job_application: { title: getNotificationToastTitle('job_application') },
+    job_filled: { title: getNotificationToastTitle('job_application_status') },
     job_interview_proposed: { title: getNotificationToastTitle('job_interview_proposed') },
     job_interview_accepted: { title: getNotificationToastTitle('job_interview_accepted') },
     job_interview_declined: { title: getNotificationToastTitle('job_interview_declined') },

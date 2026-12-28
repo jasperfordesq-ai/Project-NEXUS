@@ -28,6 +28,11 @@ vi.mock('@/lib/logger', () => ({
 // test has no business owning, so the hook is stubbed while every other export of the
 // module stays real.
 const mockConfirm = vi.fn();
+const toastError = vi.fn();
+vi.mock('@/contexts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/contexts')>()),
+  useToast: () => ({ error: toastError, success: vi.fn() }),
+}));
 vi.mock('@/components/ui/ConfirmDialog', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/ui/ConfirmDialog')>();
   return {
@@ -178,6 +183,44 @@ describe('JobOwnerBanner', () => {
     });
     expect(api.put).not.toHaveBeenCalled();
     expect(onVacancyUpdated).not.toHaveBeenCalled();
+  });
+
+  it('says that applicants will be told, then marks the job as filled', async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    vi.mocked(api.put).mockResolvedValueOnce({ success: true });
+    render(<JobOwnerBanner vacancy={makeVacancy()} tenantPath={tenantPath} onVacancyUpdated={onVacancyUpdated} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as filled' }));
+
+    await waitFor(() => expect(onVacancyUpdated).toHaveBeenCalled());
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ body: expect.stringContaining('accept them first') }));
+    expect(api.put).toHaveBeenCalledWith('/v2/jobs/42', { status: 'filled' });
+  });
+
+  it('says so when the job could not be marked as filled', async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    vi.mocked(api.put).mockResolvedValueOnce({ success: false });
+    render(<JobOwnerBanner vacancy={makeVacancy()} tenantPath={tenantPath} onVacancyUpdated={onVacancyUpdated} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as filled' }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('We could not change the job. Please try again.'));
+    expect(onVacancyUpdated).not.toHaveBeenCalled();
+  });
+
+  it('offers it for a closed job, but not for a filled one', () => {
+    const { rerender } = render(<JobOwnerBanner vacancy={makeVacancy({ status: 'closed' })} tenantPath={tenantPath} onVacancyUpdated={onVacancyUpdated} />);
+    expect(screen.getByRole('button', { name: 'Mark as filled' })).toBeInTheDocument();
+    rerender(<JobOwnerBanner vacancy={makeVacancy({ status: 'filled' })} tenantPath={tenantPath} onVacancyUpdated={onVacancyUpdated} />);
+    expect(screen.queryByRole('button', { name: 'Mark as filled' })).toBeNull();
+  });
+
+  it('says before reopening a filled job that applicants are not told', async () => {
+    mockConfirm.mockResolvedValueOnce(false);
+    render(<JobOwnerBanner vacancy={makeVacancy({ status: 'filled' })} tenantPath={tenantPath} onVacancyUpdated={onVacancyUpdated} />);
+    fireEvent.click(screen.getByRole('button', { name: /reopen/i }));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ body: expect.stringContaining('Applicants are not told') })));
+    expect(api.put).not.toHaveBeenCalled();
   });
 
   it('calls api.put with status:open when reopening a closed vacancy', async () => {

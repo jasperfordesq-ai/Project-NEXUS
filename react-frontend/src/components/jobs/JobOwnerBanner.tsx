@@ -12,6 +12,7 @@ import BarChart3 from 'lucide-react/icons/chart-column';
 import Users from 'lucide-react/icons/users';
 import CalendarClock from 'lucide-react/icons/calendar-clock';
 import { useTranslation } from 'react-i18next';
+import { useToast } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import type { JobVacancy } from './JobDetailTypes';
@@ -25,6 +26,7 @@ interface JobOwnerBannerProps {
 export function JobOwnerBanner({ vacancy, tenantPath, onVacancyUpdated }: JobOwnerBannerProps) {
   const { t } = useTranslation('jobs');
   const confirm = useConfirm();
+  const toast = useToast();
 
   const handleCloseVacancy = async () => {
     const ok = await confirm({
@@ -48,7 +50,7 @@ export function JobOwnerBanner({ vacancy, tenantPath, onVacancyUpdated }: JobOwn
   const handleReopenVacancy = async () => {
     const ok = await confirm({
       title: t('detail.confirm_reopen_title'),
-      body: t('detail.confirm_reopen'),
+      body: t(vacancy.status === 'filled' ? 'detail.confirm_reopen_filled' : 'detail.confirm_reopen'),
       status: 'success',
       confirmLabel: t('common:confirm'),
       cancelLabel: t('common:cancel'),
@@ -61,6 +63,28 @@ export function JobOwnerBanner({ vacancy, tenantPath, onVacancyUpdated }: JobOwn
       }
     } catch (err) {
       logError('Failed to reopen vacancy', err);
+    }
+  };
+
+  const handleFillVacancy = async () => {
+    const ok = await confirm({
+      title: t('detail.confirm_fill_title'),
+      body: t('detail.confirm_fill'),
+      status: 'warning',
+      confirmLabel: t('detail.fill_vacancy'),
+      cancelLabel: t('common:cancel'),
+    });
+    if (!ok) return;
+    try {
+      const res = await api.put(`/v2/jobs/${vacancy.id}`, { status: 'filled' });
+      if (res.success) {
+        onVacancyUpdated();
+      } else {
+        toast.error(res.error || t('detail.status_change_failed'));
+      }
+    } catch (err) {
+      logError('Failed to mark vacancy as filled', err);
+      toast.error(t('detail.status_change_failed'));
     }
   };
 
@@ -102,6 +126,11 @@ export function JobOwnerBanner({ vacancy, tenantPath, onVacancyUpdated }: JobOwn
           >
             {t('self_scheduling.manage_slots')}
           </Button>
+          {(vacancy.status === 'open' || vacancy.status === 'closed') && (
+            <Button size="sm" color="primary" variant="flat" onPress={handleFillVacancy}>
+              {t('detail.fill_vacancy')}
+            </Button>
+          )}
           {vacancy.status === 'open' && (
             <Button size="sm" color="warning" variant="flat" onPress={handleCloseVacancy}>
               {t('detail.close_vacancy')}

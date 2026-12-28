@@ -79,6 +79,10 @@
             {{ govukTag({ text: t(app.statusTranslationKey), classes: "govuk-tag--blue" }) }}
           </div>
 
+          {% if app.jobIsFilled %}
+            <p class="govuk-body govuk-!-margin-bottom-1">{{ t("govuk_alpha_jobs.detail.filled_note") }}</p>
+          {% endif %}
+
           {% if app.appliedOnLabel %}
             <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-1">{{ t("jobs_t2.applied_on", { date: app.appliedOnLabel }) }}</p>
           {% endif %}

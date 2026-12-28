@@ -432,9 +432,14 @@ describe('the owner', () => {
     expect(screen.getByText('Delete')).toBeTruthy();
   });
 
-  it('cannot reopen a filled job, and can publish a draft', async () => {
+  it('asks before it reopens a filled job, and can publish a draft', async () => {
     const filled = showOwn({ status: 'filled', accepting_applications: false });
-    expect(filled.queryByText('Reopen')).toBeNull();
+    fireEvent.press(filled.getByText('Reopen'));
+    expect(filled.getByText(/Applicants are not told that it is open again/)).toBeTruthy();
+    expect(updateJobStatus).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(filled.getByTestId('job-confirm-reopen')); });
+    expect(updateJobStatus).toHaveBeenCalledWith(1, 'open');
+    (updateJobStatus as jest.Mock).mockClear();
     filled.unmount();
     const draft = showOwn({ status: 'draft', accepting_applications: false });
     await act(async () => { fireEvent.press(draft.getByText('Publish')); });

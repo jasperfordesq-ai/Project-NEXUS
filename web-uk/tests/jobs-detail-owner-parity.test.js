@@ -142,6 +142,54 @@ describe('b. close and reopen', () => {
     expect(page.text).toContain(t('govuk_alpha_jobs.detail.states.closed'));
   });
 
+  it('marks as filled through PUT /v2/jobs/{id} { status: filled }, after saying who is told', async () => {
+    api.getProfile.mockResolvedValue({ data: { id: 7 } });
+    const before = await request(app).get('/jobs/31');
+    expect(before.text).toContain('action="/jobs/31/fill"');
+    expect(before.text).toContain(t('govuk_alpha_jobs.detail.fill_warning'));
+
+    const res = await request(app).post('/jobs/31/fill');
+    expect(api.callJobApi).toHaveBeenCalledWith('token:test', 'PUT', '/31', { status: 'filled' });
+    expect(res.headers.location).toBe('/jobs/31?status=filled');
+    api.getJob.mockResolvedValue({ data: { ...JOB, status: 'filled' } });
+    const page = await request(app).get(res.headers.location);
+    expect(page.text).toContain(t('govuk_alpha_jobs.detail.states.filled'));
+    expect(page.text).not.toContain('action="/jobs/31/fill"');
+    expect(page.text).toContain(t('govuk_alpha_jobs.detail.reopen_filled_note'));
+  });
+
+  it('offers it for a closed job too, unless the community refused the job', async () => {
+    api.getProfile.mockResolvedValue({ data: { id: 7 } });
+    api.getJob.mockResolvedValue({ data: { ...JOB, status: 'closed' } });
+    const closed = (await request(app).get('/jobs/31')).text;
+    expect(closed).toContain('action="/jobs/31/fill"');
+    expect(closed).not.toContain(t('govuk_alpha_jobs.detail.reopen_filled_note'));
+    api.getJob.mockResolvedValue({ data: { ...JOB, status: 'closed', moderation_status: 'rejected' } });
+    expect((await request(app).get('/jobs/31')).text).not.toContain('action="/jobs/31/fill"');
+  });
+
+  it('opens My applications from the address that notifications carry', async () => {
+    const res = await request(app).get('/jobs/my-applications');
+    expect(res.headers.location).toBe('/jobs/applications');
+  });
+
+  it('tells everybody else that the job is filled, instead of an application form', async () => {
+    api.getJob.mockResolvedValue({ data: { ...JOB, status: 'filled', has_applied: true } });
+    const page = await request(app).get('/jobs/31');
+    expect(page.text).toContain(t('govuk_alpha_jobs.detail.filled_note'));
+    expect(page.text).not.toContain('action="/jobs/31/apply"');
+    expect(page.text).not.toContain('action="/jobs/31/fill"');
+  });
+
+  it('shows under My applications that a job is filled, except to the person who got it', async () => {
+    const show = async (status) => {
+      api.callJobApi.mockResolvedValue({ data: [{ id: 5, status, vacancy: { id: 31, title: 'Garden helper', status: 'filled' } }] });
+      return (await request(app).get('/jobs/applications')).text;
+    };
+    expect(await show('applied')).toContain(t('govuk_alpha_jobs.detail.filled_note'));
+    expect(await show('accepted')).not.toContain(t('govuk_alpha_jobs.detail.filled_note'));
+  });
+
   it('reopens through PUT /v2/jobs/{id} { status: open }', async () => {
     api.callJobApi.mockResolvedValue({ data: { ...JOB, status: 'open' } });
     const res = await request(app).post('/jobs/31/reopen');

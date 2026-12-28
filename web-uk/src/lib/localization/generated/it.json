@@ -11403,8 +11403,13 @@
                 "contact_phone_label": "Telefono di contatto",
                 "close_button": "Chiudi questa opportunità",
                 "reopen_button": "Riapri questa opportunità",
+                "fill_button": "Segna come coperta",
+                "fill_warning": "Se hai scelto una delle persone candidate, accetta prima la sua candidatura. Chi altro è ancora in attesa saprà che il posto è stato assegnato, e i suoi colloqui e le sue offerte termineranno. Nessun altro potrà candidarsi.",
+                "reopen_filled_note": "L’annuncio sarà di nuovo visibile e ci si potrà candidare. Chi si era già candidato non viene avvisato, e i colloqui e le offerte terminati non tornano.",
+                "filled_note": "Questa opportunità è stata coperta.",
                 "states": {
                     "closed": "Questa opportunità è chiusa e non accetta più candidature.",
+                    "filled": "Questa opportunità è segnata come coperta. Chi era ancora in attesa verrà avvisato.",
                     "reopened": "Questa opportunità è di nuovo aperta e accetta candidature.",
                     "reopen_pending_review": "La tua opportunità è stata inviata per la revisione. Verrà riaperta una volta approvata.",
                     "status_change_failed": "Non è stato possibile cambiare lo stato di questa opportunità. Riprova."

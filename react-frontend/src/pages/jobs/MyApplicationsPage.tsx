@@ -66,7 +66,7 @@ interface ApplicationInterview {
   application_id: number;
   scheduled_at: string;
   interview_type: 'video' | 'phone' | 'in_person';
-  status: 'proposed' | 'accepted' | 'declined';
+  status: 'proposed' | 'accepted' | 'declined' | 'cancelled';
   location_notes?: string | null;
   meeting_link?: string | null;
   duration_mins?: number;
@@ -254,6 +254,8 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
   }
 
   const isActive = ACTIVE_STATUSES.has(application.status);
+  // A cancelled or declined interview has nothing to join or to put in a calendar.
+  const interviewIsOn = application.interview?.status === 'proposed' || application.interview?.status === 'accepted';
 
   return (
     <motion.div variants={itemVariants}>
@@ -302,6 +304,11 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
           ) : null}
           {deadlineLabel}
         </div>
+
+        {/* The person who got the job knows why it is filled. */}
+        {vacancy.status === 'filled' && application.status !== 'accepted' && (
+          <p className='mb-3 text-sm font-medium text-theme-primary'>{t('my_applications.job_filled')}</p>
+        )}
 
         {/* Dates row */}
         <div className='flex flex-wrap gap-3 mb-3 text-xs text-theme-muted'>
@@ -370,12 +377,14 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
               <Chip
                 size='sm'
                 variant='tertiary'
-                color={application.interview.status === 'accepted' ? 'success' : application.interview.status === 'declined' ? 'danger' : 'warning'}
+                color={application.interview.status === 'accepted' ? 'success' : application.interview.status === 'declined' ? 'danger' : application.interview.status === 'cancelled' ? 'default' : 'warning'}
               >
                 {application.interview.status === 'accepted'
                   ? t('interview.accepted')
                   : application.interview.status === 'declined'
                   ? t('interview.declined')
+                  : application.interview.status === 'cancelled'
+                  ? t('interview.cancelled')
                   : t('interview.proposed')}
               </Chip>
             </div>
@@ -387,7 +396,7 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
             <div className='flex flex-wrap items-center gap-2 mt-2'>
               {/* Join Video Call — meeting_link (Jitsi auto-generated or custom) */}
               {/* F-298: the employer types these; only a web URL becomes a link. */}
-              {safeHref(application.interview.meeting_link) && (
+              {interviewIsOn && safeHref(application.interview.meeting_link) && (
                 <Button
                   as='a'
                   href={safeHref(application.interview.meeting_link)}
@@ -401,7 +410,7 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
                 </Button>
               )}
               {/* Fallback: Meeting link via location_notes for video interviews */}
-              {!safeHref(application.interview.meeting_link) && application.interview.interview_type === 'video' && webHref(application.interview.location_notes) && (
+              {interviewIsOn && !safeHref(application.interview.meeting_link) && application.interview.interview_type === 'video' && webHref(application.interview.location_notes) && (
                 <Button
                   as='a'
                   href={webHref(application.interview.location_notes)}
@@ -422,7 +431,7 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
                 </span>
               )}
               {/* Calendar links */}
-              {application.interview.id && (
+              {interviewIsOn && (
                 <CalendarLinks interviewId={application.interview.id} />
               )}
               {/* Accept / Decline actions for proposed */}

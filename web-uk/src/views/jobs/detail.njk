@@ -206,11 +206,32 @@
         </form>
       {% else %}
         <form method="post" action="{{ urlFor('/jobs/' ~ job.id ~ '/reopen') }}" novalidate>
+          {% if job.status == 'filled' %}<p class="govuk-body" id="reopen-note">{{ t("govuk_alpha_jobs.detail.reopen_filled_note") }}</p>{% endif %}
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button">{{ t("govuk_alpha_jobs.detail.reopen_button") }}</button>
+          <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button"{% if job.status == 'filled' %} aria-describedby="reopen-note"{% endif %}>{{ t("govuk_alpha_jobs.detail.reopen_button") }}</button>
         </form>
       {% endif %}
     </div>
+    {% if job.status == 'open' or (job.status == 'closed' and job.moderation_status != 'rejected') %}
+      <details class="govuk-details" data-module="govuk-details">
+        <summary class="govuk-details__summary">
+          <span class="govuk-details__summary-text">{{ t("govuk_alpha_jobs.detail.fill_button") }}</span>
+        </summary>
+        <div class="govuk-details__text">
+          <div class="govuk-warning-text">
+            <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+            <strong class="govuk-warning-text__text">
+              <span class="govuk-visually-hidden">{{ t("states.warning_prefix") }}</span>
+              {{ t("govuk_alpha_jobs.detail.fill_warning") }}
+            </strong>
+          </div>
+          <form method="post" action="{{ urlFor('/jobs/' ~ job.id ~ '/fill') }}" novalidate>
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <button type="submit" class="govuk-button govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("govuk_alpha_jobs.detail.fill_button") }}</button>
+          </form>
+        </div>
+      </details>
+    {% endif %}
   {% else %}
     <h2 class="govuk-heading-l govuk-!-margin-top-7" id="apply">{{ t("jobs.apply_title") }}</h2>
     {% if cvSkills and cvSkills.length %}
@@ -219,9 +240,10 @@
         {% for skill in cvSkills %}<li>{{ govukTag({ text: skill, classes: "govuk-tag--blue" }) }}</li>{% endfor %}
       </ul>
     {% endif %}
-    {% if job.hasApplied %}
+    {% if job.hasApplied or job.status == 'filled' %}
       <div class="govuk-inset-text">
-        <p class="govuk-body">{{ t("jobs.already_applied") }}</p>
+        {% if job.status == 'filled' %}<p class="govuk-body">{{ t("govuk_alpha_jobs.detail.filled_note") }}</p>{% endif %}
+        {% if job.hasApplied %}<p class="govuk-body">{{ t("jobs.already_applied") }}</p>{% endif %}
       </div>
     {% else %}
       {% set canUseSaved = savedProfile and savedProfile.coverText and not savedProfile.isOff %}

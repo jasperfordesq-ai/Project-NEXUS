@@ -27,9 +27,10 @@ it.each<[string, Partial<JobVacancy>, JobState, string, string[]]>([
   ['looked at again', { status: 'open', deadline: later, moderation_status: 'flagged' }, 'waiting', 'Waiting for approval', ['close']],
   ['not approved', { status: 'closed', deadline: later, moderation_status: 'rejected' }, 'refused', 'Not approved', []],
   ['a draft', { status: 'draft', deadline: later, moderation_status: null }, 'draft', 'Draft', ['publish']],
-  ['closed', { status: 'closed', deadline: later, moderation_status: 'approved' }, 'closed', 'Closed', ['reopen']],
-  ['closed, and past its closing date', { status: 'closed', deadline: before }, 'closed', 'Closed', ['renew']],
-  ['filled', { status: 'filled', deadline: before }, 'filled', 'Filled', []],
+  ['closed', { status: 'closed', deadline: later, moderation_status: 'approved' }, 'closed', 'Closed', ['fill', 'reopen']],
+  ['closed, and past its closing date', { status: 'closed', deadline: before }, 'closed', 'Closed', ['fill', 'renew']],
+  ['filled', { status: 'filled', deadline: later }, 'filled', 'Filled', ['reopen']],
+  ['filled, and past its closing date', { status: 'filled', deadline: before }, 'filled', 'Filled', []],
 ])('a job that is %s', (_what, job, state, label, actions) => {
   expect(jobState(job, now)).toBe(state);
   expect(jobStateLabel(state, t)).toBe(label);

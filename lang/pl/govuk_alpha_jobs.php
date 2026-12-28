@@ -314,8 +314,13 @@ return [
         'contact_phone_label' => 'Telefon kontaktowy',
         'close_button' => 'Zamknij tę ofertę',
         'reopen_button' => 'Otwórz ponownie tę ofertę',
+        'fill_button' => 'Oznacz jako obsadzoną',
+        'fill_warning' => 'Jeśli wybrano jedną z osób, które się zgłosiły, należy najpierw przyjąć jej zgłoszenie. Pozostałe osoby, które nadal czekają, dowiedzą się, że stanowisko zostało obsadzone, a ich rozmowy i oferty zostaną zakończone. Nikt więcej nie będzie mógł się zgłosić.',
+        'reopen_filled_note' => 'Oferta będzie znów widoczna i będzie można się zgłaszać. Osoby, które zgłosiły się wcześniej, nie dostaną o tym wiadomości, a zakończone rozmowy i oferty nie wrócą.',
+        'filled_note' => 'Ta oferta została obsadzona.',
         'states' => [
             'closed' => 'Ta oferta jest zamknięta i nie przyjmuje już zgłoszeń.',
+            'filled' => 'Ta oferta jest oznaczona jako obsadzona. Osoby, które nadal czekały, zostaną powiadomione.',
             'reopened' => 'Ta oferta jest ponownie otwarta i przyjmuje zgłoszenia.',
             'reopen_pending_review' => 'Twoja oferta została przesłana do weryfikacji. Zostanie ponownie otwarta po zatwierdzeniu.',
             'status_change_failed' => 'Nie udało się zmienić statusu tej oferty. Spróbuj ponownie.',

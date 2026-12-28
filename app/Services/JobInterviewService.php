@@ -543,6 +543,29 @@ class JobInterviewService
     }
 
     /**
+     * The job is filled: end the open interviews of everybody who did not get it.
+     * Whoever still had one coming is told, whatever happens to the job next.
+     * Call it in the transaction that fills the job, with the job locked.
+     */
+    public static function endOpenInterviews(int $tenantId, int $vacancyId): void
+    {
+        $open = JobInterview::with('application:id,user_id')
+            ->where('tenant_id', $tenantId)
+            ->where('vacancy_id', $vacancyId)
+            ->whereIn('status', ['proposed', 'accepted'])
+            ->whereHas('application', fn ($application) => $application->where('status', '!=', 'accepted'))
+            ->lockForUpdate()
+            ->get();
+        foreach ($open as $interview) {
+            $interview->update(['status' => 'cancelled']);
+            $candidateId = (int) ($interview->application?->user_id ?? 0);
+            if ($candidateId > 0 && $interview->scheduled_at?->isFuture()) {
+                JobHiringDeliveryService::record($tenantId, 'interview_cancelled', (int) $interview->id, $candidateId);
+            }
+        }
+    }
+
+    /**
      * Send interview reminders for upcoming interviews across all tenants.
      *
      * Sends reminders at two windows: 24 hours before and 1 hour before.

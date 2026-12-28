@@ -16,6 +16,9 @@ class JobApplication extends Model
 {
     use HasFactory, HasTenantScope;
 
+    /** Decided or withdrawn: nothing about it can change any more. */
+    public const CLOSED_STATUSES = ['accepted', 'rejected', 'withdrawn'];
+
     protected $table = 'job_vacancy_applications';
 
     protected $fillable = [
@@ -61,9 +64,8 @@ class JobApplication extends Model
         return $this->hasMany(JobApplicationHistory::class, 'application_id');
     }
 
-    /** Decided or withdrawn: nothing about it can change any more. */
     public function isClosed(): bool
     {
-        return in_array((string) ($this->stage ?? $this->status), ['accepted', 'rejected', 'withdrawn'], true);
+        return in_array((string) ($this->stage ?? $this->status), self::CLOSED_STATUSES, true);
     }
 }

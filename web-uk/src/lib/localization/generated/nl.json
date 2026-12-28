@@ -11403,8 +11403,13 @@
                 "contact_phone_label": "Contacttelefoon",
                 "close_button": "Deze mogelijkheid sluiten",
                 "reopen_button": "Deze mogelijkheid heropenen",
+                "fill_button": "Markeren als ingevuld",
+                "fill_warning": "Als u een van de sollicitanten hebt gekozen, accepteer die persoon dan eerst. Alle anderen die nog wachten, horen dat de vacature is ingevuld, en hun gesprekken en aanbiedingen vervallen. Niemand kan nog solliciteren.",
+                "reopen_filled_note": "De vacature is weer zichtbaar en mensen kunnen weer solliciteren. Eerdere sollicitanten krijgen daar geen bericht van, en vervallen gesprekken en aanbiedingen komen niet terug.",
+                "filled_note": "Deze mogelijkheid is ingevuld.",
                 "states": {
                     "closed": "Deze mogelijkheid is gesloten en neemt geen sollicitaties meer aan.",
+                    "filled": "Deze mogelijkheid is als ingevuld gemarkeerd. Wie nog wachtte, krijgt bericht.",
                     "reopened": "Deze mogelijkheid is weer open en neemt sollicitaties aan.",
                     "reopen_pending_review": "Uw mogelijkheid is ter beoordeling ingediend. Ze gaat weer open zodra ze is goedgekeurd.",
                     "status_change_failed": "We konden de status van deze mogelijkheid niet wijzigen. Probeer het opnieuw."

@@ -43,9 +43,9 @@ export function jobOwnerActions(job: Standing, now = new Date()): Record<'publis
   return {
     publish: state === 'draft',
     close: state === 'live' || state === 'expired' || (state === 'waiting' && job.status !== 'closed'),
-    fill: state === 'live' || state === 'expired',
+    fill: state === 'live' || state === 'expired' || state === 'closed',
     // Reopened after its closing date a job would still take nobody: renewing gives it a new one.
-    reopen: state === 'closed' && !isOver,
+    reopen: (state === 'closed' || state === 'filled') && !isOver,
     renew: state === 'expired' || (state === 'closed' && isOver) || (state === 'live' && Boolean(job.deadline)),
   };
 }

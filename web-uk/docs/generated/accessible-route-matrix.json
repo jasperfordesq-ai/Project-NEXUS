@@ -1,25 +1,25 @@
 {
-  "generatedAt": "2026-12-28T08:47:48.327Z",
+  "generatedAt": "2026-12-28T09:19:58.887Z",
   "provenance": {
-    "generatedAt": "2026-12-28T08:47:48.327Z",
-    "laravelRepositoryRoot": "C:\\platforms\\htdocs\\staging",
-    "laravelCommitSha": "b49c82b73376527b4091abf6454bd74c23151d01",
+    "generatedAt": "2026-12-28T09:19:58.887Z",
+    "laravelRepositoryRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\645218011968\\scratchpad\\tree10",
+    "laravelCommitSha": "edb32f2e2a2e01aa2007d4e5ccfed56106d7afab",
     "laravelWorkingTreeDirty": true,
-    "webUkRepositoryRoot": "C:\\platforms\\htdocs\\staging",
+    "webUkRepositoryRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\645218011968\\scratchpad\\tree10",
     "webUkPath": "web-uk",
-    "webUkRepositoryCommitSha": "b49c82b73376527b4091abf6454bd74c23151d01",
+    "webUkRepositoryCommitSha": "edb32f2e2a2e01aa2007d4e5ccfed56106d7afab",
     "webUkRepositoryWorkingTreeDirty": true,
     "caveat": "Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees."
   },
   "summary": {
-    "generatedAt": "2026-12-28T08:47:48.327Z",
-    "sourceRoot": "C:\\platforms\\htdocs\\staging",
-    "targetRoot": "C:\\platforms\\htdocs\\staging",
+    "generatedAt": "2026-12-28T09:19:58.887Z",
+    "sourceRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\645218011968\\scratchpad\\tree10",
+    "targetRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\645218011968\\scratchpad\\tree10",
     "laravelRoutes": 707,
-    "webUkRoutes": 1113,
+    "webUkRoutes": 1115,
     "matchedRoutes": 707,
     "missingRoutes": 0,
-    "extraWebUkRoutes": 403,
+    "extraWebUkRoutes": 405,
     "ignoredInfrastructureRoutes": 4,
     "familyCounts": {
       "account-deletion": {
@@ -163,7 +163,7 @@
       "jobs": {
         "matched": 38,
         "missing": 0,
-        "extraWebUk": 24,
+        "extraWebUk": 26,
         "ignoredInfrastructure": 0
       },
       "kb": {
@@ -3803,6 +3803,27 @@
       "webUkRouteKind": ""
     },
     {
+      "method": "GET",
+      "path": "/jobs/my-applications",
+      "family": "jobs",
+      "status": "extra-web-uk",
+      "laravelRouteName": "",
+      "laravelHandler": "",
+      "laravelView": "",
+      "laravelParamConstraints": [],
+      "laravelRouteFile": "",
+      "laravelControllerFile": "",
+      "laravelMiddleware": "",
+      "auth": "",
+      "tenantScoped": "",
+      "gates": "",
+      "apiNeeds": "",
+      "webUkPath": "/jobs/my-applications",
+      "webUkView": "",
+      "webUkFile": "web-uk/src/routes/jobs.js",
+      "webUkRouteKind": ""
+    },
+    {
       "method": "POST",
       "path": "/jobs/{param}/applications/{param}/interview",
       "family": "jobs",
@@ -3903,6 +3924,27 @@
       "gates": "",
       "apiNeeds": "",
       "webUkPath": "/jobs/{param}/close",
+      "webUkView": "",
+      "webUkFile": "web-uk/src/routes/jobs.js",
+      "webUkRouteKind": ""
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{param}/fill",
+      "family": "jobs",
+      "status": "extra-web-uk",
+      "laravelRouteName": "",
+      "laravelHandler": "",
+      "laravelView": "",
+      "laravelParamConstraints": [],
+      "laravelRouteFile": "",
+      "laravelControllerFile": "",
+      "laravelMiddleware": "",
+      "auth": "",
+      "tenantScoped": "",
+      "gates": "",
+      "apiNeeds": "",
+      "webUkPath": "/jobs/{param}/fill",
       "webUkView": "",
       "webUkFile": "web-uk/src/routes/jobs.js",
       "webUkRouteKind": ""
@@ -23602,7 +23644,7 @@
       "apiNeeds": "",
       "webUkPath": "/volunteering/expenses",
       "webUkView": "",
-      "webUkFile": "web-uk/src/routes/volunteering-actions.js; C:/platforms/htdocs/staging/web-uk/src/server.js"
+      "webUkFile": "web-uk/src/routes/volunteering-actions.js; C:/Users/jaspe/AppData/Local/Temp/claude/s/645218011968/scratchpad/tree10/web-uk/src/server.js"
     },
     {
       "method": "POST",

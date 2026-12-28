@@ -365,6 +365,29 @@ describe('MyApplicationsPage', () => {
     expect(screen.queryByText('inline_response.offer_pending')).not.toBeInTheDocument();
   });
 
+  it('says that a job is filled, except to the person who got it', async () => {
+    const items = mockApplicationsResponse.data.items.map((item) => ({ ...item, vacancy: { ...item.vacancy, status: 'filled' } }));
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: { ...mockApplicationsResponse.data, items } } as never);
+    render(<MyApplicationsPage />);
+
+    await waitFor(() => expect(screen.getByText('Remote Coding Tutor')).toBeInTheDocument());
+    expect(screen.getAllByText('my_applications.job_filled')).toHaveLength(1);
+  });
+
+  it('shows a cancelled interview as cancelled, with nothing to join', async () => {
+    vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
+      success: true,
+      data: url.includes('my-interviews')
+        ? [{ id: 6, application_id: 1, status: 'cancelled', scheduled_at: '2027-07-15T08:00:00.000000Z', interview_type: 'video', meeting_link: 'https://meet.example.test/a' }]
+        : url.includes('my-offers') ? [] : mockApplicationsResponse.data,
+    }) as never);
+    render(<MyApplicationsPage />);
+
+    expect(await screen.findByText('interview.cancelled')).toBeInTheDocument();
+    expect(screen.queryByText('interview.proposed')).not.toBeInTheDocument();
+    expect(screen.queryByText('interview.join_call')).not.toBeInTheDocument();
+  });
+
   it('shows the newest invitation when an earlier one was declined', async () => {
     const interview = { application_id: 1, scheduled_at: '2027-07-15T08:00:00.000000Z', interview_type: 'phone', duration_mins: 30 };
     vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({

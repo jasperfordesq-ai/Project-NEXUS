@@ -11403,8 +11403,13 @@
                 "contact_phone_label": "Telefone de contacto",
                 "close_button": "Encerrar esta oportunidade",
                 "reopen_button": "Reabrir esta oportunidade",
+                "fill_button": "Marcar como preenchida",
+                "fill_warning": "Se escolheu uma das pessoas que se candidataram, aceite-a primeiro. As outras pessoas que ainda estão à espera saberão que a vaga foi preenchida, e as suas entrevistas e propostas terminam. Mais ninguém se poderá candidatar.",
+                "reopen_filled_note": "A vaga volta a estar visível e a aceitar candidaturas. Quem já se tinha candidatado não é avisado, e as entrevistas e propostas terminadas não voltam.",
+                "filled_note": "Esta oportunidade foi preenchida.",
                 "states": {
                     "closed": "Esta oportunidade está encerrada e já não aceita candidaturas.",
+                    "filled": "Esta oportunidade está marcada como preenchida. Quem ainda estava à espera será avisado.",
                     "reopened": "Esta oportunidade está novamente aberta e a aceitar candidaturas.",
                     "reopen_pending_review": "A sua oportunidade foi enviada para revisão. Será reaberta depois de aprovada.",
                     "status_change_failed": "Não foi possível alterar o estado desta oportunidade. Tente novamente."

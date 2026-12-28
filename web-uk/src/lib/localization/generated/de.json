@@ -11403,8 +11403,13 @@
                 "contact_phone_label": "Kontakttelefon",
                 "close_button": "Diese Stelle schließen",
                 "reopen_button": "Diese Stelle wieder öffnen",
+                "fill_button": "Als besetzt markieren",
+                "fill_warning": "Wenn Sie jemanden aus den Bewerbungen ausgewählt haben, nehmen Sie diese Person zuerst an. Alle anderen, die noch warten, erfahren, dass die Stelle besetzt ist, und ihre Gespräche und Angebote enden. Niemand kann sich mehr bewerben.",
+                "reopen_filled_note": "Die Stelle ist wieder sichtbar und man kann sich wieder bewerben. Die bisherigen Bewerberinnen und Bewerber erfahren das nicht, und beendete Gespräche und Angebote kommen nicht zurück.",
+                "filled_note": "Diese Stelle ist besetzt.",
                 "states": {
                     "closed": "Diese Stelle ist geschlossen und nimmt keine Bewerbungen mehr an.",
+                    "filled": "Diese Stelle ist als besetzt markiert. Wer noch auf eine Antwort wartet, wird benachrichtigt.",
                     "reopened": "Diese Stelle ist wieder geöffnet und nimmt Bewerbungen an.",
                     "reopen_pending_review": "Ihre Stelle wurde zur Prüfung eingereicht. Sie wird nach der Freigabe wieder geöffnet.",
                     "status_change_failed": "Wir konnten den Status dieser Stelle nicht ändern. Bitte versuchen Sie es erneut."

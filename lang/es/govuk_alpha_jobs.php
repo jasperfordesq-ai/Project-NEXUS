@@ -314,8 +314,13 @@ return [
         'contact_phone_label' => 'Teléfono de contacto',
         'close_button' => 'Cerrar esta oportunidad',
         'reopen_button' => 'Reabrir esta oportunidad',
+        'fill_button' => 'Marcar como cubierta',
+        'fill_warning' => 'Si has elegido a alguien que presentó su solicitud, acepta primero a esa persona. Las demás personas que siguen esperando sabrán que el puesto se ha cubierto, y sus entrevistas y ofertas quedarán canceladas. Nadie más podrá presentar una solicitud.',
+        'reopen_filled_note' => 'El puesto volverá a verse y se podrán presentar solicitudes. No se avisa de ello a quienes ya la habían presentado, y las entrevistas y ofertas canceladas no se recuperan.',
+        'filled_note' => 'Esta oportunidad ya se ha cubierto.',
         'states' => [
             'closed' => 'Esta oportunidad está cerrada y ya no acepta solicitudes.',
+            'filled' => 'Esta oportunidad está marcada como cubierta. Se avisará a quienes seguían esperando.',
             'reopened' => 'Esta oportunidad vuelve a estar abierta y acepta solicitudes.',
             'reopen_pending_review' => 'Tu oportunidad se ha enviado a revisión. Se reabrirá cuando se apruebe.',
             'status_change_failed' => 'No pudimos cambiar el estado de esta oportunidad. Inténtalo de nuevo.',

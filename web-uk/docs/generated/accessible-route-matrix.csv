@@ -152,11 +152,13 @@ extra-web-uk,GET,/jobs/{param}/team,jobs,,,,,,,,,jobs/hiring-team,,,,web-uk/src/
 extra-web-uk,GET,/jobs/{param}/team/{param}/remove,jobs,,,,,,,,,jobs/hiring-confirm,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,GET,/jobs/applications/export.json,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,GET,/jobs/interviews/{param}/calendar.ics,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
+extra-web-uk,GET,/jobs/my-applications,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,POST,/jobs/{param}/applications/{param}/interview,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,POST,/jobs/{param}/applications/{param}/offer,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,POST,/jobs/{param}/applications/{param}/scorecard,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,POST,/jobs/{param}/applications/bulk-status,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,POST,/jobs/{param}/close,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
+extra-web-uk,POST,/jobs/{param}/fill,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,POST,/jobs/{param}/quick-apply,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,POST,/jobs/{param}/reopen,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
 extra-web-uk,POST,/jobs/{param}/rules,jobs,,,,,,,,,,,,,web-uk/src/routes/jobs.js,
@@ -1084,7 +1086,7 @@ matched,POST,/volunteering/credentials,volunteering,volunteering.credentials.upl
 matched,POST,/volunteering/credentials/{param}/delete,volunteering,volunteering.credentials.delete,volunteeringDeleteCredential,,number,auth-optional,yes,feature:volunteering,,,,web-uk/routes/govuk-alpha-parity/volunteering.php,web-uk/app/Http/Controllers/GovukAlpha/Concerns/VolunteeringParity.php,web-uk/src/routes/volunteering-actions.js,'throttle:nexus-route-10-per-1m'
 matched,POST,/volunteering/donations,volunteering,volunteering.donations.store,volunteeringStoreDonation,,,auth-optional,yes,feature:volunteering,,,,web-uk/routes/govuk-alpha-parity/volunteering.php,web-uk/app/Http/Controllers/GovukAlpha/Concerns/VolunteeringParity.php,web-uk/src/routes/volunteering-actions.js,'throttle:nexus-route-10-per-1m'
 matched,POST,/volunteering/emergency-alerts/{param}/respond,volunteering,volunteering.emergency-alerts.respond,volunteeringRespondEmergencyAlert,,number,auth-optional,yes,feature:volunteering,,,,web-uk/routes/govuk-alpha-parity/volunteering.php,web-uk/app/Http/Controllers/GovukAlpha/Concerns/VolunteeringParity.php,web-uk/src/routes/volunteering-actions.js,'throttle:nexus-route-20-per-1m'
-matched,POST,/volunteering/expenses,volunteering,volunteering.expenses.submit,volunteeringSubmitExpense,,,auth-optional,yes,feature:volunteering,,,,web-uk/routes/govuk-alpha-parity/volunteering.php,web-uk/app/Http/Controllers/GovukAlpha/Concerns/VolunteeringParity.php,web-uk/src/routes/volunteering-actions.js; C:/platforms/htdocs/staging/web-uk/src/server.js,'throttle:nexus-route-10-per-1m'
+matched,POST,/volunteering/expenses,volunteering,volunteering.expenses.submit,volunteeringSubmitExpense,,,auth-optional,yes,feature:volunteering,,,,web-uk/routes/govuk-alpha-parity/volunteering.php,web-uk/app/Http/Controllers/GovukAlpha/Concerns/VolunteeringParity.php,web-uk/src/routes/volunteering-actions.js; C:/Users/jaspe/AppData/Local/Temp/claude/s/645218011968/scratchpad/tree10/web-uk/src/server.js,'throttle:nexus-route-10-per-1m'
 matched,POST,/volunteering/group-signups/{param}/cancel,volunteering,volunteering.group-signups.cancel,volunteeringCancelGroupReservation,,number,auth-optional,yes,feature:volunteering,,,,web-uk/routes/govuk-alpha-parity/volunteering.php,web-uk/app/Http/Controllers/GovukAlpha/Concerns/VolunteeringParity.php,web-uk/src/routes/volunteering-actions.js,'throttle:nexus-route-10-per-1m'
 matched,POST,/volunteering/group-signups/{param}/members,volunteering,volunteering.group-signups.members.add,volunteeringAddGroupMember,,number,auth-optional,yes,feature:volunteering,,,,web-uk/routes/govuk-alpha-parity/volunteering.php,web-uk/app/Http/Controllers/GovukAlpha/Concerns/VolunteeringParity.php,web-uk/src/routes/volunteering-actions.js,'throttle:nexus-route-20-per-1m'
 matched,POST,/volunteering/group-signups/{param}/members/{param}/remove,volunteering,volunteering.group-signups.members.remove,volunteeringRemoveGroupMember,,"number,number",auth-optional,yes,feature:volunteering,,,,web-uk/routes/govuk-alpha-parity/volunteering.php,web-uk/app/Http/Controllers/GovukAlpha/Concerns/VolunteeringParity.php,web-uk/src/routes/volunteering-actions.js,'throttle:nexus-route-20-per-1m'

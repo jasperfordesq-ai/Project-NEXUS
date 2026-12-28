@@ -21,7 +21,7 @@ export interface OwnJobActions extends Record<Exclude<Step, 'renew'>, () => void
 }
 
 /** What the owner can do with a job. A step that takes something away asks first. */
-export function useOwnJobActions(job: Pick<JobVacancy, 'id'>, { onChanged, onDeleted }: { onChanged: () => void; onDeleted: () => void }): OwnJobActions {
+export function useOwnJobActions(job: Pick<JobVacancy, 'id' | 'status'>, { onChanged, onDeleted }: { onChanged: () => void; onDeleted: () => void }): OwnJobActions {
   const { t } = useTranslation(['jobs', 'common']);
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
@@ -53,7 +53,7 @@ export function useOwnJobActions(job: Pick<JobVacancy, 'id'>, { onChanged, onDel
     }
   }
 
-  const ask = (step: 'close' | 'fill' | 'delete', action: () => Promise<Changed | void>) => confirm({
+  const ask = (step: 'close' | 'fill' | 'reopen' | 'delete', action: () => Promise<Changed | void>) => confirm({
     title: t(`manage.${step}Title`),
     message: t(`manage.${step}Message`),
     confirmLabel: t(`manage.${step}`),
@@ -65,7 +65,12 @@ export function useOwnJobActions(job: Pick<JobVacancy, 'id'>, { onChanged, onDel
 
   return {
     publish: () => void run('publish', () => updateJobStatus(job.id, 'open')),
-    reopen: () => void run('reopen', () => updateJobStatus(job.id, 'open')),
+    reopen: () => {
+      const reopen = () => updateJobStatus(job.id, 'open');
+      // The other applicants were told that the job is filled.
+      if (job.status === 'filled') ask('reopen', reopen);
+      else void run('reopen', reopen);
+    },
     renew: (days) => void run('renew', () => renewJob(job.id, days)),
     close: () => ask('close', () => updateJobStatus(job.id, 'closed')),
     fill: () => ask('fill', () => updateJobStatus(job.id, 'filled')),

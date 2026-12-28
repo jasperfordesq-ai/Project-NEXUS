@@ -12,6 +12,7 @@ use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
 use App\I18n\FormattingLocale;
 use App\I18n\LocaleContext;
+use App\Models\JobApplication;
 use App\Models\JobInterview;
 use App\Models\JobOffer;
 use App\Models\Notification;
@@ -45,6 +46,30 @@ class JobHiringDeliveryService
             ->where('source_id', $sourceId)
             ->where('recipient_id', $recipientId)
             ->value('id');
+    }
+
+    /**
+     * A job has just been filled: tell everybody still waiting for an answer, once.
+     * Call it in the transaction that fills the job. The minute timer sends the
+     * messages, so whoever fills the job does not wait for them.
+     *
+     * @param list<int> $alreadyTold People this change tells something else.
+     */
+    public static function recordJobFilled(int $tenantId, int $vacancyId, array $alreadyTold = []): void
+    {
+        $waiting = DB::table('job_vacancy_applications as a')
+            ->join('users as u', fn ($join) => $join->on('u.id', '=', 'a.user_id')->on('u.tenant_id', '=', 'a.tenant_id'))
+            ->where('a.tenant_id', $tenantId)
+            ->where('a.vacancy_id', $vacancyId)
+            ->whereNotIn('a.stage', JobApplication::CLOSED_STATUSES)
+            ->whereNotIn('a.status', JobApplication::CLOSED_STATUSES)
+            ->whereNotIn('a.user_id', $alreadyTold)
+            ->where('u.status', 'active')
+            ->pluck('a.user_id', 'a.id');
+
+        foreach ($waiting as $applicationId => $userId) {
+            self::record($tenantId, 'job_filled', (int) $applicationId, (int) $userId);
+        }
     }
 
     public function dispatchForEvent(
@@ -128,6 +153,11 @@ class JobHiringDeliveryService
 
         try {
             TenantContext::runForTenant((int) $row->tenant_id, function () use ($id, $row): void {
+                if ($row->event_type === 'job_filled' && !$this->isStillWaitingOnAFilledJob($row)) {
+                    // Forget it, so a later filling can still be told.
+                    DB::table('job_hiring_delivery_outbox')->where('id', $id)->delete();
+                    return;
+                }
                 $context = $this->loadContext($row);
                 LocaleContext::withLocale($context['recipient'], function () use ($id, $row, $context): void {
                     $spec = $this->eventSpec((string) $row->event_type, $context);
@@ -187,7 +217,7 @@ class JobHiringDeliveryService
         }
     }
 
-    /** @return array{recipient:object,source:JobOffer|JobInterview,vacancy:object} */
+    /** @return array{recipient:object,source:JobOffer|JobInterview|JobApplication,vacancy:object} */
     private function loadContext(object $row): array
     {
         $event = (string) $row->event_type;
@@ -203,14 +233,21 @@ class JobHiringDeliveryService
                 ->whereKey((int) $row->source_id)
                 ->where('tenant_id', (int) $row->tenant_id)
                 ->first();
+        } elseif ($event === 'job_filled') {
+            $source = JobApplication::withoutGlobalScopes()
+                ->with(['vacancy' => fn ($vacancy) => $vacancy->withoutGlobalScopes()])
+                ->whereKey((int) $row->source_id)
+                ->where('tenant_id', (int) $row->tenant_id)
+                ->first();
         } else {
             throw new \RuntimeException('job_hiring_delivery_event_unknown');
         }
 
-        $vacancy = $source?->application?->vacancy;
-        $candidateId = (int) ($source?->application?->user_id ?? 0);
+        $application = $source instanceof JobApplication ? $source : $source?->application;
+        $vacancy = $application?->vacancy;
+        $candidateId = (int) ($application?->user_id ?? 0);
         $posterId = (int) ($vacancy?->user_id ?? 0);
-        $expectedRecipient = in_array($event, ['offer_received', 'offer_withdrawn', 'offer_credits_earned', 'interview_proposed', 'interview_cancelled'], true)
+        $expectedRecipient = in_array($event, ['offer_received', 'offer_withdrawn', 'offer_credits_earned', 'interview_proposed', 'interview_cancelled', 'job_filled'], true)
             ? $candidateId
             : $posterId;
         $recipient = DB::table('users')
@@ -247,6 +284,7 @@ class JobHiringDeliveryService
             'interview_accepted' => [__('emails_misc.jobs.interview_accepted', ['title' => $title]), __('emails_misc.jobs.interview_accepted', ['title' => $title]), $posterLink, 'job_application_status', 'job_interview_accepted'],
             'interview_declined' => [__('emails_misc.jobs.interview_declined', ['title' => $title]), __('emails_misc.jobs.interview_declined', ['title' => $title]), $posterLink, 'job_application_status', 'job_interview_declined'],
             'interview_cancelled' => [__('emails_misc.jobs.interview_cancelled', ['title' => $title]), __('emails_misc.jobs.interview_cancelled', ['title' => $title]), $candidateLink, 'job_application_status', 'job_interview_cancelled'],
+            'job_filled' => [__('emails_misc.jobs.filled_bell', ['title' => $title]), __('emails_misc.jobs.filled_title'), $candidateLink, 'job_application_status', 'job_filled'],
             default => throw new \RuntimeException('job_hiring_delivery_event_unknown'),
         };
 
@@ -268,6 +306,15 @@ class JobHiringDeliveryService
             ];
         } elseif ($source instanceof JobOffer) {
             $email = $this->offerEmail($event, $source, $title, $link);
+        } elseif ($source instanceof JobApplication) {
+            $email = [
+                'category' => 'job_application',
+                'subject' => __('emails_misc.jobs.filled_email_subject', ['title' => $title]),
+                'title' => __('emails_misc.jobs.filled_title'),
+                'body' => $message . ' ' . __('emails_misc.jobs.filled_email_thanks'),
+                'cta' => __('emails_misc.jobs.offer_email_cta_applications'),
+                'link' => '/jobs/my-applications',
+            ];
         }
 
         $realtimeMessage = match ($event) {
@@ -301,6 +348,20 @@ class JobHiringDeliveryService
             'realtime' => $realtime,
             'email' => $email,
         ];
+    }
+
+    /** False once the job was reopened or deleted, or the application was answered or withdrawn. */
+    private function isStillWaitingOnAFilledJob(object $row): bool
+    {
+        return DB::table('job_vacancy_applications as a')
+            ->join('job_vacancies as v', fn ($join) => $join->on('v.id', '=', 'a.vacancy_id')->on('v.tenant_id', '=', 'a.tenant_id'))
+            ->where('a.id', (int) $row->source_id)
+            ->where('a.tenant_id', (int) $row->tenant_id)
+            ->whereNotIn('a.stage', JobApplication::CLOSED_STATUSES)
+            ->whereNotIn('a.status', JobApplication::CLOSED_STATUSES)
+            // Filled and then closed is still filled.
+            ->whereIn('v.status', ['filled', 'closed'])
+            ->exists();
     }
 
     /**

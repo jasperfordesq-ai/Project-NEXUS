@@ -333,8 +333,13 @@ return [
         'contact_phone_label' => 'Contact phone',
         'close_button' => 'Close this opportunity',
         'reopen_button' => 'Reopen this opportunity',
+        'fill_button' => 'Mark as filled',
+        'fill_warning' => 'If you chose one of the applicants, accept them first. Everybody else still waiting is told that the job has been filled, and their interviews and offers end. Nobody else can apply.',
+        'reopen_filled_note' => 'People can see the job and apply again. Applicants are not told that it is open again, and interviews and offers that ended do not come back.',
+        'filled_note' => 'This opportunity has been filled.',
         'states' => [
             'closed' => 'This opportunity is closed and no longer accepts applications.',
+            'filled' => 'This opportunity is marked as filled. Applicants who were still waiting will be told.',
             'reopened' => 'This opportunity is open again and accepting applications.',
             'reopen_pending_review' => 'Your opportunity has been sent for review. It will reopen once it is approved.',
             'status_change_failed' => 'We could not change the status of this opportunity. Please try again.',

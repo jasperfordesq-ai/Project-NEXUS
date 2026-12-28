@@ -272,6 +272,7 @@ const JOB_STATUS_MESSAGES = Object.freeze({
   updated: 'Your changes have been saved.',
   renewed: 'The closing date has been extended.',
   closed: 'This opportunity is closed and no longer accepts applications.',
+  filled: 'This opportunity is marked as filled. Applicants who were still waiting will be told.',
   reopened: 'This opportunity is open again and accepting applications.',
   'reopen-pending-review': 'Your opportunity has been sent for review. It will reopen once it is approved.'
 });
@@ -288,6 +289,7 @@ const JOB_STATUS_MESSAGE_KEYS = Object.freeze({
   updated: 'jobs_t3.states.updated',
   renewed: 'jobs_t3.states.renewed',
   closed: 'govuk_alpha_jobs.detail.states.closed',
+  filled: 'govuk_alpha_jobs.detail.states.filled',
   reopened: 'govuk_alpha_jobs.detail.states.reopened',
   'reopen-pending-review': 'govuk_alpha_jobs.detail.states.reopen_pending_review'
 });
@@ -933,6 +935,8 @@ function decorateApplication(application) {
     statusLabel: JOB_APPLICATION_LABELS[status] || JOB_APPLICATION_LABELS.applied,
     statusTranslationKey: `jobs_t2.app_status_${status}`,
     appliedOnLabel: formatDateLong(application.created_at || application.applied_at),
+    // The person who got the job knows why it is filled.
+    jobIsFilled: vacancy.status === 'filled' && status !== 'accepted',
     canWithdraw: !JOB_TERMINAL_APPLICATION_STATUSES.includes(status)
   };
 }
@@ -2284,6 +2288,9 @@ router.get('/saved', asyncRoute(async (req, res) => {
   });
 }));
 
+// Notifications carry the main website's address for this page.
+router.get('/my-applications', (req, res) => redirectTo(res, '/jobs/applications'));
+
 router.get('/applications', asyncRoute(async (req, res) => {
   const token = tokenFrom(req);
   const filters = applicationFilters(req.query);
@@ -3337,7 +3344,7 @@ router.post('/:id(\\d+)/renew', asyncRoute(async (req, res) => {
   }
 }));
 
-// Close / reopen a vacancy — the same PUT /v2/jobs/{id} { status } React's
+// Close, fill or reopen a vacancy — the same PUT /v2/jobs/{id} { status } React's
 // JobOwnerBanner sends. The API checks ownership. Under job moderation a reopen
 // is stored as a draft awaiting review (JobVacancyService F-211), so the
 // returned vacancy decides which confirmation the owner sees.
@@ -3348,7 +3355,7 @@ async function changeJobStatus(req, res, status) {
   const id = Number(req.params.id);
   try {
     const result = await callJob(token, 'PUT', '/' + encodeURIComponent(id), { status });
-    if (status === 'closed') return redirectTo(res, jobRedirect(id, 'closed'));
+    if (status !== 'open') return redirectTo(res, jobRedirect(id, status));
     const saved = dataFrom(result);
     const heldForReview = saved && typeof saved === 'object' && saved.status === 'draft';
     return redirectTo(res, jobRedirect(id, heldForReview ? 'reopen-pending-review' : 'reopened'));
@@ -3359,6 +3366,7 @@ async function changeJobStatus(req, res, status) {
 }
 
 router.post('/:id(\\d+)/close', asyncRoute(async (req, res) => changeJobStatus(req, res, 'closed')));
+router.post('/:id(\\d+)/fill', asyncRoute(async (req, res) => changeJobStatus(req, res, 'filled')));
 router.post('/:id(\\d+)/reopen', asyncRoute(async (req, res) => changeJobStatus(req, res, 'open')));
 
 router.post('/:id(\\d+)/apply', asyncRoute(async (req, res) => {

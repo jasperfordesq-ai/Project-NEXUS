@@ -1329,7 +1329,11 @@ class JobVacancyService
 
         $wasPublic = self::isPublic($vacancy);
         try {
-            $vacancy->update($updates);
+            if (($updates['status'] ?? null) === 'filled') {
+                self::fill($vacancy, $updates);
+            } else {
+                $vacancy->update($updates);
+            }
         } catch (\Throwable $e) {
             Log::error('JobVacancyService::update failed: ' . $e->getMessage());
             $this->errors[] = ['code' => 'SERVER_INTERNAL_ERROR', 'message' => __('api.job_update_failed')];
@@ -1340,6 +1344,32 @@ class JobVacancyService
         }
 
         return true;
+    }
+
+    /**
+     * Mark a job as filled by hand. As when an offer is accepted, open interviews
+     * and offers end, and everybody still waiting is told, all or nothing.
+     *
+     * @param array<string, mixed> $updates
+     */
+    private static function fill(JobVacancy $vacancy, array $updates): void
+    {
+        DB::transaction(static function () use ($vacancy, $updates): void {
+            $tenantId = (int) $vacancy->tenant_id;
+            $jobId = (int) $vacancy->id;
+            // An offer may be accepted at this moment, and that fills the job too.
+            $current = JobVacancy::whereKey($jobId)->where('tenant_id', $tenantId)->lockForUpdate()->firstOrFail();
+            $vacancy->setRawAttributes($current->getAttributes(), true);
+            $vacancy->update($updates);
+            if ($current->status === 'filled') {
+                return;
+            }
+
+            // Somebody accepted by hand keeps their interview.
+            JobInterviewService::endOpenInterviews($tenantId, $jobId);
+            $endedOffers = JobOfferService::endWaitingOffers($tenantId, $jobId);
+            JobHiringDeliveryService::recordJobFilled($tenantId, $jobId, array_values($endedOffers));
+        });
     }
 
     /**
@@ -1462,6 +1492,13 @@ class JobVacancyService
         $application = null;
         try {
             $application = DB::transaction(function () use ($jobId, $userId, $data) {
+                // The job may be filled or closed at this moment. Whoever comes after that is
+                // refused, or they would wait for an answer that nobody sends.
+                $current = JobVacancy::whereKey($jobId)->lockForUpdate()->first();
+                if ($current === null || !$this->acceptingApplications($current->toArray())) {
+                    return null;
+                }
+
                 $exists = JobApplication::where('tenant_id', TenantContext::getId())
                     ->where('vacancy_id', $jobId)
                     ->where('user_id', $userId)
@@ -1490,6 +1527,10 @@ class JobVacancyService
             return null;
         }
 
+        if ($application === null) {
+            $this->errors[] = ['code' => 'VACANCY_CLOSED', 'message' => __('api.job_vacancy_not_accepting_applications')];
+            return null;
+        }
         if ($application === false) {
             $this->errors[] = ['code' => 'RESOURCE_CONFLICT', 'message' => __('api.job_already_applied')];
             return null;

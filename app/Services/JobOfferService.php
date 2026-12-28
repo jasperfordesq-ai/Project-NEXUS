@@ -341,6 +341,8 @@ class JobOfferService
                     'changed_by' => $candidateUserId,
                     'changed_at' => now(),
                 ]);
+                JobInterviewService::endOpenInterviews($tenantId, (int) $lockedOffer->vacancy_id);
+                // What is left belongs to the person who has just accepted: no need to tell them.
                 DB::table('job_interviews')
                     ->where('tenant_id', $tenantId)
                     ->where('vacancy_id', (int) $lockedOffer->vacancy_id)
@@ -352,23 +354,8 @@ class JobOfferService
 
                 // Withdraw any other pending offers for this single-position vacancy so a
                 // second candidate cannot also accept after the role is filled.
-                $siblings = JobOffer::with('application:id,user_id')
-                    ->where('tenant_id', $tenantId)
-                    ->where('vacancy_id', (int) $offer->vacancy_id)
-                    ->where('id', '!=', $offerId)
-                    ->where('status', 'pending')
-                    ->lockForUpdate()
-                    ->get();
-                foreach ($siblings as $sibling) {
-                    $hadExpired = $sibling->hasEnded();
-                    $sibling->update(['status' => 'withdrawn', 'responded_at' => now()]);
-                    // Somebody who could still have said yes is told that they no longer can.
-                    $siblingCandidate = (int) ($sibling->application?->user_id ?? 0);
-                    if (!$hadExpired && $siblingCandidate > 0) {
-                        JobHiringDeliveryService::record($tenantId, 'offer_withdrawn', (int) $sibling->id, $siblingCandidate);
-                        $endedOffers[(int) $sibling->id] = $siblingCandidate;
-                    }
-                }
+                $endedOffers = self::endWaitingOffers($tenantId, (int) $offer->vacancy_id);
+                JobHiringDeliveryService::recordJobFilled($tenantId, (int) $offer->vacancy_id, array_values($endedOffers));
 
                 JobHiringDeliveryService::record($tenantId, 'offer_accepted', (int) $lockedOffer->id, (int) $vacancy->user_id);
 
@@ -458,6 +445,35 @@ class JobOfferService
             Log::error('JobOfferService::accept failed', ['error' => $e->getMessage()]);
             return false;
         }
+    }
+
+    /**
+     * End every offer still waiting for an answer, because the job is filled.
+     * Call it in the transaction that fills the job, with the job locked.
+     *
+     * @return array<int, int> Offer id => the person told that it ended.
+     */
+    public static function endWaitingOffers(int $tenantId, int $vacancyId): array
+    {
+        $told = [];
+        $waiting = JobOffer::with('application:id,user_id')
+            ->where('tenant_id', $tenantId)
+            ->where('vacancy_id', $vacancyId)
+            ->where('status', 'pending')
+            ->lockForUpdate()
+            ->get();
+        foreach ($waiting as $offer) {
+            $hadExpired = $offer->hasEnded();
+            $offer->update(['status' => 'withdrawn', 'responded_at' => now()]);
+            // Somebody who could still have said yes is told that they no longer can.
+            $candidateId = (int) ($offer->application?->user_id ?? 0);
+            if (!$hadExpired && $candidateId > 0) {
+                JobHiringDeliveryService::record($tenantId, 'offer_withdrawn', (int) $offer->id, $candidateId);
+                $told[(int) $offer->id] = $candidateId;
+            }
+        }
+
+        return $told;
     }
 
     /**
