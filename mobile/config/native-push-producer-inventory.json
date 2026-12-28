@@ -1,7 +1,7 @@
 {
     "schema_version": 3,
     "generated_by": "mobile/scripts/audit-native-push-producers.php",
-    "producer_count": 243,
+    "producer_count": 244,
     "producers": [
         {
             "id": "app/Console/Commands/ClearExpiredMonitoringCommand.php:109:NotificationDispatcher::fanOutPush",
@@ -264,9 +264,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminReportsController.php:364:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminReportsController.php:390:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminReportsController.php",
-            "line": 364,
+            "line": 390,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $reporterId",
@@ -277,14 +277,27 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminReportsController.php:434:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminReportsController.php:460:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminReportsController.php",
-            "line": 434,
+            "line": 460,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $reporterId",
             "title_expression": null,
             "body_expression": "$msg",
+            "type_expression": "moderation",
+            "link_expression": "/notifications",
+            "data_expression": null
+        },
+        {
+            "id": "app/Http/Controllers/Api/AdminReportsController.php:557:NotificationDispatcher::fanOutPush",
+            "file": "app/Http/Controllers/Api/AdminReportsController.php",
+            "line": 557,
+            "transport": "NotificationDispatcher::fanOutPush",
+            "role": "producer",
+            "recipient_expression": "$authorId",
+            "title_expression": null,
+            "body_expression": "$message",
             "type_expression": "moderation",
             "link_expression": "/notifications",
             "data_expression": null
@@ -1993,9 +2006,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeationChallengeService.php:2051:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeationChallengeService.php:2096:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeationChallengeService.php",
-            "line": 2051,
+            "line": 2096,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $challenge->user_id",
@@ -2006,9 +2019,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeationChallengeService.php:2140:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeationChallengeService.php:2185:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeationChallengeService.php",
-            "line": 2140,
+            "line": 2185,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $ideaAuthorId",
@@ -2019,9 +2032,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeationChallengeService.php:2205:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeationChallengeService.php:2250:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeationChallengeService.php",
-            "line": 2205,
+            "line": 2250,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $ideaAuthorId",
@@ -2032,9 +2045,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/IdeationChallengeService.php:2291:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/IdeationChallengeService.php:2336:NotificationDispatcher::fanOutPush",
             "file": "app/Services/IdeationChallengeService.php",
-            "line": 2291,
+            "line": 2336,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $ideaAuthorId",

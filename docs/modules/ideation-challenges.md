@@ -150,7 +150,7 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | GET | `/v2/ideation-ideas/{id}` | Single idea; includes `media`, a `challenge` summary (title, status, deadlines) and caller-relative `has_voted`, `can_vote`, `can_edit` and `can_manage` |
 | PUT | `/v2/ideation-ideas/{id}` | Edit own idea while challenge is `open` |
 | PUT | `/v2/ideation-ideas/{id}/draft` | Save a draft, or publish it with `publish: true`, which applies the same phase, deadline, limit and contact rules as a submission and notifies the challenge creator |
-| DELETE | `/v2/ideation-ideas/{id}` | Owner or admin |
+| DELETE | `/v2/ideation-ideas/{id}` | Owner or admin. A broker or coordinator can delete a **reported** idea or comment from its report: `DELETE /v2/admin/reports/{id}/content` |
 | POST | `/v2/ideation-ideas/{id}/report` | Report somebody else's idea to the community's coordinators (`category`, optional `details`). Handled by `MemberConcernReportController`; see [Safeguarding and consent](../SAFEGUARDING-AND-CONSENT.md) |
 | POST, DELETE | `/v2/ideation-ideas/{id}/image` | Add, replace or remove the idea's photo (multipart field `image`, max 8 MB). Same rule as editing: the author, while the challenge is `open` |
 | POST | `/v2/ideation-ideas/{id}/vote` | Toggle vote; blocked if idea is `draft`/`withdrawn`, the challenge is not `open`/`voting`, or `voting_deadline` has passed; users cannot vote on their own ideas |

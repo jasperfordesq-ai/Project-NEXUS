@@ -322,6 +322,139 @@ class MemberConcernReportControllerTest extends TestCase
         $this->assertSame($author->id, $row()['target_author_id'] ?? null);
     }
 
+    public function test_a_broker_can_delete_a_reported_idea_and_the_report_stays_open_with_its_words(): void
+    {
+        [$reporter, $author, $commenter] = $this->members(3);
+        DB::table('users')->where('id', $author->id)->update(['preferred_language' => 'de']);
+        $ideaId = $this->idea($author->id);
+        $this->ideaComment($ideaId, $commenter->id, 'Goes with it');
+        $reportId = $this->reportOn($reporter, "ideation-ideas/{$ideaId}");
+
+        // A coordinator the author has blocked can still act, also on a withdrawn idea.
+        $broker = $this->staff('broker');
+        DB::table('user_blocks')->insert(['tenant_id' => $this->testTenantId, 'user_id' => $author->id, 'blocked_user_id' => $broker->id, 'created_at' => now()]);
+        DB::table('challenge_ideas')->where('id', $ideaId)->update(['status' => 'withdrawn']);
+
+        Sanctum::actingAs($broker);
+        $this->assertTrue($this->apiGet("/v2/admin/reports/{$reportId}")->assertOk()->json('data.can_remove_content'));
+        $this->apiDelete("/v2/admin/reports/{$reportId}/content")->assertOk();
+        $this->assertDatabaseMissing('challenge_ideas', ['id' => $ideaId]);
+        $this->assertDatabaseMissing('challenge_idea_comments', ['idea_id' => $ideaId]);
+
+        $after = $this->apiGet("/v2/admin/reports/{$reportId}")->assertOk()->json('data');
+        $this->assertContains($after['status'], ['open', 'pending']);
+        $this->assertStringContainsString('Zq idea words', $after['target_preview']);
+        $this->assertFalse($after['can_remove_content']);
+        $this->apiDelete("/v2/admin/reports/{$reportId}/content")->assertStatus(404);
+        $this->apiPost("/v2/admin/reports/{$reportId}/resolve")->assertOk();
+
+        // The author is told once, in their own language, and not by whom it was reported.
+        $told = DB::table('notifications')->where('user_id', $author->id)->where('type', 'moderation')->pluck('message');
+        $this->assertCount(1, $told);
+        $this->assertStringContainsString('Zq idea title', $told[0]);
+        $this->assertStringContainsString('Moderator entfernt', $told[0]);
+        $this->assertDatabaseHas('email_log', ['recipient_email' => $author->email, 'subject' => $told[0]]);
+        $this->assertDatabaseHas('activity_log', ['user_id' => $broker->id, 'action' => 'delete_reported_idea']);
+    }
+
+    public function test_a_broker_can_delete_a_reported_comment_and_the_idea_counts_one_less(): void
+    {
+        [$reporter, $author, $commenter] = $this->members(3);
+        $ideaId = $this->idea($author->id);
+        $commentId = $this->ideaComment($ideaId, $commenter->id, 'Zq rude comment');
+        $keptId = $this->ideaComment($ideaId, $author->id, 'Fine');
+        DB::table('challenge_ideas')->where('id', $ideaId)->update(['comments_count' => 2]);
+        $reportId = $this->reportOn($reporter, "ideation-comments/{$commentId}");
+
+        Sanctum::actingAs($this->staff('coordinator'));
+        $this->apiDelete("/v2/admin/reports/{$reportId}/content")->assertOk();
+        $this->apiDelete("/v2/admin/reports/{$reportId}/content")->assertStatus(404);
+        $this->assertDatabaseMissing('challenge_idea_comments', ['id' => $commentId]);
+        $this->assertDatabaseHas('challenge_idea_comments', ['id' => $keptId]);
+        $this->assertSame(1, (int) DB::table('challenge_ideas')->where('id', $ideaId)->value('comments_count'));
+        $this->assertSame(1, DB::table('notifications')->where('user_id', $commenter->id)->where('type', 'moderation')->count());
+    }
+
+    public function test_who_may_not_delete_reported_ideas_and_comments(): void
+    {
+        [$reporter, $author, $commenter] = $this->members(3);
+        $ideaBroker = $this->staff('broker');
+        $ideaId = $this->idea($ideaBroker->id);
+        $commentId = $this->ideaComment($ideaId, $commenter->id, 'Criticism');
+        $onOwnIdea = $this->reportOn($reporter, "ideation-comments/{$commentId}");
+        $ownIdea = $this->reportOn($reporter, "ideation-ideas/{$ideaId}");
+
+        // A comment on their own idea, their own idea, and a report they made.
+        Sanctum::actingAs($ideaBroker);
+        $this->assertFalse($this->apiGet("/v2/admin/reports/{$onOwnIdea}")->assertOk()->json('data.can_remove_content'));
+        $this->apiDelete("/v2/admin/reports/{$onOwnIdea}/content")->assertStatus(403);
+        $this->apiDelete("/v2/admin/reports/{$ownIdea}/content")->assertStatus(403);
+        $reportingBroker = $this->staff('broker');
+        $otherIdeaId = $this->idea($author->id);
+        $reportedByBroker = $this->reportOn($reportingBroker, "ideation-ideas/{$otherIdeaId}");
+        Sanctum::actingAs($reportingBroker);
+        $this->apiDelete("/v2/admin/reports/{$reportedByBroker}/content")->assertStatus(403);
+
+        // An ordinary member, and a broker without a report to act on.
+        Sanctum::actingAs($author);
+        $this->apiDelete("/v2/admin/reports/{$onOwnIdea}/content")->assertStatus(403);
+        $broker = $this->staff('broker');
+        Sanctum::actingAs($broker);
+        $this->apiDelete("/v2/ideation-ideas/{$ideaId}")->assertStatus(403);
+        $this->apiDelete("/v2/ideation-comments/{$commentId}")->assertStatus(403);
+
+        // A dismissed report, and a report about something else.
+        $this->apiPost("/v2/admin/reports/{$onOwnIdea}/dismiss")->assertOk();
+        $this->assertFalse($this->apiGet("/v2/admin/reports/{$onOwnIdea}")->json('data.can_remove_content'));
+        $this->apiDelete("/v2/admin/reports/{$onOwnIdea}/content")->assertStatus(400);
+        $aboutMember = $this->reportOn($reporter, "users/{$author->id}", 'harassment');
+        Sanctum::actingAs($broker);
+        $this->apiDelete("/v2/admin/reports/{$aboutMember}/content")->assertStatus(400);
+
+        $this->assertDatabaseHas('challenge_ideas', ['id' => $ideaId]);
+        $this->assertDatabaseHas('challenge_ideas', ['id' => $otherIdeaId]);
+        $this->assertDatabaseHas('challenge_idea_comments', ['id' => $commentId]);
+        $this->assertSame(0, DB::table('notifications')->whereIn('user_id', [$commenter->id, $author->id])->where('message', 'like', '%removed by a moderator%')->count());
+    }
+
+    public function test_reported_ideas_of_another_community_are_only_for_a_platform_administrator(): void
+    {
+        $otherTenant = $this->otherTenantId();
+        $author = User::factory()->forTenant($otherTenant)->create(['status' => 'active', 'preferred_language' => 'de']);
+        $broker = $this->staff('broker');
+        $admin = $this->staff('admin');
+        $platform = $this->staff('admin');
+        DB::table('users')->where('id', $platform->id)->update(['is_super_admin' => 1]);
+        $ideaId = $this->idea($author->id, 'submitted', 'open', $otherTenant);
+        $reportId = (int) DB::table('reports')->insertGetId([
+            'tenant_id' => $otherTenant, 'reporter_id' => (int) DB::table('users')->min('id'), 'target_type' => 'challenge_idea', 'target_id' => $ideaId,
+            'target_author_id' => $author->id, 'reason' => 'x', 'status' => 'open', 'created_at' => now(),
+        ]);
+
+        foreach ([$broker, $admin] as $outsider) {
+            Sanctum::actingAs($outsider);
+            $this->apiDelete("/v2/admin/reports/{$reportId}/content")->assertStatus(404);
+        }
+        $this->assertDatabaseHas('challenge_ideas', ['id' => $ideaId]);
+
+        Sanctum::actingAs($platform->fresh());
+        $this->apiDelete("/v2/admin/reports/{$reportId}/content")->assertOk();
+        $this->assertDatabaseMissing('challenge_ideas', ['id' => $ideaId]);
+        $this->assertDatabaseHas('notifications', ['user_id' => $author->id, 'tenant_id' => $otherTenant, 'type' => 'moderation']);
+        $this->assertSame($this->testTenantId, (int) TenantContext::getId(), 'the administrator is back in their own community');
+    }
+
+    public function test_an_admin_may_delete_a_reported_comment_on_their_own_idea(): void
+    {
+        [$reporter, $commenter] = $this->members(2);
+        $admin = $this->staff('admin');
+        $commentId = $this->ideaComment($this->idea($admin->id), $commenter->id, 'Rude');
+        $reportId = $this->reportOn($reporter, "ideation-comments/{$commentId}");
+        Sanctum::actingAs($admin);
+        $this->apiDelete("/v2/admin/reports/{$reportId}/content")->assertOk();
+        $this->assertDatabaseMissing('challenge_idea_comments', ['id' => $commentId]);
+    }
+
     public function test_a_broker_who_wrote_the_idea_does_not_see_the_report_even_after_deleting_it(): void
     {
         [$reporter] = $this->members(1);
@@ -381,6 +514,14 @@ class MemberConcernReportControllerTest extends TestCase
         Sanctum::actingAs($reporter);
 
         $this->apiPost("/v2/ideation-ideas/{$ideaId}/report", ['category' => 'spam'])->assertForbidden();
+    }
+
+    /** @param string $what e.g. "ideation-ideas/12" */
+    private function reportOn(User $reporter, string $what, string $category = 'inappropriate'): int
+    {
+        Sanctum::actingAs($reporter);
+
+        return (int) $this->apiPost("/v2/{$what}/report", ['category' => $category])->assertStatus(201)->json('data.report_id');
     }
 
     private function staff(string $role): User

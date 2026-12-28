@@ -2,11 +2,11 @@
   "generated_by": "mobile/scripts/refresh-laravel-route-inventory.mjs",
   "source": "docker exec nexus-php-app php artisan route:list --json",
   "note": "Authoritative list of the API routes Laravel actually registers. openapi.json is a partial, hand-curated contract (862 of these paths at the time of writing) and is therefore NOT a safe source for drift detection.",
-  "total_registered_routes": 2940,
-  "api_route_rows": 2905,
-  "distinct_api_paths": 2429,
+  "total_registered_routes": 2941,
+  "api_route_rows": 2906,
+  "distinct_api_paths": 2430,
   "route_source_fingerprint": {
-    "digest": "d4f1c726f83a9791a9bbcdc47b276ded22dac7209816528b4cc8136bb1e386d7",
+    "digest": "5bd3238cc11ace4a4f286a3c51511b71b2bac13b3e01f29ecd354a10cc91e2fd",
     "files": [
       {
         "file": "routes/api-marketplace-admin.php",
@@ -18,7 +18,7 @@
       },
       {
         "file": "routes/api.php",
-        "sha256": "788cdcc47709715760c86c0692a542fc6e554eecf63e2c5791c093f9c8a88560"
+        "sha256": "15dd85fb827938daf960d0d3d61a7d0d9f699fb0ba1d2ae4dbc00465c703d5ed"
       },
       {
         "file": "routes/channels.php",
@@ -2925,6 +2925,9 @@
     ],
     "/api/v2/admin/reports/{id}": [
       "GET"
+    ],
+    "/api/v2/admin/reports/{id}/content": [
+      "DELETE"
     ],
     "/api/v2/admin/reports/{id}/dismiss": [
       "POST"

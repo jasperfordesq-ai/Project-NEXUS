@@ -154,6 +154,7 @@
     "group_member_rejected": "Su solicitud para unirse a {{group}} fue rechazada",
     "group_approved": "¡Su grupo ha sido aprobado!",
     "group_member_removed": "Ha sido eliminado/a de {{group}}",
+    "idea_removed": "Su idea «{{title}}» ha sido eliminada por un moderador.",
     "insurance_verified": "¡Su certificado de seguro ha sido verificado!",
     "insurance_rejected": "Su certificado de seguro no fue aprobado. Por favor, contacte con el soporte para más detalles.",
     "report_resolved": "Su denuncia ha sido revisada y resuelta.",

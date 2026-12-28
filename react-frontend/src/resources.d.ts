@@ -22368,6 +22368,7 @@ export default interface Resources {
       "comments_moderation_title": "Comments Moderation",
       "confirm_approve": "Approve this listing?",
       "confirm_delete_comment": "Are you sure you want to delete this comment? This cannot be undone.",
+      "confirm_delete_idea": "Are you sure you want to delete this idea? Its comments, votes, photo and attachments go too. This cannot be undone.",
       "confirm_delete_post": "Are you sure you want to delete this post? This cannot be undone.",
       "confirm_delete_review": "Are you sure you want to delete this review? This cannot be undone.",
       "confirm_dismiss_report": "Are you sure you want to dismiss this report?",
@@ -22391,6 +22392,7 @@ export default interface Resources {
       "content_type_user": "User",
       "delete": "Delete",
       "delete_comment": "Delete Comment",
+      "delete_idea": "Delete Idea",
       "delete_post": "Delete Post",
       "delete_review": "Delete Review",
       "description": "Review flagged jobs and moderate community content.",
@@ -22425,6 +22427,7 @@ export default interface Resources {
       "hide_comment": "Hide Comment",
       "hide_post": "Hide Post",
       "hide_review": "Hide Review",
+      "idea_deleted_successfully": "Idea deleted successfully",
       "items_comments": "Comments",
       "items_posts": "Posts",
       "items_reports": "Reports",
@@ -51422,7 +51425,7 @@ export default interface Resources {
             "title": "Hiding or deleting feed posts"
           },
           "broker_reports": {
-            "body": "Members can report content that worries them, such as a post, comment, listing, event or review. Reports arrive in [Member reports](/broker/moderation/reports). Brokers and admins get a notification when a new report arrives.\n\n## Reading a report\n\n1. Open [Member reports](/broker/moderation/reports). The counters show **Total Reports**, **Pending**, **Resolved** and **Dismissed**.\n2. Use **Status** and **Content Type** to filter, then press **Apply**.\n3. Press **View details** on a report. You see who reported it, the reported item and its author, and the reason.\n\n## Closing a report\n\n- **Resolve**: you agree there was a problem and you have dealt with it. The person who reported it is told.\n- **Dismiss**: you looked at it and no action is needed. The person who reported it gets a neutral message.\n\nEach asks you to confirm.\n\n## Resolving does not remove anything\n\nResolving or dismissing a report only closes the report. It does not change the reported content. If content should go, remove it yourself from **Feed posts**, **Comments** or **Reviews**.\n\nIf the reported item is deleted completely, the site can no longer tell who owned it. Only an admin can then close that report. Deleting a comment removes it completely. So for a report about a comment, resolve the report first, then delete the comment.\n\nIdeas, and comments on ideas, are different. The report keeps their words and who wrote them, so you can still read it and close it after they are deleted. Only the person who wrote them or an admin can delete them, on the idea's own page.\n\n> You cannot close a report you made, a report about you, or a report about something that is yours, such as your post, listing or comment, or a review you wrote or received. Leave those to another broker or an admin.",
+            "body": "Members can report content that worries them, such as a post, comment, listing, event or review. Reports arrive in [Member reports](/broker/moderation/reports). Brokers and admins get a notification when a new report arrives.\n\n## Reading a report\n\n1. Open [Member reports](/broker/moderation/reports). The counters show **Total Reports**, **Pending**, **Resolved** and **Dismissed**.\n2. Use **Status** and **Content Type** to filter, then press **Apply**.\n3. Press **View details** on a report. You see who reported it, the reported item and its author, and the reason.\n\n## Closing a report\n\n- **Resolve**: you agree there was a problem and you have dealt with it. The person who reported it is told.\n- **Dismiss**: you looked at it and no action is needed. The person who reported it gets a neutral message.\n\nEach asks you to confirm.\n\n## Resolving does not remove anything\n\nResolving or dismissing a report only closes the report. It does not change the reported content. If content should go, remove it yourself from **Feed posts**, **Comments** or **Reviews**.\n\nIf the reported item is deleted completely, the site can no longer tell who owned it. Only an admin can then close that report. Deleting a comment removes it completely. So for a report about a comment, resolve the report first, then delete the comment.\n\nIdeas, and comments on ideas, are different. The report keeps their words and who wrote them, so you can still read it and close it after they are deleted. To delete one, press **View details** on its report, then **Delete Idea** or **Delete Comment**. The person who wrote it is told that a moderator removed it. The report stays open until you close it. A photo or attachment on an idea is not kept, so look at it first. You cannot delete a comment on your own idea, or anything from a report that was dismissed.\n\n> You cannot close a report you made, a report about you, or a report about something that is yours, such as your post, listing or comment, or a review you wrote or received. Leave those to another broker or an admin.",
             "summary": "Read reports that members make about content, then resolve or dismiss them.",
             "title": "Dealing with members' reports"
           }
@@ -53454,7 +53457,7 @@ export default interface Resources {
     "application_status_label": "Application Status",
     "application_withdrawn": "Application withdrawn successfully.",
     "applications": "{{count}} applications",
-    "applications_one": "{{count}} applications",
+    "applications_one": "{{count}} application",
     "applications_other": "{{count}} applications",
     "apply": {
       "applied": "Applied",
@@ -54448,7 +54451,7 @@ export default interface Resources {
     "vacancy_closed": "Vacancy closed",
     "vacancy_reopened": "Vacancy reopened",
     "views": "{{count}} views",
-    "views_one": "{{count}} views",
+    "views_one": "{{count}} view",
     "views_other": "{{count}} views",
     "withdraw": {
       "button": "Withdraw",

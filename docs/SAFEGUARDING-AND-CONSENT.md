@@ -361,6 +361,13 @@ the shared `reports` queue:
   so `reports.target_author_id` records who wrote them: staff still see the author,
   and an author who is staff still cannot see or close a report about their own
   words once those are gone. A photo or attachment is not copied.
+- Staff can delete a reported idea or comment from the report itself:
+  `DELETE /v2/admin/reports/{id}/content` (28 December 2026). Brokers and
+  coordinators have no other way to delete one. Below admin tier it is refused for
+  their own words, for a comment on their own idea, and for a report they made; for
+  everybody it is refused once the report was dismissed (`can_remove_content` in the
+  queue says which). The author is told in their own language, by notification and
+  email, never who reported it. The report stays open until somebody closes it.
 - The queue sends `target_words_kept`. When the content has been deleted, only a
   report with a kept copy still shows words.
 - Reports are worked in the existing queue (`AdminReportsController`) by

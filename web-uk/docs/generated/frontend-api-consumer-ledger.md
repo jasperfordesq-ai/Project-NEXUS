@@ -5,9 +5,9 @@ Status: **Generated snapshot — static consumer inventory, not certification**
 Generated from `src/lib/api.js`, routed Web UK consumers, tests, and Laravel `openapi.json`.
 This is static evidence: an OpenAPI match or test reference does not prove runtime behavior, role policy, side effects, cleanup, or frontend parity.
 
-- Generated: 2026-12-28T09:37:48.807Z
-- Laravel commit SHA: `91d41340692ca76285d42cbbb47b67635036ddad`
-- Web UK repository commit SHA: `91d41340692ca76285d42cbbb47b67635036ddad`
+- Generated: 2026-12-28T10:40:37.898Z
+- Laravel commit SHA: `130c09ec1ec0c8f75431048a99208a19a4cd505f`
+- Web UK repository commit SHA: `130c09ec1ec0c8f75431048a99208a19a4cd505f`
 - Laravel working tree dirty: yes
 - Web UK repository working tree dirty: yes
 - Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
@@ -25,7 +25,7 @@ This is static evidence: an OpenAPI match or test reference does not prove runti
 - Unique OpenAPI-omitted helpers without direct API-client assertions: 1
 - API source SHA-256: `e1a879b7ad64fb8cc1d4cccf6897a6c96ea663aacc4bff653920288ad443b994`
 - Laravel OpenAPI SHA-256: `35f8c33ee2f5d892f07768b3980e636e6df55bbe074006e649f9dfab4a8f147f`
-- Laravel API routes SHA-256: `f01c5a1a7a1d27a852b69f6ee0d98d625424dbaa30431ea111ee1920c25c491b`
+- Laravel API routes SHA-256: `61aeab62d442cfad6508b398d40308b7410bea62b74f20b470f8cd77e360e8c8`
 
 The JSON companion contains the full request/response, status/error, redirect, side-effect, cleanup, Laravel implementation, consumer, and test fields.
 

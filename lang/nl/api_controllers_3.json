@@ -154,6 +154,7 @@
     "group_member_rejected": "Uw verzoek om lid te worden van {{group}} is afgewezen",
     "group_approved": "Uw groep is goedgekeurd!",
     "group_member_removed": "U bent verwijderd uit {{group}}",
+    "idea_removed": "Uw idee ‘{{title}}’ is verwijderd door een moderator.",
     "insurance_verified": "Uw verzekeringscertificaat is geverifieerd!",
     "insurance_rejected": "Uw verzekeringscertificaat is niet goedgekeurd. Neem contact op met de ondersteuning voor details.",
     "report_resolved": "Uw melding is beoordeeld en opgelost.",

@@ -258,6 +258,31 @@ class AdminReportsController extends BaseApiController
     }
 
     /**
+     * Whether the caller may delete what this report is about, from the report.
+     * Only an idea or a comment on one: other content has its own moderation page.
+     * Below admin tier nobody deletes their own words, or a comment on their own
+     * idea. A dismissed report said that nothing was wrong.
+     *
+     * @param array<string,mixed> $target
+     */
+    private function callerMayRemoveContent(object $report, array $target): bool
+    {
+        if (
+            !in_array($report->target_type, ['challenge_idea', 'challenge_idea_comment'], true)
+            || !isset($target['target_idea_id'])
+            || $report->status === 'dismissed'
+        ) {
+            return false;
+        }
+
+        return $this->callerIsAdminTier() || !in_array(
+            (int) $this->getUserId(),
+            [$target['target_author_id'] ?? null, $target['target_idea_author_id'] ?? null],
+            true
+        );
+    }
+
+    /**
      * Shape a report row for the API, merging resolved target metadata.
      *
      * @param array<string,array<string,mixed>> $targets Keyed "{target_type}:{target_id}"
@@ -287,6 +312,7 @@ class AdminReportsController extends BaseApiController
             'target_exists' => $target['target_exists'] ?? true,
             'target_words_kept' => (string) ($report->target_snapshot ?? '') !== '',
             'target_url' => $this->pageCallerCanOpen($report, $target),
+            'can_remove_content' => $this->callerMayRemoveContent($report, $target),
             'reason' => $report->reason,
             'category' => $report->category ?? null,
             'status' => $report->status,
@@ -439,6 +465,114 @@ class AdminReportsController extends BaseApiController
         }
 
         return $this->respondWithData(['success' => true, 'message' => __('api_controllers_1.admin_reports.report_dismissed')]);
+    }
+
+    /**
+     * DELETE /api/v2/admin/reports/{id}/content
+     *
+     * Delete the reported idea, or the reported comment on an idea. The report
+     * stays open, with the words and their author, until it is closed.
+     */
+    public function removeContent(int $id): JsonResponse
+    {
+        $callerId = $this->requireBrokerOrAdmin();
+        $tenantId = $this->getTenantId();
+        $superAdmin = $this->isSuperAdmin();
+
+        $report = DB::table('reports')
+            ->where('id', $id)
+            ->when(!$superAdmin, fn ($query) => $query->where('tenant_id', $tenantId))
+            ->first(['id', 'status', 'tenant_id', 'reporter_id', 'target_type', 'target_id', 'target_author_id']);
+
+        if (!$report) {
+            return $this->respondWithError('NOT_FOUND', __('api.report_not_found'), null, 404);
+        }
+        if ($guard = $this->guardBrokerNotParty($report, $callerId)) return $guard;
+
+        $type = (string) $report->target_type;
+        if (!in_array($type, ['challenge_idea', 'challenge_idea_comment'], true)) {
+            return $this->respondWithError('INVALID_TYPE', __('api.invalid_type'), null, 400);
+        }
+        if ($report->status === 'dismissed') {
+            return $this->respondWithError('ALREADY_PROCESSED', __('api.report_already_status', ['status' => $report->status]), null, 400);
+        }
+
+        $isIdea = $type === 'challenge_idea';
+        $contentId = (int) $report->target_id;
+        $reportTenantId = (int) $report->tenant_id;
+        $target = ReportTargetResolver::resolveMany([$report])["{$type}:{$contentId}"] ?? [];
+        $gone = fn () => $this->respondWithError('NOT_FOUND', __($isIdea ? 'api.idea_not_found' : 'api.comment_not_found'), null, 404);
+
+        if (!isset($target['target_idea_id'])) {
+            return $gone();
+        }
+        if (!$this->callerMayRemoveContent($report, $target)) {
+            return $this->respondWithError('AUTH_INSUFFICIENT_PERMISSIONS', __('api.broker_cannot_moderate_own_content'), null, 403);
+        }
+
+        // In the content's own community: a platform administrator may be in another.
+        $removed = TenantContext::runForTenant(
+            $reportTenantId,
+            static fn (): bool => app(IdeationChallengeService::class)->removeReported($type, $contentId)
+        );
+        if (!$removed) {
+            return $gone();
+        }
+
+        ActivityLog::log(
+            $callerId,
+            $isIdea ? 'delete_reported_idea' : 'delete_reported_idea_comment',
+            ($isIdea ? "Deleted idea #{$contentId}" : "Deleted comment #{$contentId} on idea #{$target['target_idea_id']}")
+                . " after report ID {$id}" . ($superAdmin ? " (tenant {$reportTenantId})" : '')
+        );
+
+        $authorId = (int) ($target['target_author_id'] ?? 0);
+        if ($authorId > 0 && $authorId !== $callerId) {
+            $this->tellAuthorOfRemoval($authorId, $reportTenantId, $isIdea ? (string) $target['target_label'] : null);
+        }
+
+        return $this->respondWithData(['success' => true]);
+    }
+
+    /**
+     * Tell the author, in their own language, that a moderator removed their idea
+     * or comment, and by email why and how to contest it — as for a post or an
+     * ordinary comment. Who reported it is never said.
+     */
+    private function tellAuthorOfRemoval(int $authorId, int $tenantId, ?string $ideaTitle): void
+    {
+        try {
+            TenantContext::runForTenant($tenantId, static function () use ($authorId, $tenantId, $ideaTitle): void {
+                $author = DB::table('users')->where('id', $authorId)->where('tenant_id', $tenantId)
+                    ->first(['email', 'preferred_language']);
+                if (!$author) {
+                    return;
+                }
+
+                LocaleContext::withLocale($author, static function () use ($author, $authorId, $tenantId, $ideaTitle): void {
+                    $message = $ideaTitle !== null
+                        ? __('api_controllers_3.admin_bells.idea_removed', ['title' => $ideaTitle])
+                        : __('api_controllers_3.admin_bells.comment_removed');
+                    Notification::createNotification($authorId, $message, null, 'moderation', true);
+                    \App\Services\NotificationDispatcher::fanOutPush($authorId, 'moderation', $message, '/notifications');
+
+                    if (empty($author->email)) {
+                        return;
+                    }
+                    $contentType = __('emails_misc.content_enforcement.' . ($ideaTitle !== null ? 'type_content' : 'type_comment'));
+                    $html = \App\Core\EmailTemplateBuilder::make()
+                        ->theme('danger')
+                        ->title($message)
+                        ->paragraph(__('emails_misc.content_enforcement.body', ['content_type' => $contentType]))
+                        ->button(__('emails_misc.content_enforcement.cta'), \App\Core\EmailTemplateBuilder::tenantUrl('/help'))
+                        ->render();
+                    \App\Services\EmailDispatchService::sendRaw($author->email, $message, $html, null, null, null, 'moderation', ['tenant_id' => $tenantId]);
+                });
+            });
+        } catch (\Throwable $e) {
+            // The content is gone already: a failed notice must not read as a failed delete.
+            Log::warning('AdminReportsController::removeContent author notice failed: ' . $e->getMessage());
+        }
     }
 
     /**

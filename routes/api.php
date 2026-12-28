@@ -2572,6 +2572,7 @@ Route::withoutMiddleware('admin')->middleware('broker-or-admin')->group(function
     Route::get('/v2/admin/reports/{id}', [\App\Http\Controllers\Api\AdminReportsController::class, 'show']);
     Route::post('/v2/admin/reports/{id}/resolve', [\App\Http\Controllers\Api\AdminReportsController::class, 'resolve'])->middleware('throttle:nexus-route-60-per-1m');
     Route::post('/v2/admin/reports/{id}/dismiss', [\App\Http\Controllers\Api\AdminReportsController::class, 'dismiss'])->middleware('throttle:nexus-route-60-per-1m');
+    Route::delete('/v2/admin/reports/{id}/content', [\App\Http\Controllers\Api\AdminReportsController::class, 'removeContent'])->middleware('throttle:nexus-route-60-per-1m');
 });
 Route::middleware('feature:gamification')->group(function () {
 Route::get('/v2/admin/gamification/stats', [\App\Http\Controllers\Api\AdminGamificationController::class, 'stats']);

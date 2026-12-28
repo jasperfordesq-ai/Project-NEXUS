@@ -13,6 +13,7 @@ const {
   mockApi,
   mockToast,
   mockResolveReport,
+  mockRemoveContent,
   mockDismissReport,
   mockListTenants,
   mockUseApi,
@@ -31,6 +32,7 @@ const {
     warning: vi.fn(),
   };
   const mockResolveReport = vi.fn();
+  const mockRemoveContent = vi.fn();
   const mockDismissReport = vi.fn();
   const mockListTenants = vi.fn();
 
@@ -51,6 +53,7 @@ const {
     mockApi,
     mockToast,
     mockResolveReport,
+    mockRemoveContent,
     mockDismissReport,
     mockListTenants,
     mockUseApi,
@@ -75,6 +78,7 @@ vi.mock('@/hooks/usePageTitle', () => ({
 vi.mock('@/admin/api/adminApi', () => ({
   adminModeration: {
     resolveReport: mockResolveReport,
+    removeReportedContent: mockRemoveContent,
     dismissReport: mockDismissReport,
     getReports: vi.fn(),
     getReportStats: vi.fn(),
@@ -485,6 +489,58 @@ describe('ReportsManagement', () => {
     const post = await openDetails({ target_preview: 'Hidden post words', target_exists: false, target_words_kept: false });
     expect(post.drawer.getByText('Content removed')).toBeInTheDocument();
     expect(post.drawer.queryByText('Hidden post words')).toBeNull();
+  });
+
+  it('deletes a reported idea from the report, and leaves the report open to be closed', async () => {
+    const idea = makeReport({ content_type: 'challenge_idea', target_preview: 'Kept words', target_words_kept: true, target_url: '/ideation/3/ideas/9', can_remove_content: true });
+    mockUseApi.mockImplementation(((endpoint: string) => ({
+      data: endpoint?.includes('stats') ? makeStats() : [idea], isLoading: false, error: null,
+      execute: vi.fn(), refetch: vi.fn(), reset: vi.fn(), setData: vi.fn(),
+      loading: false, meta: { total_pages: 1, total: 1 },
+    })) as never);
+    mockRemoveContent.mockResolvedValueOnce({ success: true });
+    const { default: ReportsManagement } = await import('./ReportsManagement');
+    render(<ReportsManagement />);
+    fireEvent.click(await screen.findByRole('button', { name: /view details/i }));
+    const drawer = within(await screen.findByRole('dialog'));
+    fireEvent.click(drawer.getByRole('button', { name: 'Delete Idea' }));
+    expect(mockRemoveContent).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByTestId('confirm-ok'));
+    await waitFor(() => expect(mockRemoveContent).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('Idea deleted successfully'));
+    expect(mockResolveReport).not.toHaveBeenCalled();
+    expect(await screen.findByText(/The words below were kept when it was reported/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Idea' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^resolve/i }).length).toBeGreaterThan(0);
+  });
+
+  it('says a reported comment is already gone when somebody else deleted it first', async () => {
+    mockUseApi.mockImplementation(((endpoint: string) => ({
+      data: endpoint?.includes('stats') ? makeStats() : [makeReport({ content_type: 'challenge_idea_comment', can_remove_content: true, target_words_kept: true })],
+      isLoading: false, error: null, execute: vi.fn(), refetch: vi.fn(), reset: vi.fn(), setData: vi.fn(),
+      loading: false, meta: { total_pages: 1, total: 1 },
+    })) as never);
+    mockRemoveContent.mockResolvedValueOnce({ success: false, code: 'NOT_FOUND', error: 'We can\'t find that comment.' });
+    const { default: ReportsManagement } = await import('./ReportsManagement');
+    render(<ReportsManagement />);
+    fireEvent.click(await screen.findByRole('button', { name: /view details/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Comment' }));
+    fireEvent.click(await screen.findByTestId('confirm-ok'));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Content removed'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete Comment' })).toBeNull());
+  });
+
+  it('offers no delete button where the server does not allow it', async () => {
+    mockUseApi.mockImplementation(((endpoint: string) => ({
+      data: endpoint?.includes('stats') ? makeStats() : [makeReport({ content_type: 'challenge_idea', can_remove_content: false })],
+      isLoading: false, error: null, execute: vi.fn(), refetch: vi.fn(), reset: vi.fn(), setData: vi.fn(),
+      loading: false, meta: { total_pages: 1, total: 1 },
+    })) as never);
+    const { default: ReportsManagement } = await import('./ReportsManagement');
+    render(<ReportsManagement />);
+    fireEvent.click(await screen.findByRole('button', { name: /view details/i }));
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('button', { name: /^delete/i })).toBeNull();
   });
 
   it('renders the reported target preview and a View details action', async () => {

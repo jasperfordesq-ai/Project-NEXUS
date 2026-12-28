@@ -154,6 +154,7 @@
     "group_member_rejected": "Diúltaíodh do iarratas ar {{group}}",
     "group_approved": "Ceadaíodh do ghrúpa!",
     "group_member_removed": "Baineadh as {{group}} tú",
+    "idea_removed": "Bhain modaróir do smaoineamh “{{title}}”.",
     "insurance_verified": "Fíoraíodh do theastas árachais!",
     "insurance_rejected": "Níor ceadaíodh do theastas árachais. Déan teagmháil le tacaíocht le haghaidh sonraí.",
     "report_resolved": "Athbhreithníodh agus réitíodh do thuarascáil.",

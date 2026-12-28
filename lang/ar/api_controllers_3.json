@@ -154,6 +154,7 @@
     "group_member_rejected": "تم رفض طلبك للانضمام إلى {{group}}",
     "group_approved": "تمت الموافقة على مجموعتك!",
     "group_member_removed": "تمت إزالتك من {{group}}",
+    "idea_removed": "أزال أحد المشرفين فكرتك «{{title}}».",
     "insurance_verified": "تم التحقق من شهادة تأمينك!",
     "insurance_rejected": "لم تتم الموافقة على شهادة تأمينك. يرجى التواصل مع الدعم للاطلاع على التفاصيل.",
     "report_resolved": "تمت مراجعة بلاغك وحله.",

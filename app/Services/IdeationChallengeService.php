@@ -1261,24 +1261,75 @@ class IdeationChallengeService
         }
 
         try {
-            $deleted = DB::transaction(function () use ($id, $tenantId) {
-                DB::table('challenge_ideas')
-                    ->where('id', $id)
-                    ->whereIn('challenge_id', function ($q) use ($tenantId) {
-                        $q->select('id')->from('ideation_challenges')->where('tenant_id', $tenantId);
-                    })
-                    ->delete();
+            $this->eraseIdea($id, (int) $tenantId, $idea['image_url'] ?? null);
 
-                return true;
-            });
-            self::deletePhotoIfUnused($idea['image_url'] ?? null);
-
-            return $deleted;
+            return true;
         } catch (\Exception $e) {
             Log::error('IdeationChallengeService::deleteIdea error: ' . $e->getMessage());
             $this->errors[] = ['code' => 'SERVER_ERROR', 'message' => __('api.idea_delete_failed')];
             return false;
         }
+    }
+
+    /**
+     * Delete an idea, or a comment on one, that a coordinator has decided about
+     * after a report. The caller has checked that they may; this only makes sure
+     * it belongs to the current community. A coordinator need not be able to open
+     * the page: the author may have withdrawn the idea, or blocked them.
+     *
+     * @return bool False when it was already gone.
+     */
+    public function removeReported(string $type, int $id): bool
+    {
+        $tenantId = (int) TenantContext::getId();
+
+        if ($type === 'challenge_idea') {
+            $idea = DB::table('challenge_ideas as i')
+                ->join('ideation_challenges as ic', 'ic.id', '=', 'i.challenge_id')
+                ->where('i.id', $id)
+                ->where('ic.tenant_id', $tenantId)
+                ->first(['i.image_url']);
+
+            return $idea !== null && $this->eraseIdea($id, $tenantId, $idea->image_url);
+        }
+
+        $ideaId = DB::table('challenge_idea_comments as c')
+            ->join('challenge_ideas as i', 'i.id', '=', 'c.idea_id')
+            ->join('ideation_challenges as ic', 'ic.id', '=', 'i.challenge_id')
+            ->where('c.id', $id)
+            ->where('ic.tenant_id', $tenantId)
+            ->value('c.idea_id');
+
+        return $ideaId !== null && $this->eraseComment($id, (int) $ideaId);
+    }
+
+    /** Its comments, votes and attachments go with it (foreign keys). */
+    private function eraseIdea(int $id, int $tenantId, ?string $photo): bool
+    {
+        $deleted = DB::table('challenge_ideas')
+            ->where('id', $id)
+            ->whereIn('challenge_id', function ($q) use ($tenantId) {
+                $q->select('id')->from('ideation_challenges')->where('tenant_id', $tenantId);
+            })
+            ->delete();
+        self::deletePhotoIfUnused($photo);
+
+        return $deleted > 0;
+    }
+
+    private function eraseComment(int $commentId, int $ideaId): bool
+    {
+        return DB::transaction(function () use ($commentId, $ideaId): bool {
+            // Two people can press Delete at once: only the one who removed it counts it off.
+            if (DB::table('challenge_idea_comments')->where('id', $commentId)->delete() === 0) {
+                return false;
+            }
+            DB::table('challenge_ideas')
+                ->where('id', $ideaId)
+                ->update(['comments_count' => DB::raw('GREATEST(0, comments_count - 1)')]);
+
+            return true;
+        });
     }
 
     /**
@@ -1764,15 +1815,9 @@ class IdeationChallengeService
         }
 
         try {
-            return DB::transaction(function () use ($commentId, $comment) {
-                DB::table('challenge_idea_comments')->where('id', $commentId)->delete();
+            $this->eraseComment($commentId, (int) $comment->idea_id);
 
-                DB::table('challenge_ideas')
-                    ->where('id', $comment->idea_id)
-                    ->update(['comments_count' => DB::raw('GREATEST(0, comments_count - 1)')]);
-
-                return true;
-            });
+            return true;
         } catch (\Exception $e) {
             Log::error('IdeationChallengeService::deleteComment error: ' . $e->getMessage());
             $this->errors[] = ['code' => 'SERVER_ERROR', 'message' => __('api.comment_delete_failed')];

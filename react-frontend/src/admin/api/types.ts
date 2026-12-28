@@ -2633,6 +2633,8 @@ export interface AdminReport {
   target_words_kept?: boolean;
   /** Where staff can open the reported content; null when there is no page. */
   target_url?: string | null;
+  /** True when the caller may delete the reported idea or comment from the report. */
+  can_remove_content?: boolean;
   reason: string;
   /**
    * Member concern category (safeguarding_concern, harassment, inappropriate,

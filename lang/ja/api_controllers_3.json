@@ -154,6 +154,7 @@
     "group_member_rejected": "{{group}} への参加リクエストが却下されました",
     "group_approved": "あなたのグループが承認されました！",
     "group_member_removed": "{{group}} から削除されました",
+    "idea_removed": "あなたのアイデア「{{title}}」がモデレーターによって削除されました。",
     "insurance_verified": "保険証書が確認されました！",
     "insurance_rejected": "保険証書が承認されませんでした。詳細についてはサポートにお問い合わせください。",
     "report_resolved": "あなたの報告が確認され、解決されました。",

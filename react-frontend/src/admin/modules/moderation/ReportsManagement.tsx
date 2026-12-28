@@ -16,6 +16,7 @@ import AlertCircle from 'lucide-react/icons/circle-alert';
 import Flag from 'lucide-react/icons/flag';
 import Eye from 'lucide-react/icons/eye';
 import ShieldAlert from 'lucide-react/icons/shield-alert';
+import Trash2 from 'lucide-react/icons/trash-2';
 import { useTranslation } from 'react-i18next';
 import { useAdminPageMeta } from '../../AdminMetaContext';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -144,7 +145,7 @@ export default function ReportsManagement() {
   const [actionLoading, setActionLoading] = useState(false);
   const [detailReport, setDetailReport] = useState<AdminReport | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
-    type: 'resolve' | 'dismiss';
+    type: 'resolve' | 'dismiss' | 'remove';
     report: AdminReport;
   } | null>(null);
   const [tenants, setTenants] = useState<Array<{ id: number; name: string }>>([]);
@@ -206,8 +207,40 @@ export default function ReportsManagement() {
     setPage(1);
   };
 
+  // The report itself stays open: the drawer keeps showing it, with the words
+  // that were saved, so the coordinator can close it next.
+  const handleRemove = async (report: AdminReport) => {
+    setActionLoading(true);
+    try {
+      const response = await adminModeration.removeReportedContent(report.id);
+      if (response.success) {
+        toast.success(isIdeaReport(report)
+          ? t('moderation.idea_deleted_successfully')
+          : t('moderation.comment_deleted_successfully'));
+      } else {
+        toast.error(response.code === 'NOT_FOUND' ? t('moderation.target_removed') : t('moderation.action_failed'));
+      }
+      // Somebody else may have deleted it first.
+      if (response.success || response.code === 'NOT_FOUND') {
+        setDetailReport((open) => (open?.id === report.id
+          ? { ...open, target_exists: false, target_url: null, can_remove_content: false }
+          : open));
+      }
+      setConfirmAction(null);
+      execute();
+    } catch {
+      toast.error(t('moderation.an_error_occurred'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleAction = async () => {
     if (!confirmAction) return;
+    if (confirmAction.type === 'remove') {
+      await handleRemove(confirmAction.report);
+      return;
+    }
 
     setActionLoading(true);
     try {
@@ -412,6 +445,16 @@ export default function ReportsManagement() {
 
     return cells;
   };
+
+  const isIdeaReport = (report?: AdminReport) => report?.content_type === 'challenge_idea';
+  const removeLabel = (report?: AdminReport) =>
+    isIdeaReport(report) ? t('moderation.delete_idea') : t('moderation.delete_comment');
+  const confirmLabel = confirmAction?.type === 'remove'
+    ? removeLabel(confirmAction.report)
+    : confirmAction?.type === 'resolve' ? t('moderation.resolve_report') : t('moderation.dismiss_report');
+  const confirmMessage = confirmAction?.type === 'remove'
+    ? isIdeaReport(confirmAction.report) ? t('moderation.confirm_delete_idea') : t('moderation.confirm_delete_comment')
+    : confirmAction?.type === 'resolve' ? t('moderation.confirm_resolve_report') : t('moderation.confirm_dismiss_report');
 
   // Determine columns based on super admin status
   const columns = isSuperAdmin
@@ -651,14 +694,10 @@ export default function ReportsManagement() {
         isOpen={!!confirmAction}
         onClose={() => setConfirmAction(null)}
         onConfirm={handleAction}
-        title={confirmAction?.type === 'resolve' ? t('moderation.resolve_report') : t('moderation.dismiss_report')}
-        message={
-          confirmAction?.type === 'resolve'
-            ? t('moderation.confirm_resolve_report')
-            : t('moderation.confirm_dismiss_report')
-        }
-        confirmLabel={confirmAction?.type === 'resolve' ? t('moderation.resolve_report') : t('moderation.dismiss_report')}
-        confirmColor={confirmAction?.type === 'resolve' ? 'primary' : 'warning'}
+        title={confirmLabel}
+        message={confirmMessage}
+        confirmLabel={confirmLabel}
+        confirmColor={confirmAction?.type === 'remove' ? 'danger' : confirmAction?.type === 'resolve' ? 'primary' : 'warning'}
         isLoading={actionLoading}
       />
 
@@ -751,13 +790,27 @@ export default function ReportsManagement() {
                           {detailReport.target_preview || detailReport.target_label}
                         </p>
                       )}
-                      {detailReport.target_url && (
-                        <Link
-                          to={tenantPath(detailReport.target_url)}
-                          className="inline-flex min-h-11 items-center text-sm text-accent hover:underline"
-                        >
-                          {t('moderation.report_open_idea_page')}
-                        </Link>
+                      {(detailReport.target_url || detailReport.can_remove_content) && (
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          {detailReport.target_url && (
+                            <Link
+                              to={tenantPath(detailReport.target_url)}
+                              className="inline-flex min-h-11 items-center text-sm text-accent hover:underline"
+                            >
+                              {t('moderation.report_open_idea_page')}
+                            </Link>
+                          )}
+                          {detailReport.can_remove_content && (
+                            <Button
+                              size="sm"
+                              variant="danger-soft"
+                              startContent={<Trash2 aria-hidden="true" className="w-4 h-4" />}
+                              onPress={() => setConfirmAction({ type: 'remove', report: detailReport })}
+                            >
+                              {removeLabel(detailReport)}
+                            </Button>
+                          )}
+                        </div>
                       )}
                       {detailReport.target_author_name && (
                         <div className="flex items-center gap-3">

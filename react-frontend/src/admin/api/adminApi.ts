@@ -3479,6 +3479,10 @@ export const adminModeration = {
   dismissReport: (id: number) =>
     api.post<{ success: boolean }>(`/v2/admin/reports/${id}/dismiss`),
 
+  /** Delete the idea, or the comment on an idea, that a report is about. */
+  removeReportedContent: (id: number) =>
+    api.delete<{ success: boolean }>(`/v2/admin/reports/${id}/content`),
+
   getReportStats: () =>
     api.get<ModerationStats>('/v2/admin/reports/stats'),
 };

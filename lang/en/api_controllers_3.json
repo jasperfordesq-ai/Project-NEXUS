@@ -154,6 +154,7 @@
         "group_member_rejected": "Your request to join {{group}} was declined",
         "group_approved": "Your group has been approved!",
         "group_member_removed": "You have been removed from {{group}}",
+        "idea_removed": "Your idea “{{title}}” has been removed by a moderator.",
         "insurance_verified": "Your insurance certificate has been verified!",
         "insurance_rejected": "Your insurance certificate was not approved. Please contact support for details.",
         "report_resolved": "Your report has been reviewed and resolved.",

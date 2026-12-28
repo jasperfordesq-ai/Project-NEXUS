@@ -154,6 +154,7 @@
     "group_member_rejected": "Ihre Anfrage, {{group}} beizutreten, wurde abgelehnt",
     "group_approved": "Ihre Gruppe wurde genehmigt!",
     "group_member_removed": "Sie wurden aus {{group}} entfernt",
+    "idea_removed": "Ihre Idee „{{title}}“ wurde von einem Moderator entfernt.",
     "insurance_verified": "Ihr Versicherungszertifikat wurde verifiziert!",
     "insurance_rejected": "Ihr Versicherungszertifikat wurde nicht genehmigt. Bitte kontaktieren Sie den Support für Details.",
     "report_resolved": "Ihre Meldung wurde überprüft und gelöst.",

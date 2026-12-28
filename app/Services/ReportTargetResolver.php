@@ -320,6 +320,7 @@ class ReportTargetResolver
                 'u.avatar_url as author_avatar',
                 DB::raw(\App\Support\UserDisplayName::sql('u', 'author_name')),
                 'i.id as idea_id',
+                'i.user_id as idea_author_id',
                 'i.challenge_id',
             ]);
         if (!empty($tenantIds)) {
@@ -336,6 +337,7 @@ class ReportTargetResolver
                 'target_author_name' => $row->author_name ?: null,
                 'target_exists' => true,
                 'target_idea_id' => (int) $row->idea_id,
+                'target_idea_author_id' => (int) $row->idea_author_id,
                 'target_url' => "/ideation/{$row->challenge_id}/ideas/{$row->idea_id}",
             ];
         }
