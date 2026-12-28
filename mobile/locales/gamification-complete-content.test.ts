@@ -29,11 +29,9 @@ describe('complete mobile Irish Gamification catalogue', () => {
     const irishFlat = flatten(irish);
     const functionalInvariants = new Set([
       'xp',
+      'percent',
       'nexusScore.scoreValue',
-      'nexusScore.percent',
       'challenges.xpReward',
-      'challenges.progress',
-      'journeys.xpReward',
       'shop.xpCost',
     ]);
 

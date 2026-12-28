@@ -28,6 +28,7 @@ class GoalCheckinService
     {
         return DB::transaction(function () use ($goalId, $userId, $data): GoalCheckin {
             $goal = Goal::findOrFail($goalId);
+            $justCompleted = false;
             $progressPercent = $data['progress_percent'] ?? $data['progress_value'] ?? null;
             $progressPercent = $progressPercent === null ? null : min(100.0, max(0.0, (float) $progressPercent));
 
@@ -43,7 +44,8 @@ class GoalCheckinService
                 $target = (float) ($goal->target_value ?? 0);
                 if ($target > 0) {
                     $goal->current_value = CalculatedAmount::round(($target * $progressPercent) / 100);
-                    if ($progressPercent >= 100) {
+                    if ($progressPercent >= 100 && $goal->status !== 'completed') {
+                        $justCompleted = true;
                         $goal->status = 'completed';
                         $goal->completed_at = now();
                     }
@@ -63,6 +65,9 @@ class GoalCheckinService
             }
 
             $goal->save();
+            if ($justCompleted) {
+                app(GoalService::class)->awardCompletionXp($goalId, $userId);
+            }
 
             if (Schema::hasTable('goal_progress_history')) {
                 DB::table('goal_progress_history')->insert([

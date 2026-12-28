@@ -26,6 +26,18 @@ export interface Badge {
   claimed_at?: string | null;
   /** NOT sent by the API. Kept optional for callers that compute it themselves. */
   is_earned?: boolean;
+  badge_key?: string;
+  /** What it is for (`post`, `vol`, …). */
+  type?: string | null;
+  /** `false` on the badges still to earn, which are sent only when asked for. */
+  earned?: boolean;
+  is_showcased?: boolean | number;
+  /** How far along, out of `threshold`. Absent when it cannot be counted. */
+  progress?: number | null;
+  threshold?: number | null;
+  /** Where the words are in `badge_copy`. Absent when the community wrote its own. */
+  name_code?: string | null;
+  description_code?: string | null;
 }
 
 /**
@@ -50,6 +62,7 @@ export interface GamificationProfile {
   /** Absent from the response. Badges come from `GET /v2/gamification/badges`. */
   badges?: Badge[];
   badges_count?: number;
+  current_streak?: number;
   showcased_badges?: Badge[];
   /** Absent from the response; the leaderboard endpoint carries a member's rank. */
   rank?: number | null;
@@ -64,23 +77,20 @@ export interface GamificationProfile {
 }
 
 export interface LeaderboardEntry {
-  rank: number;
-  user: {
-    id: number;
-    name: string;
-    avatar: string | null;
-  };
+  position: number;
+  user: { id: number; name: string; avatar_url?: string | null };
   xp: number;
   level: number;
-  badges_count: number;
+  is_current_user?: boolean;
 }
 
 export interface LeaderboardResponse {
   data: LeaderboardEntry[];
   meta: {
-    total: number;
-    user_rank: number | null;
+    /** The reader's own place, also when it is further down than the rows sent. */
     your_position?: number | null;
+    total_entries?: number;
+    has_more?: boolean;
   };
 }
 
@@ -140,16 +150,12 @@ export interface BadgeCollection {
   id: number;
   name: string;
   description: string;
-  badges: {
-    badge_key: string;
-    name: string;
-    icon: string | null;
-    earned: boolean;
-  }[];
+  badges: (Pick<Badge, 'name' | 'icon' | 'description' | 'name_code' | 'description_code'> & { key: string; earned: boolean })[];
   earned_count: number;
   total_count: number;
-  reward_xp: number;
-  completed: boolean;
+  /** XP for finishing it. */
+  bonus_xp?: number | null;
+  is_completed: boolean;
 }
 
 export interface ShopItem {
@@ -163,6 +169,10 @@ export interface ShopItem {
   can_purchase: boolean;
   user_purchases: number;
   stock_limit: number | null;
+  /** What is left of `stock_limit`; null when it never runs out. */
+  stock_remaining?: number | null;
+  /** How many one member may buy; null for as many as they like. */
+  per_user_limit?: number | null;
   is_active: boolean;
 }
 
@@ -195,6 +205,11 @@ export function getBadges(userId?: number): Promise<{ data: Badge[] }> {
     return api.get<{ data: Badge[] }>(`${API_V2}/gamification/badges`, { user_id: String(userId) });
   }
   return api.get<{ data: Badge[] }>(`${API_V2}/gamification/badges`);
+}
+
+/** The member's own badges, with the ones still to earn and how far along each is. */
+export function getMyBadges(): Promise<{ data: Badge[] }> {
+  return api.get<{ data: Badge[] }>(`${API_V2}/gamification/badges`, { include_locked: '1' });
 }
 
 /**

@@ -393,6 +393,49 @@ class GoalsControllerTest extends TestCase
             ->count());
     }
 
+    public function test_reaching_the_target_by_logging_progress_earns_the_completion_xp_once(): void
+    {
+        $user = $this->authenticatedUser(['xp' => 0]);
+        $goal = $this->createGoal(['user_id' => $user->id, 'status' => 'active', 'current_value' => 8, 'target_value' => 10]);
+
+        $this->apiPost("/v2/goals/{$goal->id}/progress", ['increment' => 2])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'completed');
+        $this->apiPost("/v2/goals/{$goal->id}/complete")->assertStatus(200);
+
+        $this->assertSame(1, DB::table('user_xp_log')
+            ->where('user_id', $user->id)->where('action', 'complete_goal')
+            ->where('source_reference', "goal:{$goal->id}")->count());
+        $this->assertNotNull(DB::table('goals')->where('id', $goal->id)->value('completed_at'));
+    }
+
+    public function test_a_check_in_at_one_hundred_percent_earns_the_completion_xp_once(): void
+    {
+        $user = $this->authenticatedUser(['xp' => 0]);
+        $goal = $this->createGoal(['user_id' => $user->id, 'status' => 'active', 'current_value' => 0, 'target_value' => 10]);
+
+        $this->apiPost("/v2/goals/{$goal->id}/checkins", ['progress_percent' => 100])->assertStatus(201);
+        $this->apiPost("/v2/goals/{$goal->id}/checkins", ['progress_percent' => 100])->assertStatus(201);
+
+        $this->assertSame('completed', DB::table('goals')->where('id', $goal->id)->value('status'));
+        $this->assertSame(1, DB::table('user_xp_log')
+            ->where('user_id', $user->id)->where('action', 'complete_goal')
+            ->where('source_reference', "goal:{$goal->id}")->count());
+    }
+
+    public function test_reopening_a_completed_goal_clears_its_completion_date(): void
+    {
+        $user = $this->authenticatedUser();
+        $goal = $this->createGoal(['user_id' => $user->id, 'status' => 'active', 'target_value' => 10]);
+        $this->apiPost("/v2/goals/{$goal->id}/complete")->assertStatus(200);
+
+        $this->apiPut("/v2/goals/{$goal->id}", ['status' => 'active'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'active');
+
+        $this->assertNull(DB::table('goals')->where('id', $goal->id)->value('completed_at'));
+    }
+
     public function test_generic_completed_update_uses_the_canonical_completion_transition(): void
     {
         $user = $this->authenticatedUser(['xp' => 0]);

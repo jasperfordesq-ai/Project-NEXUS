@@ -11,6 +11,7 @@ use App\I18n\LocaleContext;
 use App\Models\Goal;
 use App\Models\Notification;
 use App\Models\User;
+use App\Services\BlockUserService;
 use App\Services\GoalService;
 use App\Services\GoalCreationReceiptService;
 use App\Services\GoalCheckinService;
@@ -19,6 +20,7 @@ use App\Services\GoalTemplateService;
 use App\Services\GoalReminderService;
 use Illuminate\Http\JsonResponse;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
 
 /**
  * GoalsController — Eloquent-powered CRUD and progress tracking for member goals.
@@ -72,9 +74,17 @@ class GoalsController extends BaseApiController
 
     private function canViewGoal(Goal $goal, int $userId): bool
     {
-        return (bool) $goal->is_public
-            || (int) $goal->user_id === $userId
-            || (int) ($goal->mentor_id ?? 0) === $userId;
+        $ownerId = (int) $goal->user_id;
+        if ($ownerId === $userId) {
+            return true;
+        }
+        // F-785: a suspended owner, or a block either way, closes it to the other member.
+        if (! WithheldAuthor::mayOpen($ownerId, $userId, (int) $goal->tenant_id)
+            || BlockUserService::isBlockedEither($userId, $ownerId)) {
+            return false;
+        }
+
+        return (bool) $goal->is_public || (int) ($goal->mentor_id ?? 0) === $userId;
     }
 
     // -----------------------------------------------------------------
@@ -99,6 +109,7 @@ class GoalsController extends BaseApiController
         // If querying another user's goals, only show public
         if ($filters['user_id'] !== $userId) {
             $filters['visibility'] = 'public';
+            $filters['viewer_id'] = $userId;
         }
 
         $result = $this->goalService->getAll($filters);

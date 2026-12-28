@@ -1,87 +1,84 @@
 {
   "title": "Erfolge",
-  "subtitle": "Verfolge deine Stufe, Abzeichen, Serie und Stellung in der Gemeinschaft.",
-  "heroEyebrow": "Fortschritt der Gemeinschaft",
-  "xp": "{{xp}} EP",
   "level": "Stufe {{level}}",
-  "rank": "Rang #{{rank}}",
-  "unranked": "Nicht platziert",
-  "streak": "{{days}}-Tage-Serie",
-  "streakNone": "Keine aktive Serie",
-  "nextLevel": "{{xp}} EP bis zur nächsten Stufe",
-  "stats": {
-    "totalXp": "XP insgesamt",
-    "earnedBadges": "Verdiente Abzeichen",
-    "lockedBadges": "Gesperrte Abzeichen",
-    "rank": "Aktueller Rang",
-    "streak": "Serie"
-  },
   "badges": {
     "title": "Abzeichen",
-    "earned": "Errungen",
-    "locked": "Gesperrt",
-    "empty": "Noch keine Abzeichen."
+    "empty": "Noch keine Abzeichen.",
+    "count": "{{count}} Abzeichen",
+    "count_one": "{{count}} Abzeichen",
+    "count_other": "{{count}} Abzeichen",
+    "earned": "Verdient",
+    "toEarn": "Noch offen",
+    "all": "Alle",
+    "allEarned": "Sie haben alle Abzeichen verdient.",
+    "progress": "{{current}} von {{total}}"
   },
   "leaderboard": {
     "title": "Rangliste",
     "weekly": "Diese Woche",
     "monthly": "Diesen Monat",
     "allTime": "Gesamt",
-    "you": "Du",
+    "you": "Sie",
     "empty": "Noch keine Platzierungen.",
-    "badgesCount": "{{count}} Abzeichen",
-    "badgesCount_one": "{{count}} Abzeichen",
-    "badgesCount_other": "{{count}} Abzeichen",
     "showMore": "Mehr anzeigen",
     "showingTop": "Die besten {{count}} werden angezeigt",
     "showingTop_one": "Die besten {{count}} werden angezeigt",
-    "showingTop_other": "Die besten {{count}} werden angezeigt"
+    "showingTop_other": "Die besten {{count}} werden angezeigt",
+    "yourPosition": "Sie sind Nummer {{position}} von {{total}}"
   },
   "nexusScore": {
     "title": "Nexus-Score",
-    "eyebrow": "Reputationswert",
-    "subtitle": "Sieh dir die Signale an, die deinen Ruf in der Gemeinschaft prägen.",
-    "total": "Gesamtpunktzahl",
+    "subtitle": "Er zeigt, wie Sie sich in der Gemeinschaft einbringen.",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "{{percentile}}. Perzentil",
     "categoryScore": "{{score}} von {{max}}",
-    "percent": "{{percent}}%",
-    "insights": "Einblicke",
     "empty": "Noch kein Nexus-Score.",
-    "tierFallback": "Einsteiger"
+    "percentile": "Höher als bei {{percentile}} % der anderen Mitglieder",
+    "tiers": {
+      "novice": "Neuling",
+      "beginner": "Einsteiger",
+      "developing": "Im Aufbau",
+      "intermediate": "Mittelstufe",
+      "proficient": "Versiert",
+      "advanced": "Fortgeschritten",
+      "expert": "Expertenstufe",
+      "elite": "Elite",
+      "legendary": "Legendär"
+    },
+    "categories": {
+      "engagement": "Engagement in der Gemeinschaft",
+      "quality": "Qualität der Hilfe",
+      "volunteer": "Freiwilligenstunden",
+      "activity": "Aktivität auf der Plattform",
+      "badges": "Abzeichen und Erfolge",
+      "impact": "Soziale Wirkung"
+    }
   },
   "dailyReward": {
     "title": "Tägliche Belohnung",
-    "claimToday": "Heute {{xp}} XP abholen",
-    "comeBackTomorrow": "Komm morgen für {{xp}} XP zurück",
     "streak": "{{count}} Tage in Folge",
     "streak_one": "{{count}} Tage in Folge",
     "streak_other": "{{count}} Tage in Folge",
-    "claimReward": "Belohnung abholen",
-    "claiming": "Wird abgeholt",
-    "claimed": "Abgeholt",
-    "claimedTitle": "Belohnung abgeholt",
-    "claimedMessage": "Du hast {{xp}} XP verdient.",
-    "claimError": "Belohnung konnte nicht abgeholt werden."
+    "claimedMessage": "Sie haben {{xp}} XP erhalten.",
+    "claimError": "Belohnung konnte nicht abgeholt werden.",
+    "today": "Heute {{xp}} XP zum Abholen",
+    "tomorrow": "Abgeholt. Morgen gibt es wieder {{xp}} XP.",
+    "claim": "Abholen"
   },
   "challenges": {
     "title": "Herausforderungen",
     "empty": "Noch keine Herausforderungen.",
-    "active": "Aktive Herausforderungen",
-    "completed": "Abgeschlossene Herausforderungen",
-    "xpReward": "{{xp}} XP als Belohnung",
-    "progress": "{{current}} / {{target}}",
+    "xpReward": "{{xp}} XP",
     "claimXp": "{{xp}} XP abholen",
-    "claimed": "Abgeholt",
-    "claimedTitle": "Herausforderung abgeschlossen",
-    "claimedMessage": "Belohnung für die Herausforderung abgeholt.",
-    "claimError": "Die Belohnung für die Herausforderung konnte nicht abgeholt werden."
+    "claimError": "Die Belohnung für die Herausforderung konnte nicht abgeholt werden.",
+    "progress": "{{current}} von {{target}}",
+    "until": "Bis {{date}}",
+    "claimed": "{{xp}} XP abgeholt"
   },
   "journeys": {
     "title": "Entwicklungswege",
     "empty": "Noch keine Entwicklungswege.",
     "complete": "Abgeschlossen",
-    "xpReward": "{{xp}} XP als Belohnung",
+    "xpReward": "{{xp}} XP für alle",
     "badgesCollected": "{{earned}} von {{total}} Abzeichen"
   },
   "shop": {
@@ -93,28 +90,27 @@
     "owned": "Im Besitz",
     "unavailable": "Nicht verfügbar",
     "purchase": "Kaufen",
-    "buying": "Wird gekauft",
     "purchaseItem": "{{name}} kaufen",
     "purchaseComplete": "Kauf abgeschlossen",
-    "purchaseCompleteDescription": "{{name}} gehört jetzt dir.",
-    "notEnoughXp": "Nicht genügend XP",
-    "notEnoughXpDescription": "Du benötigst noch {{xp}} XP.",
+    "purchaseCompleteDescription": "{{name}} gehört jetzt Ihnen.",
     "purchaseError": "Der Artikel konnte nicht gekauft werden.",
     "confirmTitle": "XP ausgeben?",
-    "confirmMessage": "{{name}} kostet {{xp}} XP. Einmal ausgegeben, lassen sich die XP nicht zurückholen."
+    "confirmMessage": "{{name}} kostet {{xp}} XP. Einmal ausgegeben, lassen sich die XP nicht zurückholen.",
+    "soldOut": "Ausverkauft",
+    "notEnough": "Ihnen fehlen noch {{xp}} XP"
   },
   "showcase": {
-    "title": "Profil-Schaukasten",
-    "selectedCount": "{{count}} ausgewählt",
-    "save": "Speichern",
-    "saving": "Wird gespeichert",
-    "noBadgesEarned": "Noch keine Abzeichen verdient.",
-    "toggleBadge": "{{name}} auswählen oder abwählen",
-    "selected": "Ausgewählt",
-    "select": "Auswählen",
-    "updated": "Showcase aktualisiert",
-    "updatedDescription": "Dein Profil-Schaukasten wurde aktualisiert.",
-    "saveError": "Der Profil-Schaukasten konnte nicht gespeichert werden."
+    "updated": "Auswahl gespeichert",
+    "saveError": "Ihre Auswahl konnte nicht gespeichert werden.",
+    "choose": "Abzeichen zum Zeigen auswählen",
+    "help": "Wählen Sie bis zu 5 Abzeichen, die im Mitgliederverzeichnis neben Ihrem Namen erscheinen.",
+    "selectedCount": "{{count}} von 5 ausgewählt",
+    "shown": "Wird neben Ihrem Namen gezeigt"
   },
-  "sectionLoadFailed": "Dieser Teil konnte nicht geladen werden."
+  "sectionLoadFailed": "Dieser Teil konnte nicht geladen werden.",
+  "xp": "{{xp}} XP",
+  "percent": "{{percent}} %",
+  "tabsLabel": "Bereiche Ihrer Erfolge",
+  "xpToLevel": "Noch {{xp}} XP bis Stufe {{level}}",
+  "topLevel": "Sie haben die höchste Stufe erreicht"
 }

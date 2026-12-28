@@ -1,26 +1,17 @@
 {
   "title": "Logros",
-  "subtitle": "Consulta tu nivel, insignias, racha y posición en la comunidad.",
-  "heroEyebrow": "Progreso de la comunidad",
-  "xp": "{{xp}} PE",
   "level": "Nivel {{level}}",
-  "rank": "Puesto #{{rank}}",
-  "unranked": "Sin clasificar",
-  "streak": "Racha de {{days}} días",
-  "streakNone": "No hay ninguna racha activa",
-  "nextLevel": "{{xp}} PE para el siguiente nivel",
-  "stats": {
-    "totalXp": "XP totales",
-    "earnedBadges": "Insignias obtenidas",
-    "lockedBadges": "Insignias bloqueadas",
-    "rank": "Clasificación actual",
-    "streak": "Racha"
-  },
   "badges": {
     "title": "Insignias",
+    "empty": "Todavía no tienes insignias.",
+    "count": "{{count}} insignia",
+    "count_one": "{{count}} insignia",
+    "count_other": "{{count}} insignias",
     "earned": "Obtenidas",
-    "locked": "Bloqueadas",
-    "empty": "Todavía no tienes insignias."
+    "toEarn": "Por obtener",
+    "all": "Todas",
+    "allEarned": "Has obtenido todas las insignias.",
+    "progress": "{{current}} de {{total}}"
   },
   "leaderboard": {
     "title": "Clasificación",
@@ -29,59 +20,65 @@
     "allTime": "Todo el periodo",
     "you": "Tú",
     "empty": "Todavía no hay clasificaciones.",
-    "badgesCount": "{{count}} insignia",
-    "badgesCount_one": "{{count}} insignia",
-    "badgesCount_other": "{{count}} insignias",
     "showMore": "Mostrar más",
     "showingTop": "Se muestran los {{count}} primeros",
     "showingTop_one": "Se muestran los {{count}} primeros",
-    "showingTop_other": "Se muestran los {{count}} primeros"
+    "showingTop_other": "Se muestran los {{count}} primeros",
+    "yourPosition": "Eres el número {{position}} de {{total}}"
   },
   "nexusScore": {
     "title": "Puntuación Nexus",
-    "eyebrow": "Puntuación de reputación",
-    "subtitle": "Consulta las señales que determinan tu reputación en la comunidad.",
-    "total": "Puntuación total",
+    "subtitle": "Resume cómo participas en la comunidad.",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "Percentil {{percentile}}",
     "categoryScore": "{{score}} de {{max}}",
-    "percent": "{{percent}}%",
-    "insights": "Observaciones",
     "empty": "Todavía no hay puntuación Nexus.",
-    "tierFallback": "Principiante"
+    "percentile": "Más alta que la del {{percentile}} % de los demás miembros",
+    "tiers": {
+      "novice": "Novato",
+      "beginner": "Principiante",
+      "developing": "En desarrollo",
+      "intermediate": "Intermedio",
+      "proficient": "Competente",
+      "advanced": "Avanzado",
+      "expert": "Experto",
+      "elite": "Élite",
+      "legendary": "Legendario"
+    },
+    "categories": {
+      "engagement": "Participación en la comunidad",
+      "quality": "Calidad de la ayuda",
+      "volunteer": "Horas de voluntariado",
+      "activity": "Actividad en la plataforma",
+      "badges": "Insignias y logros",
+      "impact": "Impacto social"
+    }
   },
   "dailyReward": {
     "title": "Recompensa diaria",
-    "claimToday": "Consigue {{xp}} XP hoy",
-    "comeBackTomorrow": "Vuelve mañana para conseguir {{xp}} XP",
     "streak": "Racha de {{count}} días",
     "streak_one": "Racha de {{count}} día",
     "streak_other": "Racha de {{count}} días",
-    "claimReward": "Recoger recompensa",
-    "claiming": "Recogiendo",
-    "claimed": "Recogida",
-    "claimedTitle": "Recompensa recogida",
     "claimedMessage": "Has ganado {{xp}} XP.",
-    "claimError": "No se pudo recoger la recompensa."
+    "claimError": "No se pudo recoger la recompensa.",
+    "today": "{{xp}} XP para recoger hoy",
+    "tomorrow": "Recogida. Vuelve mañana para conseguir {{xp}} XP.",
+    "claim": "Recoger"
   },
   "challenges": {
     "title": "Retos",
     "empty": "Todavía no hay retos.",
-    "active": "Retos activos",
-    "completed": "Retos completados",
-    "xpReward": "{{xp}} XP de recompensa",
-    "progress": "{{current}} / {{target}}",
+    "xpReward": "{{xp}} XP",
     "claimXp": "Recoger {{xp}} XP",
-    "claimed": "Recompensa recogida",
-    "claimedTitle": "Reto completado",
-    "claimedMessage": "Recompensa del reto recogida.",
-    "claimError": "No se pudo recoger la recompensa del reto."
+    "claimError": "No se pudo recoger la recompensa del reto.",
+    "progress": "{{current}} de {{target}}",
+    "until": "Hasta el {{date}}",
+    "claimed": "{{xp}} XP recogidos"
   },
   "journeys": {
     "title": "Recorridos",
     "empty": "Todavía no hay recorridos.",
     "complete": "Completado",
-    "xpReward": "{{xp}} XP de recompensa",
+    "xpReward": "{{xp}} XP por completarlo",
     "badgesCollected": "{{earned}} de {{total}} insignias"
   },
   "shop": {
@@ -93,28 +90,27 @@
     "owned": "Adquirido",
     "unavailable": "No disponible",
     "purchase": "Comprar",
-    "buying": "Comprando",
     "purchaseItem": "Comprar {{name}}",
     "purchaseComplete": "Compra completada",
     "purchaseCompleteDescription": "{{name}} ya es tuyo.",
-    "notEnoughXp": "No tienes suficientes XP",
-    "notEnoughXpDescription": "Necesitas {{xp}} XP más.",
     "purchaseError": "No se pudo comprar el artículo.",
     "confirmTitle": "¿Gastar tus XP?",
-    "confirmMessage": "{{name}} cuesta {{xp}} XP. Una vez gastados, los XP no se pueden recuperar."
+    "confirmMessage": "{{name}} cuesta {{xp}} XP. Una vez gastados, los XP no se pueden recuperar.",
+    "soldOut": "Agotado",
+    "notEnough": "Te faltan {{xp}} XP"
   },
   "showcase": {
-    "title": "Escaparate del perfil",
-    "selectedCount": "{{count}} seleccionadas",
-    "save": "Guardar",
-    "saving": "Guardando",
-    "noBadgesEarned": "Todavía no has conseguido insignias.",
-    "toggleBadge": "Seleccionar o quitar {{name}}",
-    "selected": "Seleccionada",
-    "select": "Seleccionar",
-    "updated": "Escaparate actualizado",
-    "updatedDescription": "Se ha actualizado el escaparate de tu perfil.",
-    "saveError": "No se pudo guardar el escaparate."
+    "updated": "Selección guardada",
+    "saveError": "No se pudo guardar tu selección.",
+    "choose": "Elegir insignias para mostrar",
+    "help": "Elige hasta 5 insignias para mostrar junto a tu nombre en el directorio de miembros.",
+    "selectedCount": "{{count}} de 5 elegidas",
+    "shown": "Se muestra junto a tu nombre"
   },
-  "sectionLoadFailed": "No se ha podido cargar esta parte."
+  "sectionLoadFailed": "No se ha podido cargar esta parte.",
+  "xp": "{{xp}} XP",
+  "percent": "{{percent}} %",
+  "tabsLabel": "Apartados de tus logros",
+  "xpToLevel": "{{xp}} XP para el nivel {{level}}",
+  "topLevel": "Has alcanzado el nivel más alto"
 }

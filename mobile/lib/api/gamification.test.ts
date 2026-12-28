@@ -20,7 +20,8 @@ jest.mock('@/lib/constants', () => ({
 }));
 
 import { api } from '@/lib/api/client';
-import { claimChallengeReward, claimDailyReward, getBadgeCollections, getChallenges, getDailyRewardStatus, getGamificationProfile, getBadges, getLeaderboard, getNexusScore, getShopItems, purchaseShopItem, updateBadgeShowcase } from './gamification';
+import {
+  getMyBadges, claimChallengeReward, claimDailyReward, getBadgeCollections, getChallenges, getDailyRewardStatus, getGamificationProfile, getBadges, getLeaderboard, getNexusScore, getShopItems, purchaseShopItem, updateBadgeShowcase } from './gamification';
 import type { BadgeCollection, Challenge, DailyRewardStatus, GamificationProfile, Badge, LeaderboardResponse, NexusScoreData, ShopItem } from './gamification';
 
 const mockBadge: Badge = {
@@ -51,14 +52,13 @@ const mockProfile: GamificationProfile = {
 const mockLeaderboardResponse: LeaderboardResponse = {
   data: [
     {
-      rank: 1,
-      user: { id: 5, name: 'Top User', avatar: null },
+      position: 1,
+      user: { id: 5, name: 'Top User', avatar_url: null },
       xp: 1500,
       level: 10,
-      badges_count: 8,
     },
   ],
-  meta: { total: 50, user_rank: 12 },
+  meta: { total_entries: 50, your_position: 12, has_more: true },
 };
 
 const mockNexusScore: NexusScoreData = {
@@ -94,11 +94,11 @@ const mockCollection: BadgeCollection = {
   id: 7,
   name: 'Exchange Starter',
   description: 'Complete your first exchange journey.',
-  badges: [{ badge_key: 'first_exchange', name: 'First Exchange', icon: 'swap-horizontal', earned: true }],
+  badges: [{ key: 'first_exchange', name: 'First Exchange', description: 'Complete one', icon: 'swap-horizontal', earned: true }],
   earned_count: 1,
   total_count: 3,
-  reward_xp: 100,
-  completed: false,
+  bonus_xp: 100,
+  is_completed: false,
 };
 
 const mockShopItem: ShopItem = {
@@ -157,6 +157,12 @@ describe('getBadges', () => {
     expect(result.data[0].is_earned).toBe(true);
   });
 
+  it('asks for the badges still to earn as well, for the member themself', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [mockBadge] });
+    await getMyBadges();
+    expect(api.get).toHaveBeenCalledWith('/api/v2/gamification/badges', { include_locked: '1' });
+  });
+
   it('passes a target user id when loading another member badges', async () => {
     (api.get as jest.Mock).mockResolvedValue({ data: [mockBadge] });
     await getBadges(195);
@@ -172,7 +178,7 @@ describe('getLeaderboard', () => {
     const result = await getLeaderboard();
     expect(api.get).toHaveBeenCalledWith('/api/v2/gamification/leaderboard', { period: 'month', limit: '20' });
     expect(result.data).toHaveLength(1);
-    expect(result.meta.user_rank).toBe(12);
+    expect(result.meta.your_position).toBe(12);
   });
 
   it('passes weekly period when specified', async () => {
@@ -293,7 +299,7 @@ describe('getBadgeCollections', () => {
     const result = await getBadgeCollections();
 
     expect(api.get).toHaveBeenCalledWith('/api/v2/gamification/collections');
-    expect(result.data[0].badges[0].badge_key).toBe('first_exchange');
+    expect(result.data[0].badges[0].key).toBe('first_exchange');
   });
 });
 

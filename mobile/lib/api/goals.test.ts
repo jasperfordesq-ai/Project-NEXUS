@@ -27,7 +27,9 @@ import {
   getGoalTemplateCategories,
   getGoalTemplates,
   getGoals,
-  updateGoalProgress,
+  createGoalCheckin,
+  answerGoalBuddyRequest,
+  sendGoalBuddySupport,
   updateGoalStatus,
 } from './goals';
 import type { GoalsResponse, Goal } from './goals';
@@ -54,7 +56,7 @@ describe('getGoals', () => {
   it('calls the correct endpoint with no cursor on first page', async () => {
     (api.get as jest.Mock).mockResolvedValue(mockGoalsResponse);
     const result = await getGoals(null);
-    expect(api.get).toHaveBeenCalledWith('/api/v2/goals', {});
+    expect(api.get).toHaveBeenCalledWith('/api/v2/goals', { per_page: '100' });
     expect(result.data).toHaveLength(1);
     expect(result.meta.has_more).toBe(false);
   });
@@ -62,7 +64,7 @@ describe('getGoals', () => {
   it('includes cursor when provided', async () => {
     (api.get as jest.Mock).mockResolvedValue(mockGoalsResponse);
     await getGoals('cursor-goals-1');
-    expect(api.get).toHaveBeenCalledWith('/api/v2/goals', { cursor: 'cursor-goals-1' });
+    expect(api.get).toHaveBeenCalledWith('/api/v2/goals', { per_page: '100', cursor: 'cursor-goals-1' });
   });
 
   it('omits cursor when null', async () => {
@@ -85,8 +87,8 @@ describe('createGoal', () => {
 
   it('sends POST to the correct endpoint with required title', async () => {
     (api.post as jest.Mock).mockResolvedValue({ data: mockGoal });
-    const result = await createGoal({ title: 'Give 10 hours this month' });
-    expect(api.post).toHaveBeenCalledWith('/api/v2/goals', { title: 'Give 10 hours this month' });
+    const result = await createGoal({ title: 'Give 10 hours this month', is_public: false });
+    expect(api.post).toHaveBeenCalledWith('/api/v2/goals', { title: 'Give 10 hours this month', is_public: false });
     expect(result.data.id).toBe(1);
   });
 
@@ -95,24 +97,27 @@ describe('createGoal', () => {
     await createGoal({
       title: 'New Goal',
       description: 'Some description',
-      target_hours: 20,
-      due_date: '2026-03-31',
+      target_value: 20,
+      deadline: '2026-03-31',
+      is_public: true,
     });
     expect(api.post).toHaveBeenCalledWith('/api/v2/goals', {
       title: 'New Goal',
       description: 'Some description',
-      target_hours: 20,
-      due_date: '2026-03-31',
+      target_value: 20,
+      deadline: '2026-03-31',
+      is_public: true,
     });
   });
 
   it('binds a durable operation key in both the header and body', async () => {
     (api.post as jest.Mock).mockResolvedValue({ data: mockGoal });
 
-    await createGoal({ title: 'One durable goal' }, 'goal-operation-123');
+    await createGoal({ title: 'One durable goal', is_public: false }, 'goal-operation-123');
 
     expect(api.post).toHaveBeenCalledWith('/api/v2/goals', {
       title: 'One durable goal',
+      is_public: false,
       idempotency_key: 'goal-operation-123',
     }, { headers: { 'Idempotency-Key': 'goal-operation-123' } });
   });
@@ -151,52 +156,34 @@ describe('goal templates', () => {
     expect(result.data).toContain('community');
   });
 
-  it('creates a goal from a template', async () => {
-    (api.post as jest.Mock).mockResolvedValue({ data: mockGoal });
-
-    const result = await createGoalFromTemplate(4);
-
-    expect(api.post).toHaveBeenCalledWith('/api/v2/goals/from-template/4', {});
-    expect(result.data.id).toBe(mockGoal.id);
-  });
-
   it('binds a template creation key in both the header and body', async () => {
     (api.post as jest.Mock).mockResolvedValue({ data: mockGoal });
 
-    await createGoalFromTemplate(4, 'template-operation-123');
+    await createGoalFromTemplate(4, { title: 'Mine', is_public: false }, 'template-operation-123');
 
     expect(api.post).toHaveBeenCalledWith('/api/v2/goals/from-template/4', {
+      title: 'Mine',
+      is_public: false,
       idempotency_key: 'template-operation-123',
     }, { headers: { 'Idempotency-Key': 'template-operation-123' } });
   });
 });
 
-describe('updateGoalProgress', () => {
-  beforeEach(() => { jest.clearAllMocks(); });
+describe('check-ins and buddies', () => {
+  beforeEach(() => { jest.clearAllMocks(); (api.post as jest.Mock).mockResolvedValue({ data: {} }); });
 
-  it('sends the observed and desired values with the relative increment', async () => {
-    (api.post as jest.Mock).mockResolvedValue({ data: { ...mockGoal, progress_hours: 4.5 } });
-
-    await updateGoalProgress(1, 1.5, 3, 4.5);
-
-    expect(api.post).toHaveBeenCalledWith('/api/v2/goals/1/progress', {
-      increment: 1.5,
-      expected_current_value: 3,
-      desired_current_value: 4.5,
-    });
+  it('uses the address of each', async () => {
+    await createGoalCheckin(1, { progress_percent: 40, mood: 'good' });
+    expect(api.post).toHaveBeenLastCalledWith('/api/v2/goals/1/checkins', { progress_percent: 40, mood: 'good' });
+    await answerGoalBuddyRequest(1, 6, 'decline');
+    expect(api.post).toHaveBeenLastCalledWith('/api/v2/goals/1/buddy-requests/6/decline');
+    await sendGoalBuddySupport(1, 'nudge');
+    expect(api.post).toHaveBeenLastCalledWith('/api/v2/goals/1/buddy/nudge', { type: 'nudge' });
   });
 });
 
 describe('updateGoalStatus', () => {
   beforeEach(() => { jest.clearAllMocks(); });
-
-  it('sends PUT to the correct endpoint with completed status', async () => {
-    const completedGoal: Goal = { ...mockGoal, status: 'completed' };
-    (api.put as jest.Mock).mockResolvedValue({ data: completedGoal });
-    const result = await updateGoalStatus(1, 'completed');
-    expect(api.put).toHaveBeenCalledWith('/api/v2/goals/1', { status: 'completed' });
-    expect(result.data.status).toBe('completed');
-  });
 
   it('sends PUT to the correct endpoint with abandoned status', async () => {
     const abandonedGoal: Goal = { ...mockGoal, status: 'abandoned' };

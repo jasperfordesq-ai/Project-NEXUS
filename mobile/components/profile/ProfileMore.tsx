@@ -9,6 +9,7 @@ import { Accordion, Surface } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
 import BadgeIcon from '@/components/gamification/BadgeIcon';
+import { useBadgeCopy } from '@/lib/gamification/useBadgeCopy';
 import { EventLinkRow, EventSection } from '@/components/events/EventSection';
 import { Ionicons } from '@/components/ui/Icon';
 import NativePressable from '@/components/ui/NativePressable';
@@ -104,6 +105,7 @@ export function ProfileAchievements({ achievements, isOwn }: { achievements: Non
   const { t } = useTranslation('members');
   const theme = useTheme();
   const primary = usePrimaryColor();
+  const { badgeName, badgeDescription } = useBadgeCopy();
   const { profile, badges } = achievements;
   const showcased = (profile?.showcased_badges ?? []) as MemberBadge[];
   const visible = (showcased.length > 0 ? showcased : badges).slice(0, BADGES_SHOWN);
@@ -128,11 +130,11 @@ export function ProfileAchievements({ achievements, isOwn }: { achievements: Non
         <Accordion.Content className="px-4 pb-4">
           <View className="gap-3">
             {visible.length > 0 ? visible.map((badge) => (
-              <View key={String(badge.id ?? badge.badge_key ?? badge.name)} accessible accessibilityLabel={[badge.name, badge.description].filter(Boolean).join('. ')} className="flex-row items-center gap-3">
+              <View key={String(badge.id ?? badge.badge_key ?? badge.name)} accessible accessibilityLabel={[badgeName(badge), badgeDescription(badge)].filter(Boolean).join('. ')} className="flex-row items-center gap-3">
                 <View className="w-8 items-center"><BadgeIcon icon={badge.icon ?? badge.badge_key} size={24} color={primary} /></View>
                 <View className="min-w-0 flex-1">
-                  <Text className="text-base font-medium" style={{ color: theme.text }}>{badge.name}</Text>
-                  {badge.description ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{badge.description}</Text> : null}
+                  <Text className="text-base font-medium" style={{ color: theme.text }}>{badgeName(badge)}</Text>
+                  {badgeDescription(badge) ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{badgeDescription(badge)}</Text> : null}
                 </View>
               </View>
             )) : <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('profile.noBadges')}</Text>}

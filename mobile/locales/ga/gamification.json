@@ -1,26 +1,20 @@
 {
   "title": "Éachtaí",
-  "subtitle": "Coinnigh súil ar do leibhéal, do shuaitheantais, do shraith agus do sheasamh sa phobal.",
-  "heroEyebrow": "Dul chun cinn sa phobal",
-  "xp": "{{xp}} XP",
   "level": "Leibhéal {{level}}",
-  "rank": "Rangú #{{rank}}",
-  "unranked": "Gan rangú",
-  "streak": "Sraith {{days}} lá",
-  "streakNone": "Níl aon tsraith ghníomhach ann",
-  "nextLevel": "{{xp}} XP go dtí an chéad leibhéal eile",
-  "stats": {
-    "totalXp": "XP iomlán",
-    "earnedBadges": "Suaitheantais ghnóthaithe",
-    "lockedBadges": "Suaitheantais faoi ghlas",
-    "rank": "Rangú reatha",
-    "streak": "Sraith"
-  },
   "badges": {
-    "title": "Suaitheantas",
+    "title": "Suaitheantais",
+    "empty": "Níl aon suaitheantas agat fós.",
+    "count": "{{count}} suaitheantas",
+    "count_one": "{{count}} suaitheantas",
+    "count_two": "{{count}} shuaitheantas",
+    "count_few": "{{count}} shuaitheantas",
+    "count_many": "{{count}} suaitheantas",
+    "count_other": "{{count}} suaitheantas",
     "earned": "Tuillte",
-    "locked": "Faoi ghlas",
-    "empty": "Níl aon suaitheantas agat fós."
+    "toEarn": "Le tuilleamh fós",
+    "all": "Gach ceann",
+    "allEarned": "Tá gach suaitheantas tuillte agat.",
+    "progress": "{{current}} as {{total}}"
   },
   "leaderboard": {
     "title": "Clárlista",
@@ -29,62 +23,65 @@
     "allTime": "Ó thús ama",
     "you": "Tusa",
     "empty": "Níl aon rangú ann fós.",
-    "badgesCount": "{{count}} suaitheantas",
-    "badgesCount_one": "{{count}} suaitheantas",
-    "badgesCount_two": "{{count}} shuaitheantas",
-    "badgesCount_few": "{{count}} shuaitheantas",
-    "badgesCount_many": "{{count}} suaitheantas",
-    "badgesCount_other": "{{count}} suaitheantas",
     "showMore": "Taispeáin tuilleadh",
     "showingTop": "Na {{count}} is airde á dtaispeáint",
     "showingTop_one": "Na {{count}} is airde á dtaispeáint",
-    "showingTop_other": "Na {{count}} is airde á dtaispeáint"
+    "showingTop_other": "Na {{count}} is airde á dtaispeáint",
+    "yourPosition": "Is tusa uimhir {{position}} as {{total}}"
   },
   "nexusScore": {
     "title": "Scór Nexus",
-    "eyebrow": "Scór clú",
-    "subtitle": "Féach ar na comharthaí a mhúnlaíonn do chlú sa phobal.",
-    "total": "Scór iomlán",
+    "subtitle": "Achoimre é ar an gcaoi a nglacann tú páirt sa phobal.",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "Níos airde ná {{percentile}}% de na baill eile",
     "categoryScore": "{{score}} as {{max}}",
-    "percent": "{{percent}}%",
-    "insights": "Léargais",
     "empty": "Níl Scór Nexus agat fós.",
-    "tierFallback": "Tosaitheoir"
+    "percentile": "Níos airde ná {{percentile}}% de na baill eile",
+    "tiers": {
+      "novice": "Núíosach",
+      "beginner": "Tosaitheoir",
+      "developing": "Ag forbairt",
+      "intermediate": "Meánleibhéal",
+      "proficient": "Inniúil",
+      "advanced": "Ardleibhéal",
+      "expert": "Saineolaí",
+      "elite": "Scoth",
+      "legendary": "Finscéalach"
+    },
+    "categories": {
+      "engagement": "Rannpháirtíocht sa phobal",
+      "quality": "Cáilíocht an chúnaimh",
+      "volunteer": "Uaireanta deonacha",
+      "activity": "Gníomhaíocht ar an ardán",
+      "badges": "Suaitheantais agus éachtaí",
+      "impact": "Tionchar sóisialta"
+    }
   },
   "dailyReward": {
     "title": "Luach saothair laethúil",
-    "claimToday": "Éiligh {{xp}} XP inniu",
-    "comeBackTomorrow": "Fill amárach le haghaidh {{xp}} XP",
     "streak": "Sraith {{count}} lá",
     "streak_one": "Sraith {{count}} lá",
     "streak_other": "Sraith {{count}} lá",
-    "claimReward": "Éiligh an luach saothair",
-    "claiming": "Á éileamh",
-    "claimed": "Éilithe",
-    "claimedTitle": "Luach saothair éilithe",
     "claimedMessage": "Ghnóthaigh tú {{xp}} XP.",
-    "claimError": "Níorbh fhéidir an luach saothair a éileamh."
+    "claimError": "Níorbh fhéidir an luach saothair a éileamh.",
+    "today": "{{xp}} XP le héileamh inniu",
+    "tomorrow": "Éilithe. Fill amárach le haghaidh {{xp}} XP.",
+    "claim": "Éiligh"
   },
   "challenges": {
     "title": "Dúshláin",
     "empty": "Níl aon dúshlán ann fós.",
-    "active": "Dúshláin ghníomhacha",
-    "completed": "Dúshláin chríochnaithe",
     "xpReward": "{{xp}} XP",
-    "progress": "{{current}} / {{target}}",
     "claimXp": "Éiligh {{xp}} XP",
-    "claimed": "Éilithe",
-    "claimedTitle": "Luach saothair an dúshláin éilithe",
-    "claimedMessage": "Éilíodh luach saothair an dúshláin.",
-    "claimError": "Níorbh fhéidir luach saothair an dúshláin a éileamh."
+    "claimError": "Níorbh fhéidir luach saothair an dúshláin a éileamh.",
+    "progress": "{{current}} as {{target}}",
+    "until": "Go dtí {{date}}",
+    "claimed": "{{xp}} XP éilithe"
   },
   "journeys": {
     "title": "Turais",
     "empty": "Níl aon turas ann fós.",
     "complete": "Críochnaithe",
-    "xpReward": "{{xp}} XP",
+    "xpReward": "{{xp}} XP astu uile",
     "badgesCollected": "Suaitheantais: {{earned}} as {{total}}"
   },
   "shop": {
@@ -96,28 +93,27 @@
     "owned": "Faoi do sheilbh",
     "unavailable": "Níl sé ar fáil",
     "purchase": "Ceannaigh",
-    "buying": "Á cheannach",
     "purchaseItem": "Ceannaigh {{name}}",
     "purchaseComplete": "Ceannach críochnaithe",
     "purchaseCompleteDescription": "Is leatsa {{name}}.",
-    "notEnoughXp": "Níl go leor XP agat",
-    "notEnoughXpDescription": "Tá {{xp}} XP eile de dhíth ort.",
     "purchaseError": "Níorbh fhéidir an mhír a cheannach.",
     "confirmTitle": "Caith do XP?",
-    "confirmMessage": "Cosnaíonn {{name}} {{xp}} XP. Nuair a bheidh siad caite, ní féidir an XP a fháil ar ais."
+    "confirmMessage": "Cosnaíonn {{name}} {{xp}} XP. Nuair a bheidh siad caite, ní féidir an XP a fháil ar ais.",
+    "soldOut": "Díolta amach",
+    "notEnough": "Tá {{xp}} XP eile de dhíth ort"
   },
   "showcase": {
-    "title": "Taispeántas próifíle",
-    "selectedCount": "{{count}} roghnaithe",
-    "save": "Sábháil",
-    "saving": "Á shábháil",
-    "noBadgesEarned": "Níor gnóthaíodh aon suaitheantas fós.",
-    "toggleBadge": "Athraigh roghnú {{name}}",
-    "selected": "Roghnaithe",
-    "select": "Roghnaigh",
-    "updated": "Nuashonraíodh an taispeántas",
-    "updatedDescription": "Nuashonraíodh taispeántas do phróifíle.",
-    "saveError": "Níorbh fhéidir an taispeántas a shábháil."
+    "updated": "Sábháladh do rogha",
+    "saveError": "Níorbh fhéidir do rogha a shábháil.",
+    "choose": "Roghnaigh suaitheantais le taispeáint",
+    "help": "Roghnaigh suas le 5 shuaitheantas le taispeáint in aice le d’ainm in eolaire na mball.",
+    "selectedCount": "{{count}} as 5 roghnaithe",
+    "shown": "Le feiceáil in aice le d’ainm"
   },
-  "sectionLoadFailed": "Níorbh fhéidir an chuid seo a lódáil."
+  "sectionLoadFailed": "Níorbh fhéidir an chuid seo a lódáil.",
+  "xp": "{{xp}} XP",
+  "percent": "{{percent}}%",
+  "tabsLabel": "Codanna de d’éachtaí",
+  "xpToLevel": "{{xp}} XP go leibhéal {{level}}",
+  "topLevel": "Tá an leibhéal is airde bainte amach agat"
 }

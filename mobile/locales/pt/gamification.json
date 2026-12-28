@@ -1,88 +1,85 @@
 {
   "title": "Conquistas",
-  "subtitle": "Acompanhe o seu nível, emblemas, sequência e posição na comunidade.",
-  "heroEyebrow": "Progresso na comunidade",
-  "xp": "{{xp}} XP",
   "level": "Nível {{level}}",
-  "rank": "Posição #{{rank}}",
-  "unranked": "Sem classificação",
-  "streak": "Série de {{days}} dias",
-  "streakNone": "Nenhuma sequência ativa",
-  "nextLevel": "{{xp}} XP para o próximo nível",
-  "stats": {
-    "totalXp": "XP totais",
-    "earnedBadges": "Emblemas obtidos",
-    "lockedBadges": "Emblemas bloqueados",
-    "rank": "Classificação atual",
-    "streak": "Sequência"
-  },
   "badges": {
     "title": "Distintivos",
+    "empty": "Ainda não tem distintivos.",
+    "count": "{{count}} distintivo",
+    "count_one": "{{count}} distintivo",
+    "count_other": "{{count}} distintivos",
     "earned": "Obtidos",
-    "locked": "Bloqueados",
-    "empty": "Ainda não tens distintivos."
+    "toEarn": "Por obter",
+    "all": "Todos",
+    "allEarned": "Já obteve todos os distintivos.",
+    "progress": "{{current}} de {{total}}"
   },
   "leaderboard": {
     "title": "Classificação",
     "weekly": "Esta semana",
     "monthly": "Este mês",
     "allTime": "Desde sempre",
-    "you": "Tu",
+    "you": "Você",
     "empty": "Ainda não há classificações.",
-    "badgesCount": "{{count}} distintivo",
-    "badgesCount_one": "{{count}} distintivo",
-    "badgesCount_other": "{{count}} distintivos",
     "showMore": "Mostrar mais",
     "showingTop": "A mostrar os {{count}} primeiros",
     "showingTop_one": "A mostrar os {{count}} primeiros",
-    "showingTop_other": "A mostrar os {{count}} primeiros"
+    "showingTop_other": "A mostrar os {{count}} primeiros",
+    "yourPosition": "É o número {{position}} de {{total}}"
   },
   "nexusScore": {
     "title": "Pontuação do Nexus",
-    "eyebrow": "Pontuação de reputação",
-    "subtitle": "Veja os sinais que determinam a sua reputação na comunidade.",
-    "total": "Pontuação total",
+    "subtitle": "Resume a sua participação na comunidade.",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "Percentil {{percentile}}",
     "categoryScore": "{{score}} de {{max}}",
-    "percent": "{{percent}}%",
-    "insights": "Observações",
     "empty": "Ainda não existe uma pontuação Nexus.",
-    "tierFallback": "Principiante"
+    "percentile": "Mais alta do que a de {{percentile}}% dos outros membros",
+    "tiers": {
+      "novice": "Novato",
+      "beginner": "Principiante",
+      "developing": "Em desenvolvimento",
+      "intermediate": "Intermédio",
+      "proficient": "Proficiente",
+      "advanced": "Avançado",
+      "expert": "Especialista",
+      "elite": "Elite",
+      "legendary": "Lendário"
+    },
+    "categories": {
+      "engagement": "Envolvimento na comunidade",
+      "quality": "Qualidade da ajuda",
+      "volunteer": "Horas de voluntariado",
+      "activity": "Atividade na plataforma",
+      "badges": "Distintivos e conquistas",
+      "impact": "Impacto social"
+    }
   },
   "dailyReward": {
     "title": "Recompensa diária",
-    "claimToday": "Receber {{xp}} XP hoje",
-    "comeBackTomorrow": "Volte amanhã para receber {{xp}} XP",
     "streak": "{{count}} dias consecutivos",
     "streak_one": "{{count}} dia consecutivo",
     "streak_other": "{{count}} dias consecutivos",
-    "claimReward": "Receber recompensa",
-    "claiming": "A receber",
-    "claimed": "Recebida",
-    "claimedTitle": "Recompensa recebida",
     "claimedMessage": "Ganhou {{xp}} XP.",
-    "claimError": "Não foi possível receber a recompensa."
+    "claimError": "Não foi possível receber a recompensa.",
+    "today": "{{xp}} XP para receber hoje",
+    "tomorrow": "Recebida. Volte amanhã para receber {{xp}} XP.",
+    "claim": "Receber"
   },
   "challenges": {
     "title": "Desafios",
     "empty": "Ainda não há desafios.",
-    "active": "Desafios ativos",
-    "completed": "Desafios concluídos",
     "xpReward": "{{xp}} XP",
-    "progress": "{{current}} / {{target}}",
     "claimXp": "Receber {{xp}} XP",
-    "claimed": "Recompensa recebida",
-    "claimedTitle": "Desafio concluído",
-    "claimedMessage": "Recompensa do desafio recebida.",
-    "claimError": "Não foi possível receber a recompensa do desafio."
+    "claimError": "Não foi possível receber a recompensa do desafio.",
+    "progress": "{{current}} de {{target}}",
+    "until": "Até {{date}}",
+    "claimed": "{{xp}} XP recebidos"
   },
   "journeys": {
     "title": "Percursos",
     "empty": "Ainda não há percursos.",
     "complete": "Concluído",
-    "xpReward": "{{xp}} XP",
-    "badgesCollected": "{{earned}} de {{total}} emblemas"
+    "xpReward": "{{xp}} XP ao concluir",
+    "badgesCollected": "{{earned}} de {{total}} distintivos"
   },
   "shop": {
     "title": "Loja",
@@ -93,28 +90,27 @@
     "owned": "Adquirido",
     "unavailable": "Indisponível",
     "purchase": "Comprar",
-    "buying": "A comprar",
     "purchaseItem": "Comprar {{name}}",
     "purchaseComplete": "Compra concluída",
     "purchaseCompleteDescription": "{{name}} agora é seu.",
-    "notEnoughXp": "XP insuficientes",
-    "notEnoughXpDescription": "Precisa de mais {{xp}} XP.",
     "purchaseError": "Não foi possível comprar o artigo.",
     "confirmTitle": "Gastar os seus XP?",
-    "confirmMessage": "{{name}} custa {{xp}} XP. Depois de gastos, os XP não podem ser recuperados."
+    "confirmMessage": "{{name}} custa {{xp}} XP. Depois de gastos, os XP não podem ser recuperados.",
+    "soldOut": "Esgotado",
+    "notEnough": "Faltam-lhe {{xp}} XP"
   },
   "showcase": {
-    "title": "Montra do perfil",
-    "selectedCount": "{{count}} selecionados",
-    "save": "Guardar",
-    "saving": "A guardar",
-    "noBadgesEarned": "Ainda não obteve emblemas.",
-    "toggleBadge": "Selecionar ou desmarcar {{name}}",
-    "selected": "Selecionado",
-    "select": "Selecionar",
-    "updated": "Montra atualizada",
-    "updatedDescription": "A montra do seu perfil foi atualizada.",
-    "saveError": "Não foi possível guardar a montra."
+    "updated": "Escolha guardada",
+    "saveError": "Não foi possível guardar a escolha.",
+    "choose": "Escolher distintivos a mostrar",
+    "help": "Escolha até 5 distintivos para mostrar ao lado do seu nome no diretório de membros.",
+    "selectedCount": "{{count}} de 5 escolhidos",
+    "shown": "Mostrado ao lado do seu nome"
   },
-  "sectionLoadFailed": "Não foi possível carregar esta parte."
+  "sectionLoadFailed": "Não foi possível carregar esta parte.",
+  "xp": "{{xp}} XP",
+  "percent": "{{percent}}%",
+  "tabsLabel": "Secções das suas conquistas",
+  "xpToLevel": "{{xp}} XP até ao nível {{level}}",
+  "topLevel": "Atingiu o nível máximo"
 }

@@ -299,7 +299,7 @@ function getDetailTarget(item: FeedItemType) {
     case 'volunteer':
       return { pathname: '/(modals)/volunteering-detail', params: { id: String(item.id) }, labelKey: 'detail.volunteer' };
     case 'goal':
-      return { pathname: '/(modals)/goals', params: { id: String(item.id) }, labelKey: 'detail.goal' };
+      return { pathname: '/(modals)/goal-detail', params: { id: String(item.id) }, labelKey: 'detail.goal' };
     case 'review':
       return item.receiver ? { pathname: '/(modals)/member-profile', params: { id: String(item.receiver.id) }, labelKey: 'detail.profile' } : null;
     case 'blog':

@@ -1,105 +1,150 @@
 {
   "title": "Obiettivi",
-  "subtitle": "Imposta traguardi personali, monitora i progressi e mantieni visibile il tuo slancio.",
-  "heroEyebrow": "Progresso personale",
-  "confirmAbandon": "Sei sicuro di voler abbandonare questo obiettivo?",
-  "empty": "Nessun obiettivo ancora.",
   "addGoal": "Aggiungi obiettivo",
+  "actions": "Azioni dell’obiettivo",
   "percent": "{{percent}}%",
-  "momentumOn": "In crescita",
-  "momentumEmpty": "Pronto",
-  "buddy": "Amico: {{name}}",
+  "progress": "{{current}} su {{target}}",
+  "due": "Scadenza il {{date}}",
+  "overdueSince": "In ritardo dal {{date}}",
+  "buddy": "Compagno: {{name}}",
   "visibility": {
-    "public": "Pubblico"
-  },
-  "stats": {
-    "active": "Attivo",
-    "completed": "Completato",
-    "total": "Totale",
-    "momentum": "Slancio",
-    "averageProgress": "Progresso medio"
+    "public": "Pubblico",
+    "private": "Privato",
+    "publicHelp": "Pubblico: gli altri membri possono vedere questo obiettivo",
+    "privateHelp": "Privato: solo tu e il tuo compagno potete vedere questo obiettivo"
   },
   "status": {
     "active": "Attivo",
     "completed": "Completato",
     "abandoned": "Abbandonato"
   },
-  "progress": "{{current}} / {{target}} ore",
-  "noTarget": "{{current}} ore registrate",
-  "due": "Scadenza il {{date}}",
   "complete": "Segna come completato",
+  "completeTitle": "Segnare questo obiettivo come completato?",
+  "completeMessage": "L’avanzamento passerà al 100%.",
+  "completed": "Obiettivo completato. Complimenti!",
+  "reopen": "Riprendi",
   "abandon": "Abbandona",
-  "abandonTitle": "Abbandonare l'obiettivo?",
-  "abandonMessage": "Questa azione non può essere annullata.",
+  "abandonTitle": "Abbandonare questo obiettivo?",
+  "abandonMessage": "Potrai riprenderlo più avanti.",
+  "updateError": "Impossibile aggiornare l’obiettivo.",
   "noGoals": "Nessun obiettivo ancora",
   "noGoalsHint": "Crea il tuo primo obiettivo per iniziare a monitorare i tuoi progressi.",
-  "create": {
-    "title": "Nuovo obiettivo",
-    "subtitle": "Datti un obiettivo chiaro su cui lavorare.",
-    "close": "Chiudi il modulo dell’obiettivo",
-    "titleLabel": "Titolo dell'obiettivo",
+  "tabs": {
+    "label": "Quali obiettivi",
+    "mine": "I miei obiettivi",
+    "discover": "Scopri",
+    "buddying": "Quelli che sostengo"
+  },
+  "empty": {
+    "discoverTitle": "Nessun obiettivo da scoprire",
+    "discoverHint": "Qui compaiono gli obiettivi pubblici degli altri membri finché non hanno un compagno.",
+    "buddyingTitle": "Non sostieni ancora nessun obiettivo",
+    "buddyingHint": "Cerca in Scopri un obiettivo che vorresti sostenere."
+  },
+  "frequency": {
+    "none": "Nessuna frequenza",
+    "daily": "Ogni giorno",
+    "weekly": "Ogni settimana",
+    "biweekly": "Ogni 2 settimane",
+    "monthly": "Ogni mese"
+  },
+  "form": {
+    "titleLabel": "Titolo dell’obiettivo",
     "titlePlaceholder": "es. Aiutare 5 vicini",
     "descriptionLabel": "Descrizione (facoltativo)",
-    "descriptionPlaceholder": "Aggiungi un piccolo contesto o un primo passaggio.",
-    "targetHoursLabel": "Ore target (facoltativo)",
-    "targetPlaceholder": "ad es. 10",
+    "descriptionPlaceholder": "Un po’ di contesto o un primo passo.",
+    "targetLabel": "Numero da raggiungere (facoltativo)",
+    "targetPlaceholder": "es. 10",
+    "targetHelp": "Che cosa conti, ad esempio 10 ore o 5 visite. Lascia vuoto per contare in percentuale.",
+    "targetInvalid": "Inserisci un numero pari o superiore a 1.",
     "dueDateLabel": "Data di scadenza (facoltativo)",
+    "noDueDate": "Nessuna scadenza",
+    "clearDueDate": "Rimuovi la scadenza",
+    "checkins": "Ogni quanto farai un check-in?",
+    "makePublic": "Rendi pubblico",
+    "makePublicHelp": "Gli altri membri potranno vedere questo obiettivo e offrirsi come compagni."
+  },
+  "create": {
+    "title": "Nuovo obiettivo",
     "submit": "Crea obiettivo",
-    "error": "Impossibile creare l'obiettivo."
+    "error": "Impossibile creare l’obiettivo."
+  },
+  "edit": {
+    "title": "Modifica obiettivo"
+  },
+  "delete": {
+    "title": "Elimina obiettivo",
+    "confirm": "Eliminare «{{title}}»? Verranno eliminati anche i check-in e la cronologia. L’azione non può essere annullata.",
+    "error": "Impossibile eliminare l’obiettivo. Riprova."
+  },
+  "checkin": {
+    "title": "Check-in",
+    "reached": "A che punto sei, su {{target}}?",
+    "reachedPercent": "A che punto sei, in percentuale?",
+    "reachedInvalid": "Inserisci un numero da 0 a {{target}}.",
+    "mood": "Come ti senti?",
+    "note": "Nota (facoltativo)",
+    "notePlaceholder": "Come sta andando?",
+    "saved": "Check-in salvato",
+    "error": "Impossibile salvare il check-in. Riprova."
+  },
+  "mood": {
+    "great": "Benissimo",
+    "good": "Bene",
+    "okay": "Così così",
+    "struggling": "In difficoltà",
+    "motivated": "Con motivazione",
+    "grateful": "Con gratitudine"
   },
   "templates": {
-    "open": "Usa il modello",
+    "open": "Usa un modello",
     "title": "Modelli di obiettivo",
-    "subtitle": "Parti da una struttura collaudata e adattala man mano che procedi.",
     "loadError": "Impossibile caricare i modelli di obiettivo.",
     "empty": "Non sono ancora disponibili modelli.",
-    "emptyCategory": "Non sono disponibili modelli in questa categoria.",
     "allCategories": "Tutte",
-    "use": "Usa",
-    "useLabel": "Usa {{title}}",
-    "target": "Obiettivo: {{value}}",
-    "duration": "{{days}} giorni",
-    "createError": "Impossibile creare un obiettivo da questo modello."
+    "target": "Obiettivo: {{value}}"
   },
-  "updateError": "Impossibile aggiornare l'obiettivo.",
-  "details": "Dettagli",
+  "buddies": {
+    "offers": "Offerte di compagno",
+    "offersHint": "Questi membri si sono offerti di sostenere questo obiettivo. Nessuno diventa tuo compagno se non accetti.",
+    "accept": "Accetta",
+    "decline": "Rifiuta",
+    "acceptAria": "Accetta {{name}} come compagno",
+    "declineAria": "Rifiuta l’offerta di compagno di {{name}}",
+    "accepted": "Offerta di compagno accettata",
+    "declined": "Offerta di compagno rifiutata",
+    "error": "Non ha funzionato. Riprova.",
+    "offer": "Offriti come compagno",
+    "offerSent": "Offerta di compagno inviata",
+    "offered": "Offerta inviata. Diventerai compagno se il membro accetta.",
+    "youAre": "Sostieni questo obiettivo",
+    "encourage": "Incoraggia",
+    "nudge": "Invia promemoria",
+    "offerHelp": "Offri aiuto",
+    "sent": "Messaggio di sostegno inviato",
+    "sendError": "Impossibile inviare il tuo sostegno. Riprova.",
+    "recent": "Dal compagno"
+  },
   "detail": {
     "title": "Dettagli dell’obiettivo",
     "loadError": "Impossibile caricare questo obiettivo. Riprova.",
     "notFound": "Obiettivo non trovato",
     "notFoundHint": "Questo obiettivo potrebbe essere stato rimosso o non essere più disponibile.",
-    "insights": "In sintesi",
-    "progressUpdate": "Aggiorna avanzamento",
-    "progressIncrement": "Progresso da registrare",
-    "progressPlaceholder": "ad es. 1,5",
-    "saveProgress": "Salva avanzamento",
-    "saving": "Salvataggio...",
-    "progressError": "Impossibile aggiornare l’avanzamento. Riprova.",
+    "checkins": "Check-in",
+    "checkinCount": "Check-in finora",
+    "streak": "Check-in di fila",
+    "bestStreak": "Serie più lunga",
+    "nextCheckin": "Prossimo check-in",
+    "checkinDue": "Da fare ora",
     "reminder": "Promemoria",
-    "reminderOn": "Il promemoria è attivo per questo obiettivo.",
-    "reminderOff": "Non è impostato alcun promemoria per questo obiettivo.",
-    "enableReminder": "Attiva",
-    "disableReminder": "Disattiva",
+    "reminderQuestion": "Ricordami questo obiettivo",
+    "reminderOff": "No",
     "reminderError": "Impossibile aggiornare il promemoria. Riprova.",
     "nextReminder": "Prossimo promemoria: {{date}}",
     "milestones": "Traguardi",
-    "noMilestones": "Non è stato ancora generato alcun traguardo.",
     "completedOn": "Completato il {{date}}",
-    "pendingMilestone": "In attesa",
-    "history": "Cronologia dell’avanzamento",
-    "noHistory": "Ancora nessuna cronologia dell’avanzamento.",
-    "summary": {
-      "progress": "Avanzamento",
-      "checkins": "Aggiornamenti",
-      "streak": "Serie",
-      "milestones": "Traguardi"
-    },
-    "frequency": {
-      "daily": "Ogni giorno",
-      "weekly": "Ogni settimana",
-      "biweekly": "Ogni 2 settimane",
-      "monthly": "Ogni mese"
-    },
-    "progressCorrectionHint": "Metti un meno davanti per correggere un errore, ad esempio -1,5."
+    "pendingMilestone": "Non ancora raggiunto",
+    "history": "Cronologia",
+    "noHistory": "Ancora niente."
   }
 }

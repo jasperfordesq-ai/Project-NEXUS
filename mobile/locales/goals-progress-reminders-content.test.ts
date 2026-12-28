@@ -21,35 +21,15 @@ function flatten(value: Record<string, unknown>, prefix = ''): Map<string, strin
   return result;
 }
 
-describe('mobile Irish goal progress and reminders', () => {
+describe('mobile Irish goals', () => {
   it('does not fall back to English', () => {
     const englishFlat = flatten(english);
     const irishFlat = flatten(irish);
-    const reviewedPaths = new Set([
-      'details',
-      'detail.title',
-      'detail.loadError',
-      'detail.notFound',
-      'detail.notFoundHint',
-      'detail.insights',
-      'detail.progressUpdate',
-      'detail.progressIncrement',
-      'detail.progressPlaceholder',
-      'detail.saveProgress',
-      'detail.saving',
-      'detail.progressError',
-      'detail.reminder',
-      'detail.reminderOn',
-      'detail.reminderOff',
-      'detail.enableReminder',
-      'detail.disableReminder',
-      'detail.reminderError',
-      'detail.nextReminder',
-    ]);
-
-    for (const path of reviewedPaths) {
-      expect(irishFlat.get(path)).toBeDefined();
-      expect(irishFlat.get(path)).not.toBe(englishFlat.get(path));
+    for (const [path, words] of englishFlat) {
+      // A number and a percent sign are the same in both.
+      if (path === 'percent') continue;
+      expect([path, irishFlat.get(path)]).toEqual([path, expect.any(String)]);
+      expect([path, irishFlat.get(path)]).not.toEqual([path, words]);
     }
   });
 });

@@ -251,6 +251,15 @@ class FeedService
             ->where(fn ($q) => $q->where('feed_activity.source_type', '!=', 'listing')
                 ->orWhereExists(fn ($live) => ListingService::onlyVisible($live->selectRaw('1')->from('listings'), (int) $tenantId)
                     ->whereColumn('listings.id', 'feed_activity.source_id')))
+            // F-784: a goal keeps its feed row after its owner makes it private.
+            // The same rule as FeedItemTables::canViewGoal().
+            ->where(fn ($q) => $q->where('feed_activity.source_type', '!=', 'goal')
+                ->orWhereExists(fn ($goal) => $goal->selectRaw('1')->from('goals')
+                    ->whereColumn('goals.id', 'feed_activity.source_id')
+                    ->where('goals.tenant_id', $tenantId)
+                    ->where(fn ($open) => $open->where('goals.is_public', true)
+                        ->when($currentUserId, fn ($own) => $own->orWhere('goals.user_id', $currentUserId)
+                            ->orWhere('goals.mentor_id', $currentUserId)))))
             // O-383: nothing by a suspended or banned member, of any kind.
             ->when(! $showWithheld, fn ($q) => WithheldAuthor::exclude($q, 'feed_activity.user_id'))
             // Gamification milestones are not feed content — see EXCLUDED_SOURCE_TYPES.

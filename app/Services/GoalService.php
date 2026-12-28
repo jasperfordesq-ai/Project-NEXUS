@@ -15,6 +15,8 @@ use App\Models\GoalCheckin;
 use App\Models\User;
 use App\Models\UserXpLog;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Services\GoalMilestoneEmailService;
@@ -81,6 +83,9 @@ class GoalService
         } else {
             $query->where('is_public', true);
         }
+        if (! empty($filters['viewer_id'])) {
+            $this->onlyReachableOwners($query, (int) $filters['viewer_id']);
+        }
 
         if (! empty($filters['status']) && $filters['status'] !== 'all') {
             $query->where('status', $filters['status']);
@@ -108,6 +113,13 @@ class GoalService
         ];
     }
 
+    /** F-785: no goal of a suspended member, or of one with a block between them and the viewer. */
+    private function onlyReachableOwners(Builder $query, int $viewerId): void
+    {
+        WithheldAuthor::exclude($query, 'goals.user_id');
+        BlockUserService::applyBilateralExclusion($query, (int) TenantContext::getId(), $viewerId, 'goals.user_id');
+    }
+
     /**
      * Get public goals available for buddy offers (excludes user's own).
      */
@@ -122,6 +134,7 @@ class GoalService
             ->where('status', 'active')
             ->where('user_id', '!=', $userId)
             ->whereNull('mentor_id');
+        $this->onlyReachableOwners($query, $userId);
 
         if ($cursor !== null && ($cid = base64_decode($cursor, true)) !== false) {
             $query->where('id', '<', (int) $cid);
@@ -268,6 +281,10 @@ class GoalService
         if (isset($data['target_value'])) {
             $goal->target_value = max(1, (float) $data['target_value']);
         }
+        if ($goal->status !== 'completed') {
+            // Reopened (or given up): it is no longer finished on any date.
+            $goal->completed_at = null;
+        }
         $goal->save();
         app(GoalProgressService::class)->syncMilestones($goal);
 
@@ -377,8 +394,15 @@ class GoalService
 
             $oldPercent = $target > 0 ? min(100.0, ($current / $target) * 100) : 0.0;
             $goal->current_value = $current + $increment;
-            if ($target > 0 && $goal->current_value >= $target) $goal->status = 'completed';
+            $justCompleted = $target > 0 && $goal->current_value >= $target && $goal->status !== 'completed';
+            if ($justCompleted) {
+                $goal->status = 'completed';
+                $goal->completed_at = now();
+            }
             $goal->save();
+            if ($justCompleted) {
+                $this->awardCompletionXp($id, $userId);
+            }
 
             $newPercent = $target > 0 ? min(100.0, ((float) $goal->current_value / $target) * 100) : 0.0;
             $this->recordHistory($goal, 'progress_update', __('api_controllers_3.goals.history_progress', [
@@ -419,6 +443,29 @@ class GoalService
         return $this->completeWithResult($id, $userId)['goal'];
     }
 
+    /**
+     * Pay the XP for finishing a goal, once per goal whichever way it was finished:
+     * marked complete, logged up to its target, or checked in at 100%.
+     */
+    public function awardCompletionXp(int $goalId, int $userId): void
+    {
+        $xpReference = 'goal:' . $goalId;
+        GamificationService::awardXP(
+            $userId,
+            GamificationService::XP_VALUES['complete_goal'],
+            'complete_goal',
+            'Completed a goal',
+            $xpReference,
+        );
+        if (! UserXpLog::query()
+            ->where('user_id', $userId)
+            ->where('action', 'complete_goal')
+            ->where('source_reference', $xpReference)
+            ->exists()) {
+            throw new \RuntimeException('Goal completion XP did not persist.');
+        }
+    }
+
     /** @return array{goal: Goal|null, replay: bool} */
     public function completeWithResult(int $id, int $userId): array
     {
@@ -444,21 +491,7 @@ class GoalService
             ], $userId);
             app(GoalProgressService::class)->syncMilestones($goal);
 
-            $xpReference = 'goal:' . $id;
-            GamificationService::awardXP(
-                $userId,
-                GamificationService::XP_VALUES['complete_goal'],
-                'complete_goal',
-                'Completed a goal',
-                $xpReference,
-            );
-            if (! UserXpLog::query()
-                ->where('user_id', $userId)
-                ->where('action', 'complete_goal')
-                ->where('source_reference', $xpReference)
-                ->exists()) {
-                throw new \RuntimeException('Goal completion XP did not persist.');
-            }
+            $this->awardCompletionXp($id, $userId);
 
             return ['goal' => $goal, 'replay' => false];
         });

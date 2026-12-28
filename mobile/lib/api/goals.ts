@@ -23,7 +23,13 @@ export interface Goal {
   is_public?: boolean;
   is_owner?: boolean;
   is_buddy?: boolean;
+  user_id?: number;
+  user_name?: string | null;
   buddy_name?: string | null;
+  /** The reader has offered to be the buddy and the owner has not answered. */
+  buddy_request_pending?: boolean;
+  /** Offers waiting for the owner's answer. Sent to the owner only. */
+  pending_buddy_requests_count?: number;
   streak_count?: number | null;
   best_streak_count?: number | null;
   progress_percentage?: number | string | null;
@@ -87,6 +93,26 @@ export interface GoalInsights {
   buddy_notes?: GoalBuddyNote[];
 }
 
+export type GoalMood = 'great' | 'good' | 'okay' | 'struggling' | 'motivated' | 'grateful';
+export type GoalCheckinFrequency = 'none' | GoalReminderFrequency;
+export type GoalBuddyAction = 'nudge' | 'encouragement' | 'offer_help';
+
+export interface GoalBuddyRequest {
+  id: number;
+  created_at: string;
+  requester: { id: number; name: string; avatar_url?: string | null };
+}
+
+/** What a member can set. `is_public` is always sent: left out, the server makes the goal public. */
+export interface GoalInput {
+  title: string;
+  description?: string;
+  target_value?: number;
+  deadline?: string | null;
+  is_public: boolean;
+  checkin_frequency?: GoalCheckinFrequency;
+}
+
 export type GoalReminderFrequency = 'daily' | 'weekly' | 'biweekly' | 'monthly';
 
 export interface GoalReminder {
@@ -105,7 +131,6 @@ export interface GoalTemplate {
   category?: string | null;
   target_value?: number | string | null;
   default_target_value?: number | string | null;
-  duration_days?: number | string | null;
   is_public?: boolean | number;
 }
 
@@ -120,15 +145,21 @@ export interface GoalTemplatesResponse {
 // ─── API Functions ────────────────────────────────────────────────────────────
 
 /**
- * GET /api/v2/goals
- * Returns cursor-paginated goals for the current user.
- *
- * @param cursor  Opaque cursor string from the previous page's meta, or null for the first page
+ * GET /api/v2/goals — the member's own goals. The most the server gives at once, because the
+ * list puts active goals first and can only do that for the ones it holds.
  */
 export function getGoals(cursor: string | null): Promise<GoalsResponse> {
-  const params: Record<string, string> = {};
-  if (cursor) params['cursor'] = cursor;
-  return api.get<GoalsResponse>(`${API_V2}/goals`, params);
+  return api.get<GoalsResponse>(`${API_V2}/goals`, { per_page: '100', ...(cursor ? { cursor } : {}) });
+}
+
+/** Other members' public goals that have no buddy yet. */
+export function getDiscoverGoals(cursor: string | null): Promise<GoalsResponse> {
+  return api.get<GoalsResponse>(`${API_V2}/goals/discover`, cursor ? { cursor } : {});
+}
+
+/** Goals the member is the buddy of. */
+export function getBuddyGoals(cursor: string | null): Promise<GoalsResponse> {
+  return api.get<GoalsResponse>(`${API_V2}/goals/mentoring`, cursor ? { cursor } : {});
 }
 
 export function getGoal(id: number): Promise<{ data: Goal }> {
@@ -139,14 +170,7 @@ export function getGoal(id: number): Promise<{ data: Goal }> {
  * POST /api/v2/goals
  * Creates a new goal for the current user.
  */
-export function createGoal(data: {
-  title: string;
-  description?: string;
-  target_hours?: number;
-  target_value?: number;
-  due_date?: string;
-  deadline?: string;
-}, idempotencyKey?: string): Promise<{ data: Goal }> {
+export function createGoal(data: GoalInput, idempotencyKey?: string): Promise<{ data: Goal }> {
   if (!idempotencyKey) return api.post<{ data: Goal }>(`${API_V2}/goals`, data);
   return api.post<{ data: Goal }>(`${API_V2}/goals`, {
     ...data, idempotency_key: idempotencyKey,
@@ -163,43 +187,56 @@ export function getGoalTemplateCategories(): Promise<{ data: string[] }> {
   return api.get<{ data: string[] }>(`${API_V2}/goals/templates/categories`);
 }
 
-export function createGoalFromTemplate(templateId: number, idempotencyKey?: string): Promise<{ data: Goal }> {
-  if (!idempotencyKey) return api.post<{ data: Goal }>(`${API_V2}/goals/from-template/${templateId}`, {});
+/** The template's own values unless the member changed them. */
+export function createGoalFromTemplate(templateId: number, data: GoalInput, idempotencyKey: string): Promise<{ data: Goal }> {
   return api.post<{ data: Goal }>(`${API_V2}/goals/from-template/${templateId}`, {
-    idempotency_key: idempotencyKey,
+    ...data, idempotency_key: idempotencyKey,
   }, { headers: { 'Idempotency-Key': idempotencyKey } });
 }
 
-/**
- * PATCH /api/v2/goals/{id}
- * Updates the status of a goal (complete or abandon).
- */
-export function updateGoalStatus(
-  id: number,
-  status: 'completed' | 'abandoned',
-): Promise<{ data: Goal }> {
+export function updateGoal(id: number, data: Partial<GoalInput>): Promise<{ data: Goal }> {
+  return api.put<{ data: Goal }>(`${API_V2}/goals/${id}`, data);
+}
+
+/** Give a goal up, or take it up again. Finishing one goes through `completeGoal`. */
+export function updateGoalStatus(id: number, status: 'active' | 'abandoned'): Promise<{ data: Goal }> {
   return api.put<{ data: Goal }>(`${API_V2}/goals/${id}`, { status });
+}
+
+export function deleteGoal(id: number): Promise<void> {
+  return api.delete<void>(`${API_V2}/goals/${id}`);
 }
 
 export function completeGoal(id: number): Promise<{ data: Goal & { idempotent_replay?: boolean } }> {
   return api.post<{ data: Goal & { idempotent_replay?: boolean } }>(`${API_V2}/goals/${id}/complete`);
 }
 
-export function updateGoalProgress(
+/** `progress_percent` is where the goal now stands, not what was added. */
+export function createGoalCheckin(
   id: number,
-  increment: number,
-  expectedCurrentValue?: number,
-  desiredCurrentValue?: number,
-): Promise<{ data: Goal & { idempotent_replay?: boolean } }> {
-  return api.post<{ data: Goal & { idempotent_replay?: boolean } }>(`${API_V2}/goals/${id}/progress`, {
-    increment,
-    ...(expectedCurrentValue === undefined ? {} : { expected_current_value: expectedCurrentValue }),
-    ...(desiredCurrentValue === undefined ? {} : { desired_current_value: desiredCurrentValue }),
-  });
+  data: { progress_percent?: number; mood?: GoalMood; note?: string },
+): Promise<{ data: { id: number } }> {
+  return api.post<{ data: { id: number } }>(`${API_V2}/goals/${id}/checkins`, data);
 }
 
-export function getGoalHistory(id: number): Promise<GoalHistoryResponse> {
-  return api.get<GoalHistoryResponse>(`${API_V2}/goals/${id}/history`);
+export function offerGoalBuddy(id: number): Promise<{ data: unknown }> {
+  return api.post<{ data: unknown }>(`${API_V2}/goals/${id}/buddy`);
+}
+
+export function getGoalBuddyRequests(id: number): Promise<{ data: GoalBuddyRequest[] }> {
+  return api.get<{ data: GoalBuddyRequest[] }>(`${API_V2}/goals/${id}/buddy-requests`);
+}
+
+export function answerGoalBuddyRequest(id: number, requestId: number, answer: 'accept' | 'decline'): Promise<{ data: unknown }> {
+  return api.post<{ data: unknown }>(`${API_V2}/goals/${id}/buddy-requests/${requestId}/${answer}`);
+}
+
+export function sendGoalBuddySupport(id: number, type: GoalBuddyAction): Promise<{ data: unknown }> {
+  return api.post<{ data: unknown }>(`${API_V2}/goals/${id}/buddy/nudge`, { type });
+}
+
+export function getGoalHistory(id: number, cursor: string | null = null): Promise<GoalHistoryResponse> {
+  return api.get<GoalHistoryResponse>(`${API_V2}/goals/${id}/history`, { per_page: '10', ...(cursor ? { cursor } : {}) });
 }
 
 export function getGoalInsights(id: number): Promise<{ data: GoalInsights }> {

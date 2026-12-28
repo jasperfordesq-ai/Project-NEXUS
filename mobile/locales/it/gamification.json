@@ -1,26 +1,17 @@
 {
   "title": "Traguardi",
-  "subtitle": "Segui il tuo livello, i badge, la serie e la posizione nella comunità.",
-  "heroEyebrow": "Progressi nella comunità",
-  "xp": "{{xp}} punti XP",
   "level": "Livello {{level}}",
-  "rank": "Posizione #{{rank}}",
-  "unranked": "Non classificato",
-  "streak": "Serie di {{days}} giorni",
-  "streakNone": "Nessuna serie attiva",
-  "nextLevel": "{{xp}} XP al prossimo livello",
-  "stats": {
-    "totalXp": "XP totali",
-    "earnedBadges": "Badge ottenuti",
-    "lockedBadges": "Badge bloccati",
-    "rank": "Posizione attuale",
-    "streak": "Serie"
-  },
   "badges": {
     "title": "Distintivi",
+    "empty": "Nessun distintivo ancora.",
+    "count": "{{count}} distintivo",
+    "count_one": "{{count}} distintivo",
+    "count_other": "{{count}} distintivi",
     "earned": "Ottenuti",
-    "locked": "Bloccati",
-    "empty": "Nessun distintivo ancora."
+    "toEarn": "Da ottenere",
+    "all": "Tutti",
+    "allEarned": "Hai ottenuto tutti i distintivi.",
+    "progress": "{{current}} su {{total}}"
   },
   "leaderboard": {
     "title": "Classifica",
@@ -29,92 +20,97 @@
     "allTime": "Di sempre",
     "you": "Tu",
     "empty": "Nessuna classifica ancora.",
-    "badgesCount": "{{count}} distintivo",
-    "badgesCount_one": "{{count}} distintivo",
-    "badgesCount_other": "{{count}} distintivi",
     "showMore": "Mostra altri",
     "showingTop": "Vengono mostrati i primi {{count}}",
     "showingTop_one": "Vengono mostrati i primi {{count}}",
-    "showingTop_other": "Vengono mostrati i primi {{count}}"
+    "showingTop_other": "Vengono mostrati i primi {{count}}",
+    "yourPosition": "Sei il numero {{position}} su {{total}}"
   },
   "nexusScore": {
     "title": "Punteggio Nexus",
-    "eyebrow": "Punteggio reputazione",
-    "subtitle": "Scopri i segnali che determinano la tua reputazione nella comunità.",
-    "total": "Punteggio totale",
+    "subtitle": "Riassume come partecipi alla comunità.",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "{{percentile}}° percentile",
     "categoryScore": "{{score}} su {{max}}",
-    "percent": "{{percent}}%",
-    "insights": "Osservazioni",
     "empty": "Ancora nessun punteggio Nexus.",
-    "tierFallback": "Principiante"
+    "percentile": "Più alto del {{percentile}}% degli altri membri",
+    "tiers": {
+      "novice": "Novizio",
+      "beginner": "Principiante",
+      "developing": "In crescita",
+      "intermediate": "Intermedio",
+      "proficient": "Competente",
+      "advanced": "Avanzato",
+      "expert": "Esperto",
+      "elite": "Élite",
+      "legendary": "Leggendario"
+    },
+    "categories": {
+      "engagement": "Partecipazione alla comunità",
+      "quality": "Qualità dell’aiuto",
+      "volunteer": "Ore di volontariato",
+      "activity": "Attività sulla piattaforma",
+      "badges": "Distintivi e traguardi",
+      "impact": "Impatto sociale"
+    }
   },
   "dailyReward": {
     "title": "Ricompensa giornaliera",
-    "claimToday": "Ottieni {{xp}} XP oggi",
-    "comeBackTomorrow": "Torna domani per ottenere {{xp}} XP",
     "streak": "Serie di {{count}} giorni",
     "streak_one": "Serie di {{count}} giorni",
     "streak_other": "Serie di {{count}} giorni",
-    "claimReward": "Ottieni ricompensa",
-    "claiming": "Un attimo",
-    "claimed": "Ottenuta",
-    "claimedTitle": "Ricompensa ottenuta",
     "claimedMessage": "Hai guadagnato {{xp}} XP.",
-    "claimError": "Impossibile ottenere la ricompensa."
+    "claimError": "Impossibile ottenere la ricompensa.",
+    "today": "{{xp}} XP da ottenere oggi",
+    "tomorrow": "Ottenuta. Torna domani per altri {{xp}} XP.",
+    "claim": "Ottieni"
   },
   "challenges": {
     "title": "Sfide",
     "empty": "Ancora nessuna sfida.",
-    "active": "Sfide attive",
-    "completed": "Sfide completate",
-    "xpReward": "{{xp}} punti XP",
-    "progress": "{{current}} / {{target}}",
+    "xpReward": "{{xp}} XP",
     "claimXp": "Ottieni {{xp}} XP",
-    "claimed": "Ricompensa ottenuta",
-    "claimedTitle": "Sfida completata",
-    "claimedMessage": "Ricompensa della sfida ottenuta.",
-    "claimError": "Impossibile ottenere la ricompensa della sfida."
+    "claimError": "Impossibile ottenere la ricompensa della sfida.",
+    "progress": "{{current}} su {{target}}",
+    "until": "Fino al {{date}}",
+    "claimed": "{{xp}} XP ottenuti"
   },
   "journeys": {
     "title": "Percorsi",
     "empty": "Ancora nessun percorso.",
     "complete": "Completato",
-    "xpReward": "{{xp}} punti XP",
-    "badgesCollected": "{{earned}} badge su {{total}}"
+    "xpReward": "{{xp}} XP al completamento",
+    "badgesCollected": "{{earned}} distintivi su {{total}}"
   },
   "shop": {
     "title": "Negozio",
     "yourBalance": "Saldo: {{xp}} XP",
     "empty": "Ancora nessun articolo nel negozio.",
-    "xpCost": "{{xp}} punti XP",
+    "xpCost": "{{xp}} XP",
     "stockLeft": "Ne restano {{count}}",
     "owned": "Posseduto",
     "unavailable": "Non disponibile",
     "purchase": "Acquista",
-    "buying": "Acquisto in corso",
     "purchaseItem": "Acquista {{name}}",
     "purchaseComplete": "Acquisto completato",
     "purchaseCompleteDescription": "{{name}} ora è tuo.",
-    "notEnoughXp": "XP insufficienti",
-    "notEnoughXpDescription": "Ti servono altri {{xp}} XP.",
     "purchaseError": "Impossibile acquistare l’articolo.",
     "confirmTitle": "Spendere i tuoi XP?",
-    "confirmMessage": "{{name}} costa {{xp}} XP. Una volta spesi, gli XP non possono essere recuperati."
+    "confirmMessage": "{{name}} costa {{xp}} XP. Una volta spesi, gli XP non possono essere recuperati.",
+    "soldOut": "Esaurito",
+    "notEnough": "Ti mancano {{xp}} XP"
   },
   "showcase": {
-    "title": "Vetrina del profilo",
-    "selectedCount": "{{count}} selezionati",
-    "save": "Salva",
-    "saving": "Salvataggio",
-    "noBadgesEarned": "Ancora nessun badge ottenuto.",
-    "toggleBadge": "Seleziona o deseleziona {{name}}",
-    "selected": "Selezionato",
-    "select": "Seleziona",
-    "updated": "Vetrina aggiornata",
-    "updatedDescription": "La vetrina del tuo profilo è stata aggiornata.",
-    "saveError": "Impossibile salvare la vetrina."
+    "updated": "Scelta salvata",
+    "saveError": "Impossibile salvare la scelta.",
+    "choose": "Scegli i distintivi da mostrare",
+    "help": "Scegli fino a 5 distintivi da mostrare accanto al tuo nome nell’elenco dei membri.",
+    "selectedCount": "{{count}} su 5 scelti",
+    "shown": "Mostrato accanto al tuo nome"
   },
-  "sectionLoadFailed": "Non è stato possibile caricare questa parte."
+  "sectionLoadFailed": "Non è stato possibile caricare questa parte.",
+  "xp": "{{xp}} XP",
+  "percent": "{{percent}}%",
+  "tabsLabel": "Sezioni dei tuoi traguardi",
+  "xpToLevel": "{{xp}} XP al livello {{level}}",
+  "topLevel": "Hai raggiunto il livello massimo"
 }

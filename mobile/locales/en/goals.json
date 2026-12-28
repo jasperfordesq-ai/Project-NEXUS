@@ -1,105 +1,150 @@
 {
   "title": "Goals",
-  "subtitle": "Set personal milestones, track progress, and keep your momentum visible.",
-  "heroEyebrow": "Personal progress",
-  "confirmAbandon": "Are you sure you want to abandon this goal?",
-  "empty": "No goals yet.",
   "addGoal": "Add goal",
+  "actions": "Goal actions",
   "percent": "{{percent}}%",
-  "momentumOn": "Building",
-  "momentumEmpty": "Ready",
+  "progress": "{{current}} of {{target}}",
+  "due": "Due {{date}}",
+  "overdueSince": "Overdue since {{date}}",
   "buddy": "Buddy: {{name}}",
   "visibility": {
-    "public": "Public"
-  },
-  "stats": {
-    "active": "Active",
-    "completed": "Completed",
-    "total": "Total",
-    "momentum": "Momentum",
-    "averageProgress": "Average progress"
+    "public": "Public",
+    "private": "Private",
+    "publicHelp": "Public: other members can see this goal",
+    "privateHelp": "Private: only you and your buddy can see this goal"
   },
   "status": {
     "active": "Active",
     "completed": "Completed",
-    "abandoned": "Abandoned"
+    "abandoned": "Given up"
   },
-  "progress": "{{current}} / {{target}} hrs",
-  "noTarget": "{{current}} hrs logged",
-  "due": "Due {{date}}",
   "complete": "Mark complete",
-  "abandon": "Abandon",
-  "abandonTitle": "Abandon goal?",
-  "abandonMessage": "This cannot be undone.",
+  "completeTitle": "Mark this goal complete?",
+  "completeMessage": "Its progress goes to 100%.",
+  "completed": "Goal completed. Well done!",
+  "reopen": "Start again",
+  "abandon": "Give up",
+  "abandonTitle": "Give up this goal?",
+  "abandonMessage": "You can start it again later.",
+  "updateError": "Failed to update goal.",
   "noGoals": "No goals yet",
   "noGoalsHint": "Create your first goal to start tracking your progress.",
-  "create": {
-    "title": "New Goal",
-    "subtitle": "Give yourself a clear target to work toward.",
-    "close": "Close goal form",
+  "tabs": {
+    "label": "Which goals",
+    "mine": "My goals",
+    "discover": "Discover",
+    "buddying": "Goals I support"
+  },
+  "empty": {
+    "discoverTitle": "No goals to discover",
+    "discoverHint": "Public goals from other members show here until they have a buddy.",
+    "buddyingTitle": "You are not supporting a goal yet",
+    "buddyingHint": "Look in Discover for a goal you would like to help with."
+  },
+  "frequency": {
+    "none": "No plan",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "biweekly": "Every 2 weeks",
+    "monthly": "Monthly"
+  },
+  "form": {
     "titleLabel": "Goal title",
     "titlePlaceholder": "e.g. Help 5 neighbours",
     "descriptionLabel": "Description (optional)",
-    "descriptionPlaceholder": "Add a little context or a first step.",
-    "targetHoursLabel": "Target hours (optional)",
+    "descriptionPlaceholder": "A little context, or a first step.",
+    "targetLabel": "Target number (optional)",
     "targetPlaceholder": "e.g. 10",
+    "targetHelp": "What you are counting, such as 10 hours or 5 visits. Leave it empty to count in percent.",
+    "targetInvalid": "Enter a number of 1 or more.",
     "dueDateLabel": "Due date (optional)",
+    "noDueDate": "No due date",
+    "clearDueDate": "Remove due date",
+    "checkins": "How often will you check in?",
+    "makePublic": "Make public",
+    "makePublicHelp": "Other members can see this goal and offer to be your buddy."
+  },
+  "create": {
+    "title": "New goal",
     "submit": "Create goal",
-    "error": "Could not create goal."
+    "error": "Failed to create goal."
+  },
+  "edit": {
+    "title": "Edit goal"
+  },
+  "delete": {
+    "title": "Delete goal",
+    "confirm": "Delete “{{title}}”? Its check-ins and history go too. This cannot be undone.",
+    "error": "The goal could not be deleted. Try again."
+  },
+  "checkin": {
+    "title": "Check in",
+    "reached": "Where are you now, out of {{target}}?",
+    "reachedPercent": "Where are you now, in percent?",
+    "reachedInvalid": "Enter a number from 0 to {{target}}.",
+    "mood": "How are you feeling?",
+    "note": "Note (optional)",
+    "notePlaceholder": "How is it going?",
+    "saved": "Check-in saved",
+    "error": "Your check-in could not be saved. Try again."
+  },
+  "mood": {
+    "great": "Great",
+    "good": "Good",
+    "okay": "Okay",
+    "struggling": "Struggling",
+    "motivated": "Motivated",
+    "grateful": "Grateful"
   },
   "templates": {
     "open": "Use template",
     "title": "Goal templates",
-    "subtitle": "Start from a proven structure and adjust it as you progress.",
     "loadError": "Could not load goal templates.",
     "empty": "No templates are available yet.",
-    "emptyCategory": "No templates are available in this category.",
     "allCategories": "All",
-    "use": "Use",
-    "useLabel": "Use {{title}}",
-    "target": "{{value}} target",
-    "duration": "{{days}} days",
-    "createError": "Could not create a goal from this template."
+    "target": "Target: {{value}}"
   },
-  "updateError": "Could not update goal.",
-  "details": "Details",
+  "buddies": {
+    "offers": "Buddy offers",
+    "offersHint": "These members have offered to support this goal. Nobody becomes your buddy unless you accept.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "acceptAria": "Accept {{name}} as your buddy",
+    "declineAria": "Decline the buddy offer from {{name}}",
+    "accepted": "Buddy offer accepted",
+    "declined": "Buddy offer declined",
+    "error": "That did not work. Try again.",
+    "offer": "Offer to be a buddy",
+    "offerSent": "Buddy offer sent",
+    "offered": "Offer sent. You become the buddy if the member accepts.",
+    "youAre": "You are the buddy for this goal",
+    "encourage": "Encourage",
+    "nudge": "Send a nudge",
+    "offerHelp": "Offer help",
+    "sent": "Message of support sent",
+    "sendError": "Your support could not be sent. Try again.",
+    "recent": "From the buddy"
+  },
   "detail": {
-    "title": "Goal detail",
-    "loadError": "Could not load this goal. Please try again.",
+    "title": "Goal details",
+    "loadError": "Could not load this goal. Try again.",
     "notFound": "Goal not found",
     "notFoundHint": "This goal may have been removed or is no longer available.",
-    "insights": "Insights",
-    "progressUpdate": "Update progress",
-    "progressIncrement": "Progress to record",
-    "progressPlaceholder": "e.g. 1.5",
-    "saveProgress": "Save progress",
-    "saving": "Saving...",
-    "progressError": "Could not update progress. Please try again.",
+    "checkins": "Check-ins",
+    "checkinCount": "Check-ins so far",
+    "streak": "Check-ins in a row",
+    "bestStreak": "Most in a row",
+    "nextCheckin": "Next check-in",
+    "checkinDue": "Due now",
     "reminder": "Reminder",
-    "reminderOn": "Reminder is enabled for this goal.",
-    "reminderOff": "No reminder is set for this goal.",
-    "enableReminder": "Enable",
-    "disableReminder": "Disable",
-    "reminderError": "Could not update the reminder. Please try again.",
-    "nextReminder": "Next reminder {{date}}",
+    "reminderQuestion": "Remind me about this goal",
+    "reminderOff": "Off",
+    "reminderError": "Could not update the reminder. Try again.",
+    "nextReminder": "Next reminder: {{date}}",
     "milestones": "Milestones",
-    "noMilestones": "No milestones have been generated yet.",
     "completedOn": "Completed {{date}}",
-    "pendingMilestone": "Pending",
-    "history": "Progress history",
-    "noHistory": "No progress history yet.",
-    "summary": {
-      "progress": "Progress",
-      "checkins": "Check-ins",
-      "streak": "Streak",
-      "milestones": "Milestones"
-    },
-    "frequency": {
-      "daily": "Daily",
-      "weekly": "Weekly",
-      "biweekly": "Every 2 weeks",
-      "monthly": "Monthly"
-    },
-    "progressCorrectionHint": "Put a minus in front to correct a mistake, for example -1.5."
+    "pendingMilestone": "Not reached yet",
+    "history": "History",
+    "noHistory": "Nothing here yet."
   }
 }

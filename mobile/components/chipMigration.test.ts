@@ -92,7 +92,7 @@ describe('Chip migration onto the accessibility-aware wrapper', () => {
       'components/FeedItem.tsx',
       'components/ExchangeCard.tsx',
       'app/(modals)/exchange-requests.tsx',
-      'app/(modals)/goals.tsx',
+      'components/goals/GoalCard.tsx',
       'app/(modals)/goal-detail.tsx',
       'app/(modals)/federation.tsx',
       'app/(auth)/select-tenant.tsx',

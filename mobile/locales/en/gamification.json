@@ -1,26 +1,17 @@
 {
   "title": "Achievements",
-  "subtitle": "Track your level, badges, streak, and community standing.",
-  "heroEyebrow": "Community progress",
-  "xp": "{{xp}} XP",
   "level": "Level {{level}}",
-  "rank": "Rank #{{rank}}",
-  "unranked": "Unranked",
-  "streak": "{{days}}-day streak",
-  "streakNone": "No active streak",
-  "nextLevel": "{{xp}} XP to next level",
-  "stats": {
-    "totalXp": "Total XP",
-    "earnedBadges": "Earned badges",
-    "lockedBadges": "Locked badges",
-    "rank": "Current rank",
-    "streak": "Streak"
-  },
   "badges": {
     "title": "Badges",
+    "empty": "No badges yet.",
+    "count": "{{count}} badge",
+    "count_one": "{{count}} badge",
+    "count_other": "{{count}} badges",
     "earned": "Earned",
-    "locked": "Locked",
-    "empty": "No badges yet."
+    "toEarn": "Still to earn",
+    "all": "All",
+    "allEarned": "You have earned every badge.",
+    "progress": "{{current}} of {{total}}"
   },
   "leaderboard": {
     "title": "Leaderboard",
@@ -29,59 +20,65 @@
     "allTime": "All Time",
     "you": "You",
     "empty": "No rankings yet.",
-    "badgesCount": "{{count}} badge",
-    "badgesCount_one": "{{count}} badge",
-    "badgesCount_other": "{{count}} badges",
     "showMore": "Show more",
     "showingTop": "Showing the top {{count}}",
     "showingTop_one": "Showing the top {{count}}",
-    "showingTop_other": "Showing the top {{count}}"
+    "showingTop_other": "Showing the top {{count}}",
+    "yourPosition": "You are number {{position}} of {{total}}"
   },
   "nexusScore": {
     "title": "Nexus Score",
-    "eyebrow": "Reputation score",
-    "subtitle": "See the signals that shape your community reputation.",
-    "total": "Total score",
+    "subtitle": "It sums up how you take part in the community.",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "Higher than {{percentile}}% of other members",
     "categoryScore": "{{score}} of {{max}}",
-    "percent": "{{percent}}%",
-    "insights": "Insights",
     "empty": "No Nexus Score yet.",
-    "tierFallback": "Starter"
+    "percentile": "Higher than {{percentile}}% of other members",
+    "tiers": {
+      "novice": "Novice",
+      "beginner": "Beginner",
+      "developing": "Developing",
+      "intermediate": "Intermediate",
+      "proficient": "Proficient",
+      "advanced": "Advanced",
+      "expert": "Expert",
+      "elite": "Elite",
+      "legendary": "Legendary"
+    },
+    "categories": {
+      "engagement": "Community engagement",
+      "quality": "Quality of help",
+      "volunteer": "Volunteer hours",
+      "activity": "Activity on the platform",
+      "badges": "Badges and achievements",
+      "impact": "Social impact"
+    }
   },
   "dailyReward": {
     "title": "Daily reward",
-    "claimToday": "Claim {{xp}} XP today",
-    "comeBackTomorrow": "Come back tomorrow for {{xp}} XP",
     "streak": "{{count}} day streak",
     "streak_one": "{{count}} day streak",
     "streak_other": "{{count}} day streak",
-    "claimReward": "Claim reward",
-    "claiming": "Claiming",
-    "claimed": "Claimed",
-    "claimedTitle": "Reward claimed",
     "claimedMessage": "You earned {{xp}} XP.",
-    "claimError": "Could not claim reward."
+    "claimError": "Could not claim reward.",
+    "today": "{{xp}} XP to claim today",
+    "tomorrow": "Claimed. Come back tomorrow for {{xp}} XP.",
+    "claim": "Claim"
   },
   "challenges": {
     "title": "Challenges",
     "empty": "No challenges yet.",
-    "active": "Active challenges",
-    "completed": "Completed challenges",
     "xpReward": "{{xp}} XP",
-    "progress": "{{current}} / {{target}}",
     "claimXp": "Claim {{xp}} XP",
-    "claimed": "Claimed",
-    "claimedTitle": "Challenge claimed",
-    "claimedMessage": "Challenge reward claimed.",
-    "claimError": "Could not claim challenge."
+    "claimError": "Could not claim challenge.",
+    "progress": "{{current}} of {{target}}",
+    "until": "Until {{date}}",
+    "claimed": "{{xp}} XP claimed"
   },
   "journeys": {
     "title": "Journeys",
     "empty": "No journeys yet.",
     "complete": "Complete",
-    "xpReward": "{{xp}} XP",
+    "xpReward": "{{xp}} XP for all of them",
     "badgesCollected": "{{earned}} of {{total}} badges"
   },
   "shop": {
@@ -93,28 +90,27 @@
     "owned": "Owned",
     "unavailable": "Unavailable",
     "purchase": "Purchase",
-    "buying": "Buying",
     "purchaseItem": "Purchase {{name}}",
     "purchaseComplete": "Purchase complete",
     "purchaseCompleteDescription": "{{name}} is yours.",
-    "notEnoughXp": "Not enough XP",
-    "notEnoughXpDescription": "You need {{xp}} more XP.",
     "purchaseError": "Could not purchase item.",
     "confirmTitle": "Spend your XP?",
-    "confirmMessage": "{{name}} costs {{xp}} XP. Once spent, the XP cannot be returned."
+    "confirmMessage": "{{name}} costs {{xp}} XP. Once spent, the XP cannot be returned.",
+    "soldOut": "Sold out",
+    "notEnough": "You need {{xp}} more XP"
   },
   "showcase": {
-    "title": "Profile showcase",
-    "selectedCount": "{{count}} selected",
-    "save": "Save",
-    "saving": "Saving",
-    "noBadgesEarned": "No badges earned yet.",
-    "toggleBadge": "Toggle {{name}}",
-    "selected": "Selected",
-    "select": "Select",
-    "updated": "Showcase updated",
-    "updatedDescription": "Your profile showcase was updated.",
-    "saveError": "Could not save showcase."
+    "updated": "Your choice is saved",
+    "saveError": "Your choice could not be saved.",
+    "choose": "Choose badges to show",
+    "help": "Choose up to 5 badges to show beside your name in the members directory.",
+    "selectedCount": "{{count}} of 5 chosen",
+    "shown": "Shown beside your name"
   },
-  "sectionLoadFailed": "This part could not be loaded."
+  "sectionLoadFailed": "This part could not be loaded.",
+  "xp": "{{xp}} XP",
+  "percent": "{{percent}}%",
+  "tabsLabel": "Parts of your achievements",
+  "xpToLevel": "{{xp}} XP to level {{level}}",
+  "topLevel": "You have reached the top level"
 }

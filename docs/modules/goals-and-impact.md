@@ -84,9 +84,9 @@ Goal endpoints are defined in `routes/api.php` (`/v2/goals*`) and served by `Goa
 
 ### Public vs private
 
-- A goal is public when `is_public = true`. The list endpoint defaults to the caller's own goals, including private ones. Supplying another member's `user_id` forces the result to public goals only. Single-goal reads allow the owner, assigned buddy, or any authenticated member when the goal is public; other private reads return 403.
+- A goal is public when `is_public = true`. The list endpoint defaults to the caller's own goals, including private ones. Supplying another member's `user_id` forces the result to public goals only. Single-goal reads allow the owner, assigned buddy, or any authenticated member when the goal is public; other private reads return 403. Another member's goal is also closed, public or not, while the owner is suspended or banned or a block stands between the two (list, discovery and single reads).
 - Discovery (`getPublicForBuddy`) returns public, `active` goals without an existing mentor and excludes the requester. The buddy-write service itself checks public/no-mentor/not-self but does not independently require `status = active`, so callers must not treat discovery filtering as a write-side invariant.
-- Feed activity is recorded only for public goals.
+- Feed activity is recorded only for public goals. The feed also checks the goal itself when it is read, so a goal made private later leaves the feed for everybody but its owner and buddy.
 
 ### Progress, check-ins, and milestones
 
