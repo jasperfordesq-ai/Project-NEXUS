@@ -96,6 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Help guide: applying for a job.** It named a button that has since been renamed, and said your message is kept automatically. It now gives the new name and says to tick the box that keeps the message, in all eleven languages.
 - **Jobs: pay is shown exactly, in its own currency.** The job lists of both websites and the accessible job page rounded it, so a job paying €12.50 an hour read €13, and other pages wrote "EUR12.5 – EUR14 / per hour". It now reads "€12.50 – €14 per hour" on every job page, and no currency is assumed when none was chosen. The administrators' offers table showed every offer in whole euros, the employer's activity log and the AI job adviser had rounded dollars, and the public job feed and the market average were rounded too.
 - **Jobs: the last-hour interview reminder is emailed again.** The email log was searched by subject, which names only the job, so the reminder of the day before counted as this one, and an employer with two interviews for one job got one reminder email. Each interview, window and person now has its own key. The notification and the push were always sent.
 - **Jobs: interview emails say when the interview is**, on the community's clock, also when it is cancelled.
