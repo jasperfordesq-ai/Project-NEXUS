@@ -224,7 +224,8 @@
         <p class="govuk-body">{{ t("jobs.already_applied") }}</p>
       </div>
     {% else %}
-      {% if savedProfile %}
+      {% set canUseSaved = savedProfile and savedProfile.coverText and not savedProfile.isOff %}
+      {% if canUseSaved %}
         <div class="govuk-inset-text">
           <p class="govuk-body">{{ t("govuk_alpha_jobs.apply_extras.saved_found") }}</p>
           <form method="post" action="{{ urlFor('/jobs/' ~ job.id ~ '/quick-apply') }}" novalidate>
@@ -242,14 +243,16 @@
           <textarea class="govuk-textarea govuk-js-character-count" id="cover_letter" name="cover_letter" rows="5" maxlength="5000" aria-describedby="cover_letter-info">{{ coverLetterValue or "" }}</textarea>
         </div>
         {% endcall %}
+        {% if not (savedProfile and savedProfile.isOff) %}
         <div class="govuk-form-group">
           <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
             <div class="govuk-checkboxes__item">
-              <input class="govuk-checkboxes__input" id="remember_message" name="remember_message" type="checkbox" value="1" checked>
-              <label class="govuk-label govuk-checkboxes__label" for="remember_message">{{ t("govuk_alpha_jobs.apply_extras.remember_label") }}</label>
+              <input class="govuk-checkboxes__input" id="remember_message" name="remember_message" type="checkbox" value="1"{% if applicationValues.remember_message %} checked{% endif %}>
+              <label class="govuk-label govuk-checkboxes__label" for="remember_message">{{ t("govuk_alpha_jobs.apply_extras.remember_replace_label" if canUseSaved else "govuk_alpha_jobs.apply_extras.remember_label") }}</label>
             </div>
           </div>
         </div>
+        {% endif %}
         <div class="govuk-form-group{% if status in ["cv-invalid", "cv-too-large"] %} govuk-form-group--error{% endif %}">
           <label class="govuk-label" for="cv">{{ t("jobs.cv_label") }}</label>
           <div id="cv-hint" class="govuk-hint">{{ t("jobs.cv_hint") | codeInOrder }}</div>
@@ -257,6 +260,17 @@
           <input class="govuk-file-upload{% if status in ["cv-invalid", "cv-too-large"] %} govuk-file-upload--error{% endif %}" id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="cv-hint{% if status in ["cv-invalid", "cv-too-large"] %} cv-error{% endif %}">
         </div>
         <button type="submit" class="govuk-button" data-module="govuk-button">{{ t("jobs.apply_button") }}</button>
+        {# In this form so that a message already typed goes along, and after its button so that Enter never deletes. #}
+        {% if canUseSaved %}
+        <details class="govuk-details">
+          <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ t("govuk_alpha_jobs.apply_extras.delete_summary") }}</span></summary>
+          <div class="govuk-details__text">
+            <p class="govuk-body">{{ t("govuk_alpha_jobs.apply_extras.delete_hint") }}</p>
+            <input type="hidden" name="job_id" value="{{ job.id }}">
+            <button type="submit" formaction="{{ urlFor('/jobs/saved-message/delete') }}" formenctype="application/x-www-form-urlencoded" class="govuk-button govuk-button--warning govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("govuk_alpha_jobs.apply_extras.delete_button") }}</button>
+          </div>
+        </details>
+        {% endif %}
       </form>
     {% endif %}
   {% endif %}

@@ -115,9 +115,6 @@
     "messageLabel": "Litir chlúdaigh",
     "cvLabel": "CV",
     "cvNone": "Níl aon CV ceangailte. Ní bhíonn in iarratais a sheoltar ón aip seo ach do theachtaireacht, mura gcuireann tú ceann leis.",
-    "cvSavedNotice": "Tá {{name}} sábháilte agat i do phróifíl poist. Ní cheanglaítear leis go huathoibríoch é — cuir comhad leis thíos más mian leat go bhfeicfeadh an fostóir é.",
-    "cvProfileLoading": "Do phróifíl poist shábháilte á seiceáil…",
-    "cvProfileError": "Níorbh fhéidir linn do CV ná do litir chumhdaigh shábháilte a sheiceáil. Bain triail eile as, nó ceangail CV agus scríobh do theachtaireacht thíos.",
     "cvAttach": "Ceangail CV",
     "cvReplace": "Roghnaigh comhad eile",
     "cvRemove": "Bain",
@@ -257,7 +254,17 @@
     "emptyHint": "Bíonn na poist a fhoilsíonn tú anseo, agus na daoine a chuireann isteach orthu."
   },
   "saved_profile": {
-    "use": "Úsáid mo litir chlúdaigh shábháilte"
+    "heading": "Do litir chlúdaigh shábháilte",
+    "use": "Úsáid mo litir chlúdaigh shábháilte",
+    "loadError": "Níorbh fhéidir linn do litir shábháilte a sheiceáil. Bain triail eile as, nó scríobh do theachtaireacht thíos.",
+    "keep": "Coinnigh an litir seo don chéad iarratas eile uaim",
+    "replace": "Cuir an litir seo in áit mo litreach sábháilte",
+    "kept": "Tá do litir coinnithe againn don chéad uair eile.",
+    "notKept": "Níorbh fhéidir linn do litir a choinneáil don chéad uair eile.",
+    "delete": "Scrios mo litir shábháilte",
+    "deleteTitle": "Scrios do litir shábháilte?",
+    "deleteMessage": "Fanann a litir féin le gach iarratas atá seolta agat cheana.",
+    "deleted": "Scriosadh an litir shábháilte"
   },
   "loading": "Poist á luchtú...",
   "error": "Theip ar lódáil na bpost",

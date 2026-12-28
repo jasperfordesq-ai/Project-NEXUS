@@ -261,6 +261,9 @@ const JOB_RULE_MESSAGE_KEYS = Object.freeze({
 const JOB_RULE_SUCCESS = ['rule-added', 'rule-deleted'];
 const JOB_STATUS_MESSAGES = Object.freeze({
   applied: 'Your application has been submitted.',
+  'applied-message-kept': 'Your application has been submitted. We saved your message for future applications.',
+  'applied-message-not-kept': 'Your application has been submitted, but we could not save your message for future applications.',
+  'message-deleted': 'Your saved message has been deleted.',
   saved: 'Opportunity saved.',
   unsaved: 'Opportunity removed from your saved list.',
   withdrawn: 'Your application has been withdrawn.',
@@ -274,6 +277,9 @@ const JOB_STATUS_MESSAGES = Object.freeze({
 });
 const JOB_STATUS_MESSAGE_KEYS = Object.freeze({
   applied: 'jobs.states.applied',
+  'applied-message-kept': 'govuk_alpha_jobs.apply_extras.applied_kept',
+  'applied-message-not-kept': 'govuk_alpha_jobs.apply_extras.applied_not_kept',
+  'message-deleted': 'govuk_alpha_jobs.apply_extras.message_deleted',
   saved: 'jobs_t2.states.saved',
   unsaved: 'jobs_t2.states.unsaved',
   withdrawn: 'jobs_t2.states.withdrawn',
@@ -295,11 +301,13 @@ const JOB_STATUS_ERROR_MESSAGE_KEYS = Object.freeze({
 });
 const JOB_APPLICATION_ERROR_MESSAGES = Object.freeze({
   'withdraw-failed': 'We could not withdraw your application. Please try again.',
-  'export-failed': 'We could not prepare your data. Please try again.'
+  'export-failed': 'We could not prepare your data. Please try again.',
+  'message-delete-failed': 'We could not delete your saved message. Please try again.'
 });
 const JOB_APPLICATION_ERROR_MESSAGE_KEYS = Object.freeze({
   'withdraw-failed': 'jobs_t2.states.withdraw-failed',
-  'export-failed': 'govuk_alpha_jobs.apply_extras.export_failed'
+  'export-failed': 'govuk_alpha_jobs.apply_extras.export_failed',
+  'message-delete-failed': 'govuk_alpha_jobs.apply_extras.message_delete_failed'
 });
 // Employer review form (React EmployerBrandPage). A refusal from the API carries
 // its own translated reason (not eligible, already reviewed) and is shown instead.
@@ -318,6 +326,7 @@ const EMPLOYER_REVIEW_MESSAGE_KEYS = Object.freeze({
 const EMPLOYER_REVIEW_DIMENSIONS = ['respect', 'communication', 'flexibility', 'impact'];
 const JOB_ACTION_ERROR_MESSAGES = Object.freeze({
   'apply-failed': 'We could not submit your application. You may have already applied.',
+  'message-delete-failed': 'We could not delete your saved message. Please try again.',
   'save-failed': 'We could not save this opportunity. Please try again.',
   'renew-failed': 'We could not renew the opportunity. Please try again.',
   'cv-invalid': 'Your CV must be a PDF, DOC or DOCX file. Your application was not submitted.',
@@ -326,6 +335,7 @@ const JOB_ACTION_ERROR_MESSAGES = Object.freeze({
   'status-change-failed': 'We could not change the status of this opportunity. Please try again.'
 });
 const JOB_ACTION_ERROR_MESSAGE_KEYS = Object.freeze({
+  'message-delete-failed': 'govuk_alpha_jobs.apply_extras.message_delete_failed',
   'apply-failed': 'jobs.states.apply-failed',
   'save-failed': 'jobs_t2.states.save-failed',
   'renew-failed': 'jobs_t3.states.renew-failed',
@@ -2095,7 +2105,8 @@ function rememberJobApplication(req, jobId, body) {
   if (typeof req.flash !== 'function') return;
   req.flash('jobApplicationValues', {
     jobId,
-    cover_letter: trimmed(body && body.cover_letter, 5000)
+    cover_letter: trimmed(body && body.cover_letter, 5000),
+    remember_message: checkedOne(body && body.remember_message)
   });
 }
 
@@ -2106,29 +2117,30 @@ function recalledJobApplication(req, jobId) {
   return Number(value.jobId) === Number(jobId) ? value : {};
 }
 
-// GET /v2/jobs/saved-profile answers { profile: {...} | null }. The community can
-// switch saved profiles off (403); that, or any failure, simply means no profile.
+// GET /v2/jobs/saved-profile answers { profile: {...} | null, can_save }. The community
+// can stop keeping messages (can_save false; an older API says 403). Then nothing may be
+// saved or reused, but a message kept before can still be deleted. Any other failure
+// simply means no profile.
 async function loadSavedProfile(token) {
   try {
     const data = objectFrom(await callJob(token, 'GET', '/saved-profile')) || {};
     const profile = data.profile && typeof data.profile === 'object' ? data.profile : null;
-    if (!profile) return null;
-    const coverText = trimmed(profile.cover_text, 5000);
-    return coverText ? { coverText } : null;
-  } catch {
-    return null;
+    const coverText = trimmed(profile && profile.cover_text, 5000);
+    const isOff = data.can_save === false;
+    return coverText || isOff ? { coverText, isOff } : null;
+  } catch (error) {
+    return Number(error?.status) === 403 ? { isOff: true } : null;
   }
 }
 
-// React saves the sent cover message as the member's application profile after
-// every application. Here the member chooses, with a box ticked by default. A
-// failure to save never undoes the application itself.
+// The sent cover message is kept only when the member ticks the box. A failure
+// to save never undoes the application itself, so it is told and not thrown.
 async function rememberCoverMessage(token, message) {
-  if (!message) return;
   try {
     await callJob(token, 'PUT', '/saved-profile', { headline: '', cover_text: message });
+    return 'applied-message-kept';
   } catch {
-    // Non-critical, as in React.
+    return 'applied-message-not-kept';
   }
 }
 
@@ -2287,8 +2299,10 @@ router.get('/applications', asyncRoute(async (req, res) => {
 
   const applications = collectionItems(result).map(decorateApplication);
   const jobsMeta = collectionMeta(result, { offset: 0 });
+  const savedProfile = await loadSavedProfile(token);
 
   return res.render('jobs/applications', {
+    savedMessage: savedProfile?.coverText || '',
     title: 'My applications',
     loadError: loadError ? res.locals.t('states.load_error') : '',
     titleKey: 'jobs_t2.applications_title',
@@ -3164,7 +3178,7 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
     // A message the member typed and had refused wins over the saved one.
     coverLetterValue: applicationValues.cover_letter !== undefined
       ? applicationValues.cover_letter
-      : (savedProfile ? savedProfile.coverText : ''),
+      : ((!savedProfile?.isOff && savedProfile?.coverText) || ''),
     cvSkills: recalledCvSkills(req, decorated.id),
     status: req.query.status || '',
     successMessage: statusMessage(req, req.query.status),
@@ -3388,9 +3402,10 @@ router.post('/:id(\\d+)/apply', asyncRoute(async (req, res) => {
   }
 
   // The application is in. Both follow-ups below swallow their own failures.
+  let status = 'applied';
   try {
-    if (checkedOne(req.body.remember_message)) {
-      await rememberCoverMessage(token, payload.message);
+    if (checkedOne(req.body.remember_message) && payload.message) {
+      status = await rememberCoverMessage(token, payload.message);
     }
     if (file) {
       await rememberCvSkills(req, token, id, resultId(result));
@@ -3398,7 +3413,31 @@ router.post('/:id(\\d+)/apply', asyncRoute(async (req, res) => {
   } finally {
     await removeUploadedFile(file);
   }
-  return redirectTo(res, jobRedirect(id, 'applied'));
+  return redirectTo(res, jobRedirect(id, status));
+}));
+
+// Delete the message kept for future applications. An empty message does that.
+// Deletes the message kept for the next application, from "My applications" or from the
+// form to apply (job_id). What was typed in that form is not lost with it.
+router.post('/saved-message/delete', asyncRoute(async (req, res) => {
+  const token = tokenFrom(req);
+  if (!token) return redirectTo(res, loginRedirect());
+
+  const jobId = /^[1-9]\d{0,9}$/.test(String(req.body?.job_id || '')) ? Number(req.body.job_id) : null;
+  const backTo = (status) => redirectTo(res, jobId ? jobRedirect(jobId, status) : statusRedirect('/jobs/applications', status));
+  const typed = trimmed(req.body?.cover_letter, 5000);
+  // Browsers send line breaks as CRLF.
+  const plain = (text) => String(text || '').replace(/\r\n/g, '\n');
+  const isSavedText = jobId && typed ? plain((await loadSavedProfile(token))?.coverText) === plain(typed) : false;
+  try {
+    await callJob(token, 'PUT', '/saved-profile', { headline: '', cover_text: '' });
+    if (jobId && typed && !isSavedText) rememberJobApplication(req, jobId, req.body);
+    return backTo('message-deleted');
+  } catch (error) {
+    if (redirectOnAuthError(error, res)) return undefined;
+    if (jobId && typed) rememberJobApplication(req, jobId, req.body);
+    return backTo('message-delete-failed');
+  }
 }));
 
 // Quick apply (React ApplySection): send the member's saved cover message as it
@@ -3409,7 +3448,7 @@ router.post('/:id(\\d+)/quick-apply', asyncRoute(async (req, res) => {
 
   const id = Number(req.params.id);
   const savedProfile = await loadSavedProfile(token);
-  if (!savedProfile) {
+  if (!savedProfile?.coverText || savedProfile.isOff) {
     return redirectTo(res, jobRedirect(id, 'apply-failed'));
   }
 

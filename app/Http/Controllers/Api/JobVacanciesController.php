@@ -1759,35 +1759,34 @@ class JobVacanciesController extends BaseApiController
     public function getSavedProfile(): JsonResponse
     {
         $this->ensureFeature();
-        if ($response = $this->rejectIfJobConfigDisabled(JobConfigurationService::CONFIG_ENABLE_SAVED_PROFILES, 'job_saved_profiles_disabled')) {
-            return $response;
-        }
 
-        $userId  = $this->getUserId();
-        $profile = JobSavedProfileService::get($userId);
-        return $this->respondWithData(['profile' => $profile]);
+        // A member must be able to see and delete what is kept after the community stops keeping messages.
+        return $this->respondWithData([
+            'profile' => JobSavedProfileService::get($this->getUserId()),
+            'can_save' => $this->configBool(JobConfigurationService::CONFIG_ENABLE_SAVED_PROFILES, true),
+        ]);
     }
 
     /**
      * PUT /v2/jobs/saved-profile
-     * Save/update the current user's application profile (cover letter + CV metadata).
-     * Note: actual CV file upload happens via the apply endpoint; this stores metadata + text.
+     * Keep the member's cover message for their next application. An empty one deletes it.
      */
     public function saveSavedProfile(): JsonResponse
     {
         $this->ensureFeature();
-        if ($response = $this->rejectIfJobConfigDisabled(JobConfigurationService::CONFIG_ENABLE_SAVED_PROFILES, 'job_saved_profiles_disabled')) {
+        $userId = $this->getUserId();
+        $data = $this->getAllInput();
+        $coverText = $data['cover_text'] ?? '';
+        $isDeleting = array_key_exists('cover_text', $data) && !$coverText && empty($data['headline']);
+        if (!$isDeleting && ($response = $this->rejectIfJobConfigDisabled(JobConfigurationService::CONFIG_ENABLE_SAVED_PROFILES, 'job_saved_profiles_disabled'))) {
             return $response;
         }
 
-        $userId = $this->getUserId();
-        $data   = $this->getAllInput();
-        $result = JobSavedProfileService::save($userId, $data);
-
-        if ($result === false) {
-            return $this->respondWithError('SERVER_INTERNAL_ERROR', __('api.job_profile_save_failed'), null, 422);
+        if (is_string($coverText) && mb_strlen(trim($coverText)) > JobSavedProfileService::MAX_COVER_TEXT) {
+            return $this->respondWithError('VALIDATION_INVALID_VALUE', __('api.job_cover_message_too_long', ['max' => JobSavedProfileService::MAX_COVER_TEXT]), 'cover_text', 422);
         }
-        return $this->respondWithData(['profile' => $result]);
+
+        return $this->respondWithData(['profile' => JobSavedProfileService::save($userId, $data)]);
     }
 
     // ── Job Templates ─────────────────────────────────────────────────────

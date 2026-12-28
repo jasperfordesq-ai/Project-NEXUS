@@ -451,7 +451,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "Enviar Mensagem ao Empregador",
     "cv_parse_error": "Não conseguimos ler seu currículo. Você ainda pode preencher a candidatura por conta própria.",
-    "quick_apply": "Candidatura Rápida com Perfil Salvo",
+    "quick_apply": "Candidatura rápida com a minha mensagem guardada",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)",
     "cv_size_kb_many": "({{count}} KB)"
@@ -590,11 +590,20 @@
     "motivation": "Motivação"
   },
   "saved_profile": {
-    "found": "Perfil de candidatura salvo encontrado",
-    "use": "Usar Perfil Salvo",
-    "start_fresh": "Começar de Novo",
-    "inline_cv": "- CV: {{filename}}",
-    "cv_label": "CV Salvo: {{filename}}"
+    "delete": "Eliminar a mensagem guardada",
+    "delete_body": "As candidaturas que já enviou mantêm a respetiva mensagem.",
+    "delete_confirm": "Eliminar mensagem",
+    "delete_failed": "Não foi possível eliminar a sua mensagem guardada. Tente novamente.",
+    "delete_title": "Eliminar a sua mensagem guardada?",
+    "deleted": "Mensagem guardada eliminada",
+    "found": "Tem uma mensagem guardada de uma candidatura anterior.",
+    "heading": "A sua mensagem de candidatura guardada",
+    "keep": "Guardar esta mensagem para a minha próxima candidatura",
+    "kept": "Guardámos a sua mensagem para a próxima vez.",
+    "not_kept": "A sua candidatura foi enviada, mas não foi possível guardar a mensagem para a próxima vez.",
+    "replace": "Substituir a minha mensagem guardada por esta",
+    "start_fresh": "Começar de novo",
+    "use": "Usar a mensagem guardada"
   },
   "team": {
     "section": "Equipe de Recrutamento",

@@ -129,6 +129,8 @@ vi.mock('@/components/ui/Modal', myApplicationsUiMock);
 vi.mock('@/components/ui/Tabs', myApplicationsUiMock);
 vi.mock('@/components/ui/useDisclosure', myApplicationsUiMock);
 
+vi.mock('@/components/ui/ConfirmDialog', () => ({ useConfirm: () => vi.fn() }));
+
 vi.mock('@/components/seo', () => ({
   PageMeta: () => null,
 }));

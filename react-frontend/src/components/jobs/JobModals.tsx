@@ -4,6 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Chip } from '@/components/ui/Chip';
 import { Modal, ModalContent, ModalHeader, ModalHeading, ModalBody, ModalFooter } from '@/components/ui/Modal';
 import { Progress } from '@/components/ui/Progress';
@@ -33,10 +34,15 @@ interface ApplyModalProps {
   cvParsed: { skills: string[]; summary?: string } | null;
   setCvParsed: (v: { skills: string[]; summary?: string } | null) => void;
   isSubmitting: boolean;
-  savedProfile: { cv_filename?: string; cover_text?: string } | null;
-  setSavedProfile: (v: { cv_filename?: string; cover_text?: string } | null) => void;
-  usingSavedProfile: boolean;
-  setUsingSavedProfile: (v: boolean) => void;
+  savedProfile: { cover_text?: string | null } | null;
+  /** The member has used the kept message, or chosen to start fresh: nothing left to offer. */
+  isSavedOfferAnswered: boolean;
+  setIsSavedOfferAnswered: (v: boolean) => void;
+  onDeleteSaved: () => void;
+  /** Whether to offer to keep this message: the community allows it, and it is not the kept one. */
+  canKeepMessage: boolean;
+  keepMessage: boolean;
+  setKeepMessage: (v: boolean) => void;
   onApply: () => void;
   onCvDrop: (e: React.DragEvent<HTMLDivElement>) => void;
   onCvTooBig: () => void;
@@ -69,9 +75,12 @@ export function ApplyModal({
   setCvParsed,
   isSubmitting,
   savedProfile,
-  setSavedProfile,
-  usingSavedProfile,
-  setUsingSavedProfile,
+  isSavedOfferAnswered,
+  setIsSavedOfferAnswered,
+  onDeleteSaved,
+  canKeepMessage,
+  keepMessage,
+  setKeepMessage,
   onApply,
   onCvDrop,
   onCvTooBig,
@@ -95,7 +104,8 @@ export function ApplyModal({
         setApplyMessage('');
         setCvFile(null);
         setCvParsed(null);
-        setUsingSavedProfile(false);
+        setIsSavedOfferAnswered(false);
+        setKeepMessage(false);
       }
       onOpenChange(open);
     }}>
@@ -105,22 +115,15 @@ export function ApplyModal({
             <ModalHeader>{t('apply.title')}</ModalHeader>
             <ModalBody>
               <div className="space-y-4">
-                {savedProfile && !usingSavedProfile && (
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-accent/5 border border-accent/20 text-sm">
-                    <div className="flex-1 text-theme-primary">
-                      {t('saved_profile.found')}
-                      {savedProfile.cv_filename && (
-                        <span className="ml-1 text-xs text-theme-subtle">
-                          {t('saved_profile.inline_cv', { filename: savedProfile.cv_filename })}
-                        </span>
-                      )}
-                    </div>
+                {savedProfile?.cover_text && !isSavedOfferAnswered && (
+                  <div className="flex flex-wrap items-center gap-3 p-3 rounded-lg bg-accent/5 border border-accent/20 text-sm">
+                    <p className="w-full text-theme-primary">{t('saved_profile.found')}</p>
                     <Button
                       size="sm"
                       variant="secondary"
                       onPress={() => {
                         if (savedProfile.cover_text) setApplyMessage(savedProfile.cover_text);
-                        setUsingSavedProfile(true);
+                        setIsSavedOfferAnswered(true);
                       }}
                     >
                       {t('saved_profile.use')}
@@ -129,16 +132,14 @@ export function ApplyModal({
                       size="sm"
                       variant="tertiary"
                       className="text-theme-muted"
-                      onPress={() => setSavedProfile(null)}
+                      onPress={() => setIsSavedOfferAnswered(true)}
                     >
                       {t('saved_profile.start_fresh')}
                     </Button>
+                    <Button size="sm" variant="tertiary" color="danger" onPress={onDeleteSaved}>
+                      {t('saved_profile.delete')}
+                    </Button>
                   </div>
-                )}
-                {usingSavedProfile && savedProfile?.cv_filename && (
-                  <Chip size="sm" variant="tertiary" color="accent">
-                    {t('saved_profile.cv_label', { filename: savedProfile.cv_filename })}
-                  </Chip>
                 )}
 
                 <Textarea
@@ -152,6 +153,11 @@ export function ApplyModal({
                     inputWrapper: 'bg-theme-elevated border-theme-default',
                   }}
                 />
+                {canKeepMessage && (
+                  <Checkbox isSelected={keepMessage} onValueChange={setKeepMessage} isDisabled={isSubmitting} size="sm">
+                    {t(savedProfile?.cover_text ? 'saved_profile.replace' : 'saved_profile.keep')}
+                  </Checkbox>
+                )}
 
                 <div className="space-y-1">
                   <label className="text-sm font-medium text-foreground">

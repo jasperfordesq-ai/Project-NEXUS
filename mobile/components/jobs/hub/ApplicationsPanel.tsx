@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import ApplicationCard from '@/components/jobs/hub/ApplicationCard';
 import JobListView, { EmptyAction } from '@/components/jobs/hub/JobListView';
+import SavedMessageCard from '@/components/jobs/hub/SavedMessageCard';
 import { useJobList } from '@/components/jobs/hub/useJobList';
 import ListMessage from '@/components/ui/ListMessage';
 import { getMyApplications, type JobApplication } from '@/lib/api/jobs';
@@ -19,6 +20,7 @@ export default function ApplicationsPanel({ isShown, onBrowse }: { isShown: bool
     <JobListView
       testID="jobs-applications"
       list={list}
+      header={<SavedMessageCard isShown={isShown} />}
       renderItem={(application) => (
         <ApplicationCard
           application={application}

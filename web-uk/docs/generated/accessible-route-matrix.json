@@ -1,25 +1,25 @@
 {
-  "generatedAt": "2026-12-27T22:06:30.179Z",
+  "generatedAt": "2026-12-28T08:47:48.327Z",
   "provenance": {
-    "generatedAt": "2026-12-27T22:06:30.179Z",
-    "laravelRepositoryRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\691945910591\\scratchpad\\clean",
-    "laravelCommitSha": "caecef551da7c8d188c4743f7ddb4e4b96a5b5a0",
+    "generatedAt": "2026-12-28T08:47:48.327Z",
+    "laravelRepositoryRoot": "C:\\platforms\\htdocs\\staging",
+    "laravelCommitSha": "b49c82b73376527b4091abf6454bd74c23151d01",
     "laravelWorkingTreeDirty": true,
-    "webUkRepositoryRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\691945910591\\scratchpad\\clean",
+    "webUkRepositoryRoot": "C:\\platforms\\htdocs\\staging",
     "webUkPath": "web-uk",
-    "webUkRepositoryCommitSha": "caecef551da7c8d188c4743f7ddb4e4b96a5b5a0",
+    "webUkRepositoryCommitSha": "b49c82b73376527b4091abf6454bd74c23151d01",
     "webUkRepositoryWorkingTreeDirty": true,
     "caveat": "Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees."
   },
   "summary": {
-    "generatedAt": "2026-12-27T22:06:30.179Z",
-    "sourceRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\691945910591\\scratchpad\\clean",
-    "targetRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\691945910591\\scratchpad\\clean",
+    "generatedAt": "2026-12-28T08:47:48.327Z",
+    "sourceRoot": "C:\\platforms\\htdocs\\staging",
+    "targetRoot": "C:\\platforms\\htdocs\\staging",
     "laravelRoutes": 707,
-    "webUkRoutes": 1112,
+    "webUkRoutes": 1113,
     "matchedRoutes": 707,
     "missingRoutes": 0,
-    "extraWebUkRoutes": 402,
+    "extraWebUkRoutes": 403,
     "ignoredInfrastructureRoutes": 4,
     "familyCounts": {
       "account-deletion": {
@@ -163,7 +163,7 @@
       "jobs": {
         "matched": 38,
         "missing": 0,
-        "extraWebUk": 23,
+        "extraWebUk": 24,
         "ignoredInfrastructure": 0
       },
       "kb": {
@@ -4050,6 +4050,27 @@
       "gates": "",
       "apiNeeds": "",
       "webUkPath": "/jobs/employers/{param}/reviews",
+      "webUkView": "",
+      "webUkFile": "web-uk/src/routes/jobs.js",
+      "webUkRouteKind": ""
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/saved-message/delete",
+      "family": "jobs",
+      "status": "extra-web-uk",
+      "laravelRouteName": "",
+      "laravelHandler": "",
+      "laravelView": "",
+      "laravelParamConstraints": [],
+      "laravelRouteFile": "",
+      "laravelControllerFile": "",
+      "laravelMiddleware": "",
+      "auth": "",
+      "tenantScoped": "",
+      "gates": "",
+      "apiNeeds": "",
+      "webUkPath": "/jobs/saved-message/delete",
       "webUkView": "",
       "webUkFile": "web-uk/src/routes/jobs.js",
       "webUkRouteKind": ""
@@ -23581,7 +23602,7 @@
       "apiNeeds": "",
       "webUkPath": "/volunteering/expenses",
       "webUkView": "",
-      "webUkFile": "web-uk/src/routes/volunteering-actions.js; C:/Users/jaspe/AppData/Local/Temp/claude/s/691945910591/scratchpad/clean/web-uk/src/server.js"
+      "webUkFile": "web-uk/src/routes/volunteering-actions.js; C:/platforms/htdocs/staging/web-uk/src/server.js"
     },
     {
       "method": "POST",

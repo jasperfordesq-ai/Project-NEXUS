@@ -2,9 +2,9 @@
 
 Status: **Generated snapshot — structural route inventory, not certification**
 
-Generated: 2026-12-27T22:06:30.179Z
-Laravel commit SHA: `caecef551da7c8d188c4743f7ddb4e4b96a5b5a0`
-Web UK repository commit SHA: `caecef551da7c8d188c4743f7ddb4e4b96a5b5a0`
+Generated: 2026-12-28T08:47:48.327Z
+Laravel commit SHA: `b49c82b73376527b4091abf6454bd74c23151d01`
+Web UK repository commit SHA: `b49c82b73376527b4091abf6454bd74c23151d01`
 Laravel working tree dirty: yes
 Web UK repository working tree dirty: yes
 Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
@@ -12,10 +12,10 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | Metric | Count |
 | --- | ---: |
 | Laravel accessible routes | 707 |
-| web-uk routes | 1112 |
+| web-uk routes | 1113 |
 | Matched routes | 707 |
 | Missing routes | 0 |
-| Extra web-uk routes | 402 |
+| Extra web-uk routes | 403 |
 | Ignored web-uk infrastructure routes | 4 |
 
 ## Family Counts
@@ -62,7 +62,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | ideation | 34 | 0 | 0 | 0 |
 | impact-report | 0 | 0 | 1 | 0 |
 | impact-summary | 0 | 0 | 1 | 0 |
-| jobs | 38 | 0 | 23 | 0 |
+| jobs | 38 | 0 | 24 | 0 |
 | kb | 2 | 0 | 2 | 0 |
 | leaderboard | 5 | 0 | 0 | 0 |
 | legal | 6 | 0 | 3 | 0 |
@@ -292,6 +292,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | POST | `/jobs/{param}/team` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/{param}/team/{param}/remove` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/employers/{param}/reviews` | jobs |  | web-uk/src/routes/jobs.js |
+| POST | `/jobs/saved-message/delete` | jobs |  | web-uk/src/routes/jobs.js |
 | POST | `/jobs/templates/{param}/delete` | jobs |  | web-uk/src/routes/jobs.js |
 | GET | `/kb/{param}/attachments/{param}` | kb |  | web-uk/src/routes/kb.js |
 | POST | `/kb/{param}/feedback` | kb |  | web-uk/src/routes/kb.js |

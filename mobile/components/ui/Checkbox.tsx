@@ -43,7 +43,7 @@ export default function Checkbox({
   };
 
   return (
-    <View className="flex-row items-center gap-2.5">
+    <View className="min-h-12 flex-row items-center gap-2.5">
       <HeroCheckbox
         testID={testID}
         accessibilityLabel={accessibilityLabel ?? label}
@@ -52,9 +52,12 @@ export default function Checkbox({
         isDisabled={disabled}
       />
       {label ? (
+        // The box already says these words to a screen reader, with whether it is ticked.
         <Text
-          className="text-base text-foreground font-normal flex-1"
+          className="flex-1 py-3 text-base font-normal text-foreground"
           onPress={handleLabelPress}
+          accessible={false}
+          importantForAccessibility="no"
         >
           {label}
         </Text>

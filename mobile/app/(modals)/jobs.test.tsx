@@ -315,8 +315,22 @@ describe('my applications', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/job-detail', params: { id: '383' } });
   });
 
+  it('shows the cover message kept for next time, also without any application, and deletes it after asking', async () => {
+    server['/saved-profile'] = { data: { profile: { cover_text: 'My usual letter.' } } };
+    const ui = await applied();
+    expect(within(ui.getByTestId('jobs-saved-message')).getByText('My usual letter.')).toBeTruthy();
+    await act(async () => { fireEvent.press(ui.getByText('Delete my saved message')); });
+    expect(ui.getByText('Applications you have already sent keep their message.')).toBeTruthy();
+    expect(mockApi.put).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(ui.getByText('Delete')); });
+    await settle();
+    expect(mockApi.put).toHaveBeenCalledWith('/api/v2/jobs/saved-profile', { headline: '', cover_text: '' });
+    expect(ui.queryByTestId('jobs-saved-message')).toBeNull();
+  });
+
   it('with none, says so and leads to the jobs', async () => {
     const ui = await applied();
+    expect(ui.queryByTestId('jobs-saved-message')).toBeNull();
     expect(ui.getByText('No applications yet')).toBeTruthy();
     await press(ui, 'jobs-applications-browse');
     expect(isChosen(ui, 'jobs-tab-browse')).toBe(true);

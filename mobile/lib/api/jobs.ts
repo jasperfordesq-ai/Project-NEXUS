@@ -603,9 +603,14 @@ export async function rejectOffer(offerId: number): Promise<void> {
 }
 
 /**
- * GET /api/v2/jobs/saved-profile — retrieve the user's saved application profile (CV / cover letter).
+ * GET /api/v2/jobs/saved-profile — the cover message the member keeps for their next application.
  */
-export async function getSavedProfile(): Promise<{ cv_filename?: string; cover_text?: string } | null> {
-  const response = await api.get<{ data?: { profile?: { cv_filename?: string; cover_text?: string } | null } }>(`${API_V2}/jobs/saved-profile`);
-  return response?.data?.profile ?? null;
+export async function getSavedCoverMessage(): Promise<string | null> {
+  const response = await api.get<{ data?: { profile?: { cover_text?: string | null } | null } }>(`${API_V2}/jobs/saved-profile`);
+  return response?.data?.profile?.cover_text || null;
+}
+
+/** PUT /api/v2/jobs/saved-profile — keep a cover message, or delete the kept one with an empty text. */
+export async function saveCoverMessage(text: string): Promise<void> {
+  await api.put<void>(`${API_V2}/jobs/saved-profile`, { headline: '', cover_text: text });
 }

@@ -437,7 +437,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "Message Employer",
     "cv_parse_error": "We couldn't read your CV. You can still fill in the application yourself.",
-    "quick_apply": "Quick Apply with Saved Profile",
+    "quick_apply": "Quick apply with my saved message",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)"
   },
@@ -573,11 +573,20 @@
     "motivation": "Motivation"
   },
   "saved_profile": {
-    "found": "Saved application profile found",
-    "use": "Use Saved Profile",
+    "delete": "Delete saved message",
+    "delete_body": "Applications you have already sent keep their message.",
+    "delete_confirm": "Delete message",
+    "delete_failed": "We could not delete your saved message. Please try again.",
+    "delete_title": "Delete your saved message?",
+    "deleted": "Saved message deleted",
+    "found": "You have a saved message from an earlier application.",
+    "heading": "Your saved application message",
+    "keep": "Keep this message for my next application",
+    "kept": "We kept your message for next time.",
+    "not_kept": "Your application was sent, but we could not keep your message for next time.",
+    "replace": "Replace my saved message with this one",
     "start_fresh": "Start Fresh",
-    "inline_cv": "- CV: {{filename}}",
-    "cv_label": "Saved CV: {{filename}}"
+    "use": "Use saved message"
   },
   "team": {
     "section": "Hiring Team",

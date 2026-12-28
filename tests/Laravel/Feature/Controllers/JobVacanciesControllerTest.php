@@ -12,6 +12,7 @@ use App\Models\JobInterview;
 use App\Models\JobOffer;
 use App\Models\JobVacancy;
 use App\Models\User;
+use App\Services\JobConfigurationService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -1727,16 +1728,42 @@ class JobVacanciesControllerTest extends TestCase
         $response->assertStatus(401);
     }
 
-    public function test_saved_profile_put_succeeds(): void
+    public function test_saved_profile_put_keeps_the_message_and_an_empty_one_deletes_it(): void
     {
         $this->authenticatedUser();
 
-        $response = $this->apiPut('/v2/jobs/saved-profile', [
-            'cover_letter' => 'My standard cover letter.',
-            'headline' => 'Experienced Community Organizer',
-        ]);
+        $this->apiPut('/v2/jobs/saved-profile', ['headline' => '', 'cover_text' => 'My standard cover letter.'])
+            ->assertOk()
+            ->assertJsonPath('data.profile.cover_text', 'My standard cover letter.')
+            ->assertJsonMissingPath('data.profile.cv_path');
+        $this->apiGet('/v2/jobs/saved-profile')->assertJsonPath('data.profile.cover_text', 'My standard cover letter.');
 
-        $this->assertContains($response->status(), [200, 422]);
+        $this->apiPut('/v2/jobs/saved-profile', ['headline' => '', 'cover_text' => ''])->assertOk()->assertJsonPath('data.profile', null);
+        $this->apiGet('/v2/jobs/saved-profile')->assertJsonPath('data.profile', null);
+    }
+
+    public function test_saved_profile_put_refuses_a_message_that_is_too_long(): void
+    {
+        $this->authenticatedUser();
+
+        $this->apiPut('/v2/jobs/saved-profile', ['cover_text' => str_repeat('é', 5000)])->assertOk();
+        $this->apiPut('/v2/jobs/saved-profile', ['cover_text' => str_repeat('é', 5001)])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.0.field', 'cover_text');
+    }
+
+    public function test_a_kept_message_can_still_be_read_and_deleted_after_the_community_stops_keeping_them(): void
+    {
+        $this->authenticatedUser();
+        $this->apiPut('/v2/jobs/saved-profile', ['cover_text' => 'Kept before.'])->assertOk();
+        $this->apiGet('/v2/jobs/saved-profile')->assertJsonPath('data.can_save', true);
+        JobConfigurationService::set(JobConfigurationService::CONFIG_ENABLE_SAVED_PROFILES, false);
+
+        $this->apiGet('/v2/jobs/saved-profile')->assertOk()->assertJsonPath('data.can_save', false)->assertJsonPath('data.profile.cover_text', 'Kept before.');
+        $this->apiPut('/v2/jobs/saved-profile', ['cover_text' => 'New words.'])->assertStatus(403);
+        $this->apiPut('/v2/jobs/saved-profile', [])->assertStatus(403);
+        $this->apiPut('/v2/jobs/saved-profile', ['headline' => '', 'cover_text' => ''])->assertOk();
+        $this->apiGet('/v2/jobs/saved-profile')->assertJsonPath('data.profile', null);
     }
 
     // =====================================================================

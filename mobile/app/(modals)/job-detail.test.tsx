@@ -48,7 +48,8 @@ jest.mock('@/lib/api/jobs', () => ({
   deleteJob: jest.fn().mockResolvedValue(undefined),
   saveJob: jest.fn().mockResolvedValue(undefined),
   unsaveJob: jest.fn().mockResolvedValue(undefined),
-  getSavedProfile: jest.fn().mockResolvedValue(null),
+  getSavedCoverMessage: jest.fn().mockResolvedValue(null),
+  saveCoverMessage: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('@/lib/haptics', () => ({
   impactAsync: jest.fn().mockResolvedValue(undefined),
@@ -103,7 +104,7 @@ jest.mock('@/lib/ui/rootInsets', () => ({
 import JobDetailScreen from './job-detail';
 import { ApiResponseError } from '@/lib/api/client';
 import { router } from 'expo-router';
-import { applyToJob, deleteJob, getJobDetail, getSavedProfile, renewJob, saveJob, updateJobStatus, type JobVacancy } from '@/lib/api/jobs';
+import { applyToJob, deleteJob, getJobDetail, getSavedCoverMessage, renewJob, saveCoverMessage, saveJob, updateJobStatus, type JobVacancy } from '@/lib/api/jobs';
 
 /** Copied from the server's answer to GET /v2/jobs/{id}. */
 const mockJob: JobVacancy = {
@@ -495,66 +496,149 @@ describe('applying', () => {
     await act(async () => { fireEvent.press(screen.getByText('Apply')); });
     expect(screen.queryByTestId('job-apply-attach-cv')).toBeNull();
     expect(screen.queryByText('CV or résumé')).toBeNull();
-    expect(getSavedProfile).not.toHaveBeenCalled();
+    expect(getSavedCoverMessage).not.toHaveBeenCalled();
     expect(screen.getByLabelText(COVER)).toBeTruthy();
   });
 
-  /**
-   * 🔴 An application made from the phone went out with a covering message and nothing
-   * else. `POST /v2/jobs/{id}/apply` has always accepted a `cv` part; the phone never sent
-   * one, and a member who had saved a CV to their jobs profile was told nothing — the
-   * server does NOT attach it for them, so the application arrived with nothing to read.
-   */
-  it('says plainly that no CV is attached, and mentions a saved one by name', async () => {
-    (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cv_filename: 'aoife-cv.pdf' });
-    answer();
-
-    const { getByText } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-
-    expect(getByText(/You have aoife-cv.pdf saved to your jobs profile/)).toBeTruthy();
-  });
-
-  it('says no CV is attached when the member has none saved either', async () => {
-    (getSavedProfile as jest.Mock).mockResolvedValueOnce(null);
-    answer();
-
-    const { getByText } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-
-    expect(getByText('No CV attached. Applications sent from this app include only your message unless you add one.')).toBeTruthy();
-  });
-
-  it('shows saved-profile loading instead of claiming there is no CV before the lookup finishes', async () => {
-    let resolve!: (value: unknown) => void;
-    (getSavedProfile as jest.Mock).mockImplementationOnce(() => new Promise(done => { resolve = done; }));
-    answer();
-
-    const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply'));
-    expect(screen.getByText('Checking your saved jobs profile…')).toBeTruthy();
-    expect(screen.queryByText('No CV attached. Applications sent from this app include only your message unless you add one.')).toBeNull();
-
-    await act(async () => { resolve(null); });
+  /** 🔴 The phone never sent a CV and never said so: an application could arrive with nothing to read. */
+  it('says plainly that no CV is attached', async () => {
+    const screen = show();
+    await act(async () => { fireEvent.press(screen.getByText('Apply')); });
     expect(screen.getByText('No CV attached. Applications sent from this app include only your message unless you add one.')).toBeTruthy();
   });
 
-  it('shows a saved-profile failure and lets the member retry it', async () => {
-    (getSavedProfile as jest.Mock)
-      .mockRejectedValueOnce(new Error('Offline'))
-      .mockResolvedValueOnce({ cv_filename: 'retry-cv.pdf' });
-    answer();
+  it('says that the saved cover message could not be read, and lets the member retry', async () => {
+    (getSavedCoverMessage as jest.Mock).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce('My usual letter.');
+    const screen = show();
+    await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+    expect(screen.getByText(/We could not check your saved cover message/)).toBeTruthy();
+    expect(screen.queryByText('Use my saved cover message')).toBeNull();
 
-    const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(screen.getByText(/We could not check your saved CV or cover letter/)).toBeTruthy());
-    expect(screen.queryByText('No CV attached. Applications sent from this app include only your message unless you add one.')).toBeNull();
+    await act(async () => { fireEvent.press(screen.getByText('Retry')); });
+    expect(screen.getByText('Use my saved cover message')).toBeTruthy();
+    expect(screen.queryByText(/We could not check your saved cover message/)).toBeNull();
+  });
 
-    fireEvent.press(screen.getByText('Retry'));
-    await waitFor(() => expect(screen.getByText(/You have retry-cv.pdf saved to your jobs profile/)).toBeTruthy());
-    expect(getSavedProfile).toHaveBeenCalledTimes(2);
+  describe('keeping the cover message for next time', () => {
+    const KEEP = 'Keep this message for my next application';
+    const open = async (saved: string | null = null) => {
+      (getSavedCoverMessage as jest.Mock).mockResolvedValueOnce(saved);
+      const screen = show();
+      await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+      return screen;
+    };
+    const send = async (screen: Awaited<ReturnType<typeof open>>) => {
+      await act(async () => { fireEvent.press(screen.getByText('Send application')); });
+    };
+
+    it('keeps nothing unless the member asks for it', async () => {
+      const screen = await open();
+      expect(screen.queryByText(KEEP)).toBeNull();
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Hello');
+      expect(screen.getByText(KEEP)).toBeTruthy();
+      await send(screen);
+      expect(applyToJob).toHaveBeenCalled();
+      expect(saveCoverMessage).not.toHaveBeenCalled();
+      expect(screen.queryByText(/kept your message/)).toBeNull();
+    });
+
+    it('keeps the message once the application was sent, and says so', async () => {
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText(COVER), '  Hello  ');
+      fireEvent.press(screen.getByText(KEEP));
+      await send(screen);
+      expect(saveCoverMessage).toHaveBeenCalledWith('Hello');
+      expect(screen.getByText('We kept your message for next time.')).toBeTruthy();
+    });
+
+    it('keeps nothing when the application was refused', async () => {
+      (applyToJob as jest.Mock).mockRejectedValueOnce(new ApiResponseError(400, 'Closed.'));
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Hello');
+      fireEvent.press(screen.getByText(KEEP));
+      await send(screen);
+      expect(saveCoverMessage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [new Error('Offline'), 'We could not keep your message for next time.'],
+      [new ApiResponseError(422, 'Your message is longer than 5000 characters.', undefined, 'VALIDATION_INVALID_VALUE'), 'Your message is longer than 5000 characters.'],
+      // An older server words any failure as if it were about the application.
+      [new ApiResponseError(422, 'We could not save your application details.', undefined, 'SERVER_INTERNAL_ERROR'), 'We could not keep your message for next time.'],
+    ])('still says that the application was sent when the message cannot be kept: %s', async (error, notice) => {
+      (saveCoverMessage as jest.Mock).mockRejectedValueOnce(error);
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Hello');
+      fireEvent.press(screen.getByText(KEEP));
+      await send(screen);
+      expect(screen.getByText('Application sent')).toBeTruthy();
+      expect(screen.getByText(notice)).toBeTruthy();
+    });
+
+    it('says that a new message replaces the saved one, and does not offer to keep the same one', async () => {
+      const screen = await open('My usual letter.');
+      fireEvent.press(screen.getByText('Use my saved cover message'));
+      expect(screen.queryByTestId('job-apply-keep')).toBeNull();
+      fireEvent.changeText(screen.getByLabelText(COVER), 'A better letter.');
+      expect(screen.getByText('Replace my saved message with this one')).toBeTruthy();
+    });
+
+    const reopen = async (screen: Awaited<ReturnType<typeof open>>) => {
+      await act(async () => { fireEvent.press(screen.getByTestId('job-sheet-close')); });
+      await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+    };
+
+    it.each([
+      ['is still being read', () => new Promise(() => {})],
+      ['cannot be read', () => Promise.reject(new Error('Offline'))],
+    ])('still keeps the message of a member who ticked the box before, while what is saved %s', async (_, answerLater) => {
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Hello');
+      fireEvent.press(screen.getByText(KEEP));
+      (getSavedCoverMessage as jest.Mock).mockImplementationOnce(answerLater);
+      await reopen(screen);
+      expect(screen.getByText(KEEP)).toBeTruthy();
+      await send(screen);
+      expect(saveCoverMessage).toHaveBeenCalledWith('Hello');
+    });
+
+    it('does not take a tick to keep for a tick to replace', async () => {
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Hello');
+      fireEvent.press(screen.getByText(KEEP));
+      (getSavedCoverMessage as jest.Mock).mockResolvedValueOnce('Written on another device.');
+      await reopen(screen);
+      expect(screen.getByText('Replace my saved message with this one')).toBeTruthy();
+      await send(screen);
+      expect(saveCoverMessage).not.toHaveBeenCalled();
+    });
+
+    it('does not offer to keep a message while it cannot say what that would replace', async () => {
+      (getSavedCoverMessage as jest.Mock).mockRejectedValueOnce(new Error('Offline'));
+      const screen = show();
+      await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Hello');
+      expect(screen.queryByTestId('job-apply-keep')).toBeNull();
+    });
+
+    it('deletes the saved message after asking, and leaves what is written alone', async () => {
+      const screen = await open('My usual letter.');
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Something else.');
+      fireEvent.press(screen.getByText('Delete my saved message'));
+      expect(saveCoverMessage).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.press(screen.getByText('Yes: Delete')); });
+      expect(saveCoverMessage).toHaveBeenCalledWith('');
+      expect(screen.queryByText('Use my saved cover message')).toBeNull();
+      expect(screen.getByLabelText(COVER).props.value).toBe('Something else.');
+    });
+
+    it('offers none of it where the community keeps no messages', async () => {
+      mockJobConfig = { 'jobs.enable_saved_profiles': false };
+      const screen = show();
+      await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Hello');
+      expect(screen.queryByTestId('job-apply-keep')).toBeNull();
+    });
   });
 
   it('locks the submitted cover message until a rejected request restores editing', async () => {
@@ -563,7 +647,7 @@ describe('applying', () => {
     (applyToJob as jest.Mock).mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.changeText(screen.getByLabelText(COVER), 'I would like to help.');
     fireEvent.press(screen.getByText('Send application'));
     expect(screen.getByLabelText(COVER).props.editable).toBe(false);
@@ -577,7 +661,7 @@ describe('applying', () => {
     (applyToJob as jest.Mock).mockRejectedValueOnce(new ApiResponseError(400, 'This vacancy is no longer accepting applications.'));
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.changeText(screen.getByLabelText(COVER), 'My carefully written application.');
     fireEvent.press(screen.getByText('Send application'));
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'This vacancy is no longer accepting applications.' })));
@@ -595,7 +679,7 @@ describe('applying', () => {
     mockPickCvFile.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.changeText(screen.getByLabelText(COVER), 'Please see my CV.');
     fireEvent.press(screen.getByTestId('job-apply-attach-cv'));
     fireEvent.press(screen.getByText('Send application'));
@@ -611,7 +695,7 @@ describe('applying', () => {
     mockPickCvFile.mockRejectedValueOnce(new Error('Picker unavailable'));
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.changeText(screen.getByLabelText(COVER), 'Please see my CV.');
     await act(async () => { fireEvent.press(screen.getByTestId('job-apply-attach-cv')); });
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
@@ -629,7 +713,7 @@ describe('applying', () => {
     (applyToJob as jest.Mock).mockRejectedValueOnce(new Error('Offline'));
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.changeText(screen.getByLabelText(COVER), 'My application draft.');
     await act(async () => { fireEvent.press(screen.getByText('Send application')); });
     fireEvent.press(screen.getByTestId('job-sheet-close'));
@@ -641,7 +725,7 @@ describe('applying', () => {
     answer();
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.changeText(screen.getByLabelText(COVER), 'Only for the first job.');
     fireEvent.press(screen.getByTestId('job-sheet-close'));
     mockJobId = '2';
@@ -657,7 +741,7 @@ describe('applying', () => {
     (applyToJob as jest.Mock).mockImplementationOnce(() => new Promise<void>((done) => { resolve = done; }));
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.changeText(screen.getByLabelText(COVER), 'First job application.');
     fireEvent.press(screen.getByText('Send application'));
     mockJobId = '2';
@@ -679,7 +763,7 @@ describe('applying', () => {
 
     const { getByLabelText, getByText, getByTestId, findByTestId } = render(<JobDetailScreen />);
     fireEvent.press(getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
 
     fireEvent.press(getByTestId('job-apply-attach-cv'));
     expect(await findByTestId('job-apply-cv-attached')).toBeTruthy();
@@ -699,7 +783,7 @@ describe('applying', () => {
 
     const { getByText, getByTestId, queryByTestId } = render(<JobDetailScreen />);
     fireEvent.press(getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
 
     fireEvent.press(getByTestId('job-apply-attach-cv'));
 
@@ -708,14 +792,14 @@ describe('applying', () => {
   });
 
   it('uses the saved cover profile when submitting an application', async () => {
-    (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cover_text: 'I can support this role with community coordination experience.' });
+    (getSavedCoverMessage as jest.Mock).mockResolvedValueOnce('I can support this role with community coordination experience.');
     answer();
 
     const { getByText } = render(<JobDetailScreen />);
 
     fireEvent.press(getByText('Apply'));
 
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
 
     fireEvent.press(getByText('Use my saved cover message'));
     fireEvent.press(getByText('Send application'));
@@ -738,12 +822,12 @@ describe('applying', () => {
     (getJobDetail as jest.Mock).mockResolvedValueOnce({
       data: { ...mockJob, has_applied: true, application_id: 91, application_status: 'pending' },
     });
-    (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cover_text: 'Cover text.' });
+    (getSavedCoverMessage as jest.Mock).mockResolvedValueOnce('Cover text.');
     answer();
 
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.press(screen.getByText('Use my saved cover message'));
     fireEvent.press(screen.getByText('Send application'));
 
@@ -760,12 +844,12 @@ describe('applying', () => {
   it('tells a member their application may already have been sent when the server does not answer', async () => {
     (applyToJob as jest.Mock).mockRejectedValueOnce(new ApiResponseError(0, 'timeout'));
     (getJobDetail as jest.Mock).mockRejectedValueOnce(new ApiResponseError(0, 'offline'));
-    (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cover_text: 'Cover text.' });
+    (getSavedCoverMessage as jest.Mock).mockResolvedValueOnce('Cover text.');
     answer();
 
     const { getByText } = render(<JobDetailScreen />);
     fireEvent.press(getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.press(getByText('Use my saved cover message'));
     fireEvent.press(getByText('Send application'));
 
@@ -781,12 +865,12 @@ describe('applying', () => {
     (applyToJob as jest.Mock).mockRejectedValueOnce(
       new ApiResponseError(409, 'You have already applied to this vacancy'),
     );
-    (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cover_text: 'Cover text.' });
+    (getSavedCoverMessage as jest.Mock).mockResolvedValueOnce('Cover text.');
     answer();
 
     const screen = render(<JobDetailScreen />);
     fireEvent.press(screen.getByText('Apply'));
-    await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
+    await waitFor(() => expect(getSavedCoverMessage).toHaveBeenCalled());
     fireEvent.press(screen.getByText('Use my saved cover message'));
     fireEvent.press(screen.getByText('Send application'));
 

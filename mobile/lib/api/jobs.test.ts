@@ -87,7 +87,8 @@ import {
   getMyOffers,
   getMyPostings,
   getSavedJobs,
-  getSavedProfile,
+  getSavedCoverMessage,
+  saveCoverMessage,
   pauseJobAlert,
   proposeJobInterview,
   rejectOffer,
@@ -547,22 +548,28 @@ describe('saved application profile', () => {
     jest.clearAllMocks();
   });
 
-  it('returns the stored CV and covering text', async () => {
-    mockGet.mockResolvedValue({ data: { profile: { cv_filename: 'cv.pdf', cover_text: 'Hello' } } });
+  it('returns the kept message', async () => {
+    mockGet.mockResolvedValue({ data: { profile: { headline: null, cover_text: 'Hello' } } });
 
-    await expect(getSavedProfile()).resolves.toEqual({ cv_filename: 'cv.pdf', cover_text: 'Hello' });
+    await expect(getSavedCoverMessage()).resolves.toBe('Hello');
     expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs/saved-profile');
   });
 
-  it('returns null when no profile has been saved', async () => {
-    mockGet.mockResolvedValue({ data: { profile: null } });
+  it.each([null, { cover_text: null }, { cover_text: '' }])('returns null when none is kept: %j', async (profile) => {
+    mockGet.mockResolvedValue({ data: { profile } });
 
-    await expect(getSavedProfile()).resolves.toBeNull();
+    await expect(getSavedCoverMessage()).resolves.toBeNull();
+  });
+
+  it('sends the message to keep', async () => {
+    mockPut.mockResolvedValue({});
+    await saveCoverMessage('Hello');
+    expect(mockPut).toHaveBeenCalledWith('/api/v2/jobs/saved-profile', { headline: '', cover_text: 'Hello' });
   });
 
   it('keeps a failed profile lookup distinct from a member with no saved profile', async () => {
     mockGet.mockRejectedValue(new ApiResponseError(500, 'Server error'));
 
-    await expect(getSavedProfile()).rejects.toThrow('Server error');
+    await expect(getSavedCoverMessage()).rejects.toThrow('Server error');
   });
 });

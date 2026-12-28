@@ -103,9 +103,6 @@
     "messageLabel": "Cover message",
     "cvLabel": "CV or résumé",
     "cvNone": "No CV attached. Applications sent from this app include only your message unless you add one.",
-    "cvSavedNotice": "You have {{name}} saved to your jobs profile. It is not attached for you — add a file below if you want the employer to see it.",
-    "cvProfileLoading": "Checking your saved jobs profile…",
-    "cvProfileError": "We could not check your saved CV or cover letter. Retry, or attach a CV and write your message below.",
     "cvAttach": "Attach a CV",
     "cvReplace": "Choose a different file",
     "cvRemove": "Remove",
@@ -242,7 +239,17 @@
     "emptyHint": "Jobs you post appear here, with the people who apply."
   },
   "saved_profile": {
-    "use": "Use my saved cover message"
+    "heading": "Your saved cover message",
+    "use": "Use my saved cover message",
+    "loadError": "We could not check your saved cover message. Retry, or write your message below.",
+    "keep": "Keep this message for my next application",
+    "replace": "Replace my saved message with this one",
+    "kept": "We kept your message for next time.",
+    "notKept": "We could not keep your message for next time.",
+    "delete": "Delete my saved message",
+    "deleteTitle": "Delete your saved message?",
+    "deleteMessage": "Applications you have already sent keep their message.",
+    "deleted": "Saved message deleted"
   },
   "loading": "Loading jobs...",
   "error": "Failed to load jobs",

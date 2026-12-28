@@ -123,6 +123,7 @@ class EmailTriggerAuditService
             ['module' => 'jobs', 'event' => 'job_vacancy_expiry_or_application', 'category' => 'job_application', 'critical' => true, 'source_table' => 'email_log'],
             ['module' => 'jobs', 'event' => 'job_vacancy_expiry', 'category' => 'job_expiry', 'critical' => true, 'source_table' => 'email_log'],
             ['module' => 'jobs', 'event' => 'job_interview_all_stages', 'category' => 'job_interview', 'critical' => true, 'source_table' => 'email_log'],
+            ['module' => 'jobs', 'event' => 'job_offer_all_stages', 'category' => 'job_offer', 'critical' => true, 'source_table' => 'email_log'],
             ['module' => 'jobs', 'event' => 'job_interview_reminder_source', 'category' => 'job_interview', 'critical' => true, 'source_table' => 'job_interviews'],
             ['module' => 'exchanges', 'event' => 'exchange_dispute_opened_or_resolved', 'category' => 'exchange', 'critical' => true, 'source_table' => 'email_log'],
             ['module' => 'exchanges', 'event' => 'exchange_dispute_opened_or_resolved', 'category' => 'exchange_dispute', 'critical' => true, 'source_table' => 'email_log'],

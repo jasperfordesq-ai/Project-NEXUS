@@ -71,11 +71,11 @@ import {
   DeclineModal,
 } from '@/components/jobs/JobModals';
 import { SimilarJobs } from '@/components/jobs/SimilarJobs';
+import { useDeleteSavedMessage } from '@/components/jobs/useDeleteSavedMessage';
 import { AiChatDrawer } from '@/components/jobs/AiChatDrawer';
 
 interface SavedProfile {
-  cv_filename?: string;
-  cover_text?: string;
+  cover_text?: string | null;
 }
 
 interface SalaryBenchmark {
@@ -172,22 +172,24 @@ export function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
-  const { tenantPath } = useTenant();
+  const { tenantPath, jobConfig } = useTenant();
+  const savesMessages = jobConfig['jobs.enable_saved_profiles'] !== false;
   const toast = useToast();
+  const deleteSaved = useDeleteSavedMessage(toast);
 
   const applyModal = useDisclosure({
     onOpen: async () => {
+      if (!savesMessages) return;
+      setIsSavedKnown(false);
+      setIsSavedOfferAnswered(false);
       try {
         const res = await api.get<SavedProfilePayload>('/v2/jobs/saved-profile');
-        if (res.success && res.data) {
-          setSavedProfile(extractSavedProfile(res.data));
-        } else {
-          setSavedProfile(null);
-        }
-      } catch {
-        setSavedProfile(null);
+        if (!res.success) return;
+        setSavedProfile(extractSavedProfile(res.data));
+        setIsSavedKnown(true);
+      } catch (err) {
+        logError('Failed to read the kept cover message', err);
       }
-      setUsingSavedProfile(false);
     },
   });
   const qualifiedModal = useDisclosure();
@@ -232,7 +234,11 @@ export function JobDetailPage() {
 
   // Feature 5: Saved profile (one-click apply)
   const [savedProfile, setSavedProfile] = useState<SavedProfile | null>(null);
-  const [usingSavedProfile, setUsingSavedProfile] = useState(false);
+  const [isSavedOfferAnswered, setIsSavedOfferAnswered] = useState(false);
+  const [keepMessage, setKeepMessage] = useState(false);
+  /** Until it is known what is kept, the form cannot say that keeping this message would replace it. */
+  const [isSavedKnown, setIsSavedKnown] = useState(false);
+  const canKeepMessage = savesMessages && isSavedKnown && applyMessage.trim() !== '' && applyMessage.trim() !== savedProfile?.cover_text;
 
   // Feature 2: Salary benchmark for owners
   const [benchmark, setBenchmark] = useState<SalaryBenchmark | null>(null);
@@ -298,11 +304,11 @@ export function JobDetailPage() {
 
   // Eagerly fetch saved profile
   useEffect(() => {
-    if (!isAuthenticated || isOwner || !vacancy || vacancy.has_applied) return;
+    if (!savesMessages || !isAuthenticated || isOwner || !vacancy || vacancy.has_applied) return;
     api.get<SavedProfilePayload>('/v2/jobs/saved-profile')
       .then((res) => { if (res.success && res.data) setSavedProfile(extractSavedProfile(res.data)); })
       .catch(() => {});
-  }, [isAuthenticated, isOwner, vacancy]);
+  }, [savesMessages, isAuthenticated, isOwner, vacancy]);
 
   // J2: Load match percentage
   useEffect(() => {
@@ -364,9 +370,14 @@ export function JobDetailPage() {
 
   // Load pending interview/offer for current user's application
   useEffect(() => {
-    if (!vacancy || !vacancy.has_applied || isOwner || !isAuthenticated) return;
-    const stage = vacancy.application_stage ?? vacancy.application_status;
-    if (stage !== 'interview' && stage !== 'offer') return;
+    // What was found for another job must not stay on this one: its buttons answer that other offer.
+    const applicationId = vacancy?.application_id;
+    setPendingInterview((shown) => (shown && shown.application_id === applicationId ? shown : null));
+    setPendingOffer((shown) => (shown && shown.application_id === applicationId ? shown : null));
+    if (!vacancy?.has_applied || !applicationId || isOwner || !isAuthenticated) return;
+    // An offer or an interview does not always move the application on, so only a finished one is skipped.
+    const stage = vacancy.application_stage ?? vacancy.application_status ?? '';
+    if (['accepted', 'rejected', 'withdrawn'].includes(stage)) return;
 
     const controller = new AbortController();
     const load = async () => {
@@ -385,16 +396,9 @@ export function JobDetailPage() {
           ? parseArrayResponse<InlineOffer>(offersRes.data)
           : [];
 
-        const applicationId = vacancy.application_id;
-        const myInterview = interviews.find((iv) =>
-          iv.status === 'proposed' && (!applicationId || iv.application_id === applicationId)
-        );
-        const myOffer = offers.find((of_) =>
-          of_.status === 'pending' && (!applicationId || of_.application_id === applicationId)
-        );
-
-        if (myInterview) setPendingInterview(myInterview);
-        if (myOffer) setPendingOffer(myOffer);
+        const isStillOpen = (offer: InlineOffer) => !offer.expires_at || new Date(offer.expires_at).getTime() > Date.now();
+        if (interviewsRes.success) setPendingInterview(interviews.find((iv) => iv.status === 'proposed' && iv.application_id === applicationId) ?? null);
+        if (offersRes.success) setPendingOffer(offers.find((of_) => of_.status === 'pending' && of_.application_id === applicationId && isStillOpen(of_)) ?? null);
       } catch {
         // Non-critical
       }
@@ -457,7 +461,7 @@ export function JobDetailPage() {
         setPendingOffer({ ...pendingOffer, status: 'accepted' });
         loadVacancy();
       } else {
-        toastRef.current.error(tRef.current('something_wrong'));
+        toastRef.current.error(response.error || tRef.current('something_wrong'));
       }
     } catch (err) {
       logError('Failed to accept offer', err);
@@ -510,6 +514,22 @@ export function JobDetailPage() {
     }
   }, [showApplications, isOwner, loadApplications]);
 
+  /** The application has gone by now, so a refusal here must not read as a failed application. */
+  const saveMessage = async (text: string) => {
+    try {
+      const res = await api.put('/v2/jobs/saved-profile', { headline: '', cover_text: text });
+      if (res.success) toastRef.current.success(tRef.current('saved_profile.kept'));
+      else toastRef.current.warning((res.code === 'VALIDATION_INVALID_VALUE' && res.error) || tRef.current('saved_profile.not_kept'));
+    } catch (err) {
+      logError('Failed to keep the cover message', err);
+      toastRef.current.warning(tRef.current('saved_profile.not_kept'));
+    }
+  };
+
+  const handleDeleteSaved = async () => {
+    if (await deleteSaved()) setSavedProfile(null);
+  };
+
   const handleApply = async () => {
     if (!id || isSubmitting) return;
     setIsSubmitting(true);
@@ -552,13 +572,12 @@ export function JobDetailPage() {
           toastRef.current.success(tRef.current('apply.success'));
         }
         applyModal.onClose();
-        if (applyMessage.trim()) {
-          api.put('/v2/jobs/saved-profile', { headline: '', cover_text: applyMessage.trim() }).catch((err) => { if (import.meta.env.DEV) console.warn('Non-critical:', err); });
-        }
+        if (keepMessage && canKeepMessage) void saveMessage(applyMessage.trim());
+        setKeepMessage(false);
         setApplyMessage('');
         setCvFile(null);
         setSavedProfile(null);
-        setUsingSavedProfile(false);
+        setIsSavedOfferAnswered(false);
         loadVacancy();
       } else {
         toastRef.current.error((response as { error?: string }).error || tRef.current('apply.error'));
@@ -969,9 +988,12 @@ export function JobDetailPage() {
           setCvParsed={setCvParsed}
           isSubmitting={isSubmitting}
           savedProfile={savedProfile}
-          setSavedProfile={setSavedProfile}
-          usingSavedProfile={usingSavedProfile}
-          setUsingSavedProfile={setUsingSavedProfile}
+          isSavedOfferAnswered={isSavedOfferAnswered}
+          setIsSavedOfferAnswered={setIsSavedOfferAnswered}
+          onDeleteSaved={() => void handleDeleteSaved()}
+          canKeepMessage={canKeepMessage}
+          keepMessage={keepMessage}
+          setKeepMessage={setKeepMessage}
           onApply={handleApply}
           onCvDrop={handleCvDrop}
           onCvTooBig={() => toastRef.current.error(tRef.current('apply.cv_too_large'))}

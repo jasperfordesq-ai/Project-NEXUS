@@ -122,6 +122,16 @@
     {% endif %}
   {% endif %}
 
+  {% if savedMessage %}
+    <h2 class="govuk-heading-m govuk-!-margin-top-8">{{ t("govuk_alpha_jobs.apply_extras.saved_heading") }}</h2>
+    <div class="govuk-inset-text app-formatted-text">{{ savedMessage }}</div>
+    <p class="govuk-body">{{ t("govuk_alpha_jobs.apply_extras.delete_hint") }}</p>
+    <form method="post" action="{{ urlFor('/jobs/saved-message/delete') }}" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <button type="submit" class="govuk-button govuk-button--warning" data-module="govuk-button">{{ t("govuk_alpha_jobs.apply_extras.delete_button") }}</button>
+    </form>
+  {% endif %}
+
   <h2 class="govuk-heading-m govuk-!-margin-top-8">{{ t("govuk_alpha_jobs.apply_extras.export_heading") }}</h2>
   <p class="govuk-body">{{ t("govuk_alpha_jobs.apply_extras.export_hint") }}</p>
   <p class="govuk-body"><a class="govuk-link" href="{{ urlFor('/jobs/applications/export.json') }}" download>{{ t("govuk_alpha_jobs.apply_extras.export_button") }}</a></p>

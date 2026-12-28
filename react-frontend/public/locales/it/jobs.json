@@ -451,7 +451,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "Messaggio al Datore",
     "cv_parse_error": "Non siamo riusciti a leggere il tuo CV. Puoi comunque compilare la candidatura da solo.",
-    "quick_apply": "Candidatura rapida con profilo salvato",
+    "quick_apply": "Candidatura rapida con il mio messaggio salvato",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)",
     "cv_size_kb_many": "({{count}} KB)"
@@ -590,11 +590,20 @@
     "motivation": "Motivazione"
   },
   "saved_profile": {
-    "found": "Profilo di candidatura salvato trovato",
-    "use": "Usa Profilo Salvato",
-    "start_fresh": "Inizia da Zero",
-    "inline_cv": "- CV: {{filename}}",
-    "cv_label": "CV salvato: {{filename}}"
+    "delete": "Elimina il messaggio salvato",
+    "delete_body": "Le candidature già inviate mantengono il loro messaggio.",
+    "delete_confirm": "Elimina messaggio",
+    "delete_failed": "Non è stato possibile eliminare il messaggio salvato. Riprova.",
+    "delete_title": "Eliminare il messaggio salvato?",
+    "deleted": "Messaggio salvato eliminato",
+    "found": "Hai un messaggio salvato da una candidatura precedente.",
+    "heading": "Il tuo messaggio di candidatura salvato",
+    "keep": "Conserva questo messaggio per la mia prossima candidatura",
+    "kept": "Abbiamo conservato il tuo messaggio per la prossima volta.",
+    "not_kept": "La tua candidatura è stata inviata, ma non è stato possibile conservare il messaggio per la prossima volta.",
+    "replace": "Sostituisci il mio messaggio salvato con questo",
+    "start_fresh": "Inizia da zero",
+    "use": "Usa il messaggio salvato"
   },
   "team": {
     "section": "Team di Selezione",

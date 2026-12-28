@@ -3,26 +3,26 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Spinner } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
+import { useSavedMessage } from '@/components/jobs/useSavedMessage';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { useAppToast } from '@/components/ui/AppToast';
 import BottomSheet from '@/components/ui/BottomSheet';
+import Checkbox from '@/components/ui/Checkbox';
 import { Ionicons } from '@/components/ui/Icon';
 import Input from '@/components/ui/Input';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { ApiResponseError } from '@/lib/api/client';
 import { describeApiError } from '@/lib/api/describeApiError';
-import { applyToJob, getJobDetail, getSavedProfile, type JobVacancy } from '@/lib/api/jobs';
+import { applyToJob, getJobDetail, saveCoverMessage, type JobVacancy } from '@/lib/api/jobs';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { useJobSettings } from '@/lib/jobs/settings';
 import { CV_MAX_MB, pickCvFile, type PickedCvFile } from '@/lib/media/pickCvFile';
-
-type SavedProfile = Awaited<ReturnType<typeof getSavedProfile>>;
 
 /**
  * Applying for a job. Mounted for as long as the page is, so what the member wrote is still
@@ -47,6 +47,9 @@ export default function JobApplySheet({ job, visible, isClosed, onClose, onAppli
   const [isPicking, setIsPicking] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isSent, setIsSent] = useState(false);
+  const [isKeeping, setIsKeeping] = useState(false);
+  /** What became of the message the member asked to keep, once the application was sent. */
+  const [keptNotice, setKeptNotice] = useState<string | null>(null);
   const picking = useRef(false);
   const sending = useRef(false);
   const mounted = useRef(true);
@@ -54,9 +57,18 @@ export default function JobApplySheet({ job, visible, isClosed, onClose, onAppli
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const saved = useSavedProfile(visible && settings.savedProfiles);
+  const saved = useSavedMessage(visible && settings.savedProfiles);
+  const text = message.trim();
+  // Offered once it is known what it would replace. A tick given before stands while that is read again.
+  const canKeep = settings.savedProfiles && (saved.state === 'loaded' || isKeeping) && text !== '' && text !== saved.text;
+  const knownSaved = useRef(saved.text);
+  useEffect(() => {
+    // The member agreed to keep a message, not to replace one that only now turns out to be there.
+    if (saved.text && saved.text !== knownSaved.current) setIsKeeping(false);
+    knownSaved.current = saved.text;
+  }, [saved.text]);
 
-  const isMissingMessage = settings.coverMessageRequired && !message.trim();
+  const isMissingMessage = settings.coverMessageRequired && !text;
   const messageLabel = t(settings.coverMessageRequired ? 'apply.messageLabel' : 'apply.messageLabelOptional');
 
   function close() {
@@ -91,7 +103,7 @@ export default function JobApplySheet({ job, visible, isClosed, onClose, onAppli
     sending.current = true;
     setIsSending(true);
     try {
-      await applyToJob(job.id, message.trim(), cvFile);
+      await applyToJob(job.id, text, cvFile);
       succeed();
     } catch (err) {
       // 🔴 The application is written in the first second of a request that then spends several
@@ -118,110 +130,137 @@ export default function JobApplySheet({ job, visible, isClosed, onClose, onAppli
     if (!mounted.current) return;
     setIsSent(true);
     onApplied();
+    if (isKeeping && canKeep) void keepMessage();
+  }
+
+  /** The application has gone by now, so a refusal here is a note under it and not a failure. */
+  async function keepMessage() {
+    try {
+      await saveCoverMessage(text);
+      if (mounted.current) setKeptNotice(t('saved_profile.kept'));
+    } catch (err) {
+      // Only a message that is too long has a reason worth reading; any other text would seem to be about the application.
+      const isTooLong = err instanceof ApiResponseError && err.code === 'VALIDATION_INVALID_VALUE';
+      if (mounted.current) setKeptNotice(isTooLong ? describeApiError(err, t('saved_profile.notKept')) : t('saved_profile.notKept'));
+    }
   }
 
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={close}
-      snapPoints={['72%', '92%']}
-      title={t('apply.title', { jobTitle: job.title })}
-      scrollable
-      footer={isSent ? undefined : (
-        <HeroButton
-          variant="primary"
-          onPress={() => void send()}
-          isDisabled={isMissingMessage || isSending || isPicking || isClosed}
-          accessibilityState={{ busy: isSending }}
-          testID="job-apply-submit"
-        >
-          {isSending ? <Spinner size="sm" /> : <AccentIcon name="paper-plane-outline" size={17} />}
-          <HeroButton.Label>{t('apply.submit')}</HeroButton.Label>
-        </HeroButton>
-      )}
-    >
-      {isSent ? (
-        <View className="items-center gap-3 px-4 py-8" accessibilityLiveRegion="polite">
-          <Ionicons name="checkmark-circle" size={56} color={theme.success} />
-          <Text accessibilityRole="header" className="text-center text-xl font-bold" style={{ color: theme.text }}>{t('apply.success')}</Text>
-          <Text className="text-center text-base" style={{ color: theme.textSecondary }}>{t('apply.successMessage')}</Text>
-          <HeroButton className="mt-3 w-full" variant="primary" onPress={() => { onClose(); onSeeApplication(); }} testID="job-apply-see">
-            <HeroButton.Label>{t('detail.seeApplication')}</HeroButton.Label>
+    <>
+      <BottomSheet
+        visible={visible}
+        onClose={close}
+        snapPoints={['72%', '92%']}
+        title={t('apply.title', { jobTitle: job.title })}
+        scrollable
+        footer={isSent ? undefined : (
+          <HeroButton
+            variant="primary"
+            onPress={() => void send()}
+            isDisabled={isMissingMessage || isSending || isPicking || isClosed}
+            accessibilityState={{ busy: isSending }}
+            testID="job-apply-submit"
+          >
+            {isSending ? <Spinner size="sm" /> : <AccentIcon name="paper-plane-outline" size={17} />}
+            <HeroButton.Label>{t('apply.submit')}</HeroButton.Label>
           </HeroButton>
-          <HeroButton className="w-full" variant="secondary" onPress={close}>
-            <HeroButton.Label>{t('common:close')}</HeroButton.Label>
-          </HeroButton>
-        </View>
-      ) : (
-        <View className="gap-5 pt-3">
-          {isClosed ? (
-            <Text className="text-base font-semibold" style={{ color: theme.error }} accessibilityLiveRegion="assertive">
-              {t('detail.applicationsClosed')}
-            </Text>
-          ) : null}
+        )}
+      >
+        {isSent ? (
+          <View className="items-center gap-3 px-4 py-8" accessibilityLiveRegion="polite">
+            <Ionicons name="checkmark-circle" size={56} color={theme.success} />
+            <Text accessibilityRole="header" className="text-center text-xl font-bold" style={{ color: theme.text }}>{t('apply.success')}</Text>
+            <Text className="text-center text-base" style={{ color: theme.textSecondary }}>{t('apply.successMessage')}</Text>
+            {keptNotice ? <Text className="text-center text-base" style={{ color: theme.textSecondary }}>{keptNotice}</Text> : null}
+            <HeroButton className="mt-3 w-full" variant="primary" onPress={() => { onClose(); onSeeApplication(); }} testID="job-apply-see">
+              <HeroButton.Label>{t('detail.seeApplication')}</HeroButton.Label>
+            </HeroButton>
+            <HeroButton className="w-full" variant="secondary" onPress={close}>
+              <HeroButton.Label>{t('common:close')}</HeroButton.Label>
+            </HeroButton>
+          </View>
+        ) : (
+          <View className="gap-5 pt-3">
+            {isClosed ? (
+              <Text className="text-base font-semibold" style={{ color: theme.error }} accessibilityLiveRegion="assertive">
+                {t('detail.applicationsClosed')}
+              </Text>
+            ) : null}
 
-          {/*
-            🔴 What will be sent, and what will not. The server does not attach a saved CV, so a
-            member who has one is told by name; an application used to arrive with nothing to read.
-          */}
-          {settings.cvUpload ? (
-            <View className="items-start gap-2">
-              <Text className="text-sm font-semibold" style={{ color: theme.text }}>{t('apply.cvLabel')}</Text>
-              {cvFile ? (
-                <View className="flex-row items-center gap-2" testID="job-apply-cv-attached">
-                  <Ionicons name="document-attach-outline" size={18} color={primary} />
-                  <Text className="min-w-0 flex-1 text-base" style={{ color: theme.text }} numberOfLines={1} ellipsizeMode="middle">{cvFile.name}</Text>
-                  <HeroButton size="sm" variant="ghost" style={{ minHeight: 48 }} isDisabled={isSending || isClosed} onPress={() => setCvFile(null)}>
-                    <HeroButton.Label>{t('apply.cvRemove')}</HeroButton.Label>
+            {/*
+              🔴 What will be sent, and what will not: an application used to arrive with nothing to read.
+            */}
+            {settings.cvUpload ? (
+              <View className="items-start gap-2">
+                <Text className="text-sm font-semibold" style={{ color: theme.text }}>{t('apply.cvLabel')}</Text>
+                {cvFile ? (
+                  <View className="flex-row items-center gap-2" testID="job-apply-cv-attached">
+                    <Ionicons name="document-attach-outline" size={18} color={primary} />
+                    <Text className="min-w-0 flex-1 text-base" style={{ color: theme.text }} numberOfLines={1} ellipsizeMode="middle">{cvFile.name}</Text>
+                    <HeroButton size="sm" variant="ghost" style={{ minHeight: 48 }} isDisabled={isSending || isClosed} onPress={() => setCvFile(null)}>
+                      <HeroButton.Label>{t('apply.cvRemove')}</HeroButton.Label>
+                    </HeroButton>
+                  </View>
+                ) : (
+                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('apply.cvNone')}</Text>
+                )}
+                <HeroButton variant="secondary" testID="job-apply-attach-cv" isDisabled={isSending || isPicking || isClosed} onPress={() => void chooseCv()}>
+                  <Ionicons name="attach-outline" size={18} color={primary} />
+                  <HeroButton.Label>{t(cvFile ? 'apply.cvReplace' : 'apply.cvAttach')}</HeroButton.Label>
+                </HeroButton>
+              </View>
+            ) : null}
+
+            {saved.state === 'error' ? (
+              <View className="items-start gap-2" accessibilityLiveRegion="polite">
+                <Text className="text-sm leading-5" style={{ color: theme.error }}>{t('saved_profile.loadError')}</Text>
+                <HeroButton size="sm" variant="secondary" style={{ minHeight: 48 }} onPress={() => void saved.retry()}>
+                  <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
+                </HeroButton>
+              </View>
+            ) : null}
+
+            <View className="gap-2">
+              <Text className="text-sm font-semibold" style={{ color: theme.text }}>{messageLabel}</Text>
+              {saved.text ? (
+                <View className="items-start gap-1">
+                  <HeroButton variant="secondary" onPress={() => setMessage(saved.text ?? '')} isDisabled={isSending || isClosed}>
+                    <Ionicons name="document-text-outline" size={18} color={primary} />
+                    <HeroButton.Label>{t('saved_profile.use')}</HeroButton.Label>
+                  </HeroButton>
+                  <HeroButton variant="ghost" size="sm" style={{ minHeight: 48 }} onPress={saved.askToDelete} isDisabled={isSending}>
+                    <HeroButton.Label style={{ color: theme.error }}>{t('saved_profile.delete')}</HeroButton.Label>
                   </HeroButton>
                 </View>
-              ) : saved.state === 'error' ? null : (
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} accessibilityLiveRegion="polite">
-                  {saved.state === 'loading' ? t('apply.cvProfileLoading')
-                    : saved.profile?.cv_filename ? t('apply.cvSavedNotice', { name: saved.profile.cv_filename }) : t('apply.cvNone')}
-                </Text>
-              )}
-              <HeroButton variant="secondary" testID="job-apply-attach-cv" isDisabled={isSending || isPicking || isClosed} onPress={() => void chooseCv()}>
-                <Ionicons name="attach-outline" size={18} color={primary} />
-                <HeroButton.Label>{t(cvFile ? 'apply.cvReplace' : 'apply.cvAttach')}</HeroButton.Label>
-              </HeroButton>
+              ) : null}
+              <Input
+                className="min-h-[140px] text-base"
+                style={{ color: theme.text, textAlignVertical: 'top' }}
+                placeholder={t('apply.messagePlaceholder')}
+                placeholderTextColor={theme.textMuted}
+                value={message}
+                editable={!isSending && !isClosed}
+                onChangeText={setMessage}
+                multiline
+                numberOfLines={6}
+                textAlignVertical="top"
+                accessibilityLabel={messageLabel}
+              />
+              {canKeep ? (
+                <Checkbox
+                  testID="job-apply-keep"
+                  checked={isKeeping}
+                  onPress={() => setIsKeeping((was) => !was)}
+                  label={t(saved.text ? 'saved_profile.replace' : 'saved_profile.keep')}
+                  disabled={isSending || isClosed}
+                />
+              ) : null}
             </View>
-          ) : null}
-
-          {saved.state === 'error' ? (
-            <View className="items-start gap-2" accessibilityLiveRegion="polite">
-              <Text className="text-sm leading-5" style={{ color: theme.error }}>{t('apply.cvProfileError')}</Text>
-              <HeroButton size="sm" variant="secondary" style={{ minHeight: 48 }} onPress={() => void saved.retry()}>
-                <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
-              </HeroButton>
-            </View>
-          ) : null}
-
-          <View className="gap-2">
-            <Text className="text-sm font-semibold" style={{ color: theme.text }}>{messageLabel}</Text>
-            {saved.profile?.cover_text ? (
-              <HeroButton variant="secondary" className="self-start" onPress={() => setMessage(saved.profile?.cover_text ?? '')} isDisabled={isSending || isClosed}>
-                <Ionicons name="document-text-outline" size={18} color={primary} />
-                <HeroButton.Label>{t('saved_profile.use')}</HeroButton.Label>
-              </HeroButton>
-            ) : null}
-            <Input
-              className="min-h-[140px] text-base"
-              style={{ color: theme.text, textAlignVertical: 'top' }}
-              placeholder={t('apply.messagePlaceholder')}
-              placeholderTextColor={theme.textMuted}
-              value={message}
-              editable={!isSending && !isClosed}
-              onChangeText={setMessage}
-              multiline
-              numberOfLines={6}
-              textAlignVertical="top"
-              accessibilityLabel={messageLabel}
-            />
           </View>
-        </View>
-      )}
-    </BottomSheet>
+        )}
+      </BottomSheet>
+      {saved.confirmDialog}
+    </>
   );
 }
 
@@ -232,34 +271,4 @@ async function hasArrived(jobId: number): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/** The CV and cover message the member keeps for jobs, read each time the sheet opens. */
-function useSavedProfile(isWanted: boolean) {
-  const [profile, setProfile] = useState<SavedProfile>(null);
-  const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loaded');
-  const request = useRef(0);
-
-  const load = useCallback(async () => {
-    const id = ++request.current;
-    setState('loading');
-    try {
-      const answer = await getSavedProfile();
-      if (request.current !== id) return;
-      setProfile(answer);
-      setState('loaded');
-    } catch {
-      if (request.current !== id) return;
-      setProfile(null);
-      setState('error');
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isWanted) return undefined;
-    void load();
-    return () => { request.current += 1; };
-  }, [isWanted, load]);
-
-  return { profile, state, retry: load };
 }

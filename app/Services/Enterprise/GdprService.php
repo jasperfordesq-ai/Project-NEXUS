@@ -2278,6 +2278,14 @@ class GdprService
                 $this->query("DELETE FROM job_applications WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
             } catch (\Throwable $e) { $this->logger->warning('GDPR job-applications deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
 
+            // The cover message kept for the next application, and what the
+            // member asked to be told about.
+            foreach (['job_saved_profiles', 'job_alerts'] as $table) {
+                try {
+                    $this->query("DELETE FROM {$table} WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
+                } catch (\Throwable $e) { $this->logger->warning("GDPR {$table} deletion step skipped", ['user_id' => $userId, 'error' => $e->getMessage()]); }
+            }
+
             // 3r. Stories — user-authored ephemeral content (text + media) has
             // no CASCADE FK and survived erasure. Reactions go with them.
             try {

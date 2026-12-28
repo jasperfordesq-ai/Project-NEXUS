@@ -103,9 +103,6 @@
     "messageLabel": "Carta de presentación",
     "cvLabel": "Currículum",
     "cvNone": "No hay currículum adjunto. Las candidaturas enviadas desde esta aplicación incluyen solo tu mensaje, a menos que añadas uno.",
-    "cvSavedNotice": "Tienes {{name}} guardado en tu perfil de empleo. No se adjunta automáticamente: añade un archivo abajo si quieres que la empresa lo vea.",
-    "cvProfileLoading": "Comprobando tu perfil de empleo guardado…",
-    "cvProfileError": "No pudimos comprobar tu currículum ni tu carta guardados. Inténtalo de nuevo o adjunta un currículum y escribe tu mensaje abajo.",
     "cvAttach": "Adjuntar currículum",
     "cvReplace": "Elegir otro archivo",
     "cvRemove": "Quitar",
@@ -242,7 +239,17 @@
     "emptyHint": "Aquí aparecen los empleos que publicas y quién los solicita."
   },
   "saved_profile": {
-    "use": "Usar mi carta de presentación guardada"
+    "heading": "Tu carta de presentación guardada",
+    "use": "Usar mi carta de presentación guardada",
+    "loadError": "No pudimos comprobar tu carta guardada. Inténtalo de nuevo o escribe tu mensaje abajo.",
+    "keep": "Guardar esta carta para mi próxima solicitud",
+    "replace": "Sustituir mi carta guardada por esta",
+    "kept": "Hemos guardado tu carta para la próxima vez.",
+    "notKept": "No pudimos guardar tu carta para la próxima vez.",
+    "delete": "Eliminar mi carta guardada",
+    "deleteTitle": "¿Eliminar tu carta guardada?",
+    "deleteMessage": "Las solicitudes que ya has enviado conservan su carta.",
+    "deleted": "Carta guardada eliminada"
   },
   "loading": "Cargando empleos...",
   "error": "No se pudieron cargar los empleos",

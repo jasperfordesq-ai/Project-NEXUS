@@ -14,7 +14,7 @@ The module serves two roles. A single member can act as both — a job seeker on
 
 | Role | Who | Supported workflows |
 | --- | --- | --- |
-| **Job seeker** | Any member | Browse and search vacancies, view a match percentage, save jobs, apply (optionally with a CV upload), track applications, manage a saved candidate profile/CV, subscribe to job alerts, accept/decline interviews, accept/reject offers, export or erase their own job data (GDPR). |
+| **Job seeker** | Any member | Browse and search vacancies, view a match percentage, save jobs, apply (optionally with a CV upload), track applications, keep a cover message for the next application, subscribe to job alerts, accept/decline interviews, accept/reject offers, export or erase their own job data (GDPR). |
 | **Employer / poster** | The vacancy creator, plus added hiring-team members | Post and edit vacancies, review applicants, move applications through pipeline stages, propose interviews, send offers, score candidates (scorecards), run pipeline automation rules, export applicant CSVs, feature/renew postings. |
 
 Tenant/platform admins have a moderation and analytics superset via `/v2/admin/jobs/*` (`AdminJobsController`): a moderation queue, spam stats, the bias audit, and platform-wide job stats.
@@ -42,7 +42,7 @@ Tenant/platform admins have a moderation and analytics superset via `/v2/admin/j
 | Pipeline automation | `app/Services/JobPipelineRuleService.php` |
 | Hiring team | `app/Services/JobTeamService.php` |
 | Referrals | `app/Services/JobReferralService.php` |
-| Saved candidate profile / CV | `app/Services/JobSavedProfileService.php` |
+| Saved cover message (text only; no CV is kept) | `app/Services/JobSavedProfileService.php` |
 | Job alerts (email) | `app/Services/JobAlertEmailService.php` |
 | Alert fan-out on new vacancy | `app/Listeners/NotifyJobAlertSubscribers.php` (on `App\Events\JobVacancyCreated`) |
 | Expiry reminders | `app/Services/JobExpiryNotificationService.php` |
@@ -105,6 +105,8 @@ The bias audit uses a narrower canonical funnel: `applied → screening → inte
 
 - **Interviews** (`JobInterviewService`, `job_interviews`): only the **job poster** can `propose()` an interview, and only on applications that are not `withdrawn`/`rejected`. Only the **applicant** can `accept()`/`decline()` a `proposed` interview; only the poster can `cancel()`. Reminder emails fire at 24-hour and 1-hour windows via `sendReminders()` (Laravel scheduler), each with its own sent-marker column (`reminder_24h_sent_at` / `reminder_1h_sent_at`) and a cache lock so a reminder is sent exactly once.
 - **Offers** (`JobOfferService`, `job_offers`): gated by `jobs.enable_offers`. The employer creates an offer on an application; the candidate accepts or rejects; the employer can withdraw.
+- **Offer emails** (`JobHiringDeliveryService`): the applicant is emailed when an offer is sent or withdrawn, including when it ends because somebody else took the job; the poster is emailed the answer. Each is in the reader's language. The email names the job and the last day to answer, never the pay or the other person.
+- **Saved cover message** (`jobs.enable_saved_profiles`, `GET`/`PUT /v2/jobs/saved-profile`): kept only when the member ticks the box while applying. At most 5,000 characters; saving an empty message deletes it. It can also be read and deleted under My applications, and still can after the community switches the setting off (`can_save` is then false). It goes with the account and is in both downloads members make themselves, but not in the export staff make for a data request, which has no job data.
 - **Scorecards** (`JobScorecardService`, `job_scorecards`): gated by `jobs.enable_scorecards`. Structured per-candidate assessments visible to the hiring team.
 - **Pipeline rules** (`JobPipelineRuleService`, `job_pipeline_rules`): gated by `jobs.enable_pipeline_rules`. Per-vacancy automation that can move applications between stages.
 

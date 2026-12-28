@@ -451,7 +451,7 @@
     "cv_size_kb": "({{count}} Ko)",
     "message_employer": "Contacter l'employeur",
     "cv_parse_error": "Nous n’avons pas pu lire votre CV. Vous pouvez tout de même remplir la candidature vous-même.",
-    "quick_apply": "Postuler rapidement avec le profil enregistré",
+    "quick_apply": "Postuler rapidement avec mon message enregistré",
     "cv_size_kb_one": "({{count}} Ko)",
     "cv_size_kb_other": "({{count}} Ko)",
     "cv_size_kb_many": "({{count}} Ko)"
@@ -590,11 +590,20 @@
     "motivation": "Motivation"
   },
   "saved_profile": {
-    "found": "Profil de candidature sauvegardé trouvé",
-    "use": "Utiliser le profil sauvegardé",
+    "delete": "Supprimer le message enregistré",
+    "delete_body": "Les candidatures déjà envoyées gardent leur message.",
+    "delete_confirm": "Supprimer le message",
+    "delete_failed": "Nous n’avons pas pu supprimer votre message enregistré. Veuillez réessayer.",
+    "delete_title": "Supprimer votre message enregistré ?",
+    "deleted": "Message enregistré supprimé",
+    "found": "Vous avez un message enregistré d’une candidature précédente.",
+    "heading": "Votre message de candidature enregistré",
+    "keep": "Garder ce message pour ma prochaine candidature",
+    "kept": "Votre message est gardé pour la prochaine fois.",
+    "not_kept": "Votre candidature a été envoyée, mais nous n’avons pas pu garder votre message pour la prochaine fois.",
+    "replace": "Remplacer mon message enregistré par celui-ci",
     "start_fresh": "Recommencer",
-    "inline_cv": "-CV : {{filename}}",
-    "cv_label": "CV enregistré : {{filename}}"
+    "use": "Utiliser le message enregistré"
   },
   "team": {
     "section": "Équipe de recrutement",

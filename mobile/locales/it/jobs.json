@@ -103,9 +103,6 @@
     "messageLabel": "Lettera di presentazione",
     "cvLabel": "CV",
     "cvNone": "Nessun CV allegato. Le candidature inviate da questa app contengono solo il tuo messaggio, a meno che tu non ne aggiunga uno.",
-    "cvSavedNotice": "Hai {{name}} salvato nel tuo profilo lavoro. Non viene allegato automaticamente: aggiungi un file qui sotto se vuoi che il datore di lavoro lo veda.",
-    "cvProfileLoading": "Verifica del profilo lavoro salvato…",
-    "cvProfileError": "Non è stato possibile controllare il CV o la lettera salvati. Riprova oppure allega un CV e scrivi il messaggio qui sotto.",
     "cvAttach": "Allega un CV",
     "cvReplace": "Scegli un altro file",
     "cvRemove": "Rimuovi",
@@ -242,7 +239,17 @@
     "emptyHint": "Qui trovi i lavori che pubblichi e chi si candida."
   },
   "saved_profile": {
-    "use": "Usa la mia lettera di presentazione salvata"
+    "heading": "La tua lettera di presentazione salvata",
+    "use": "Usa la mia lettera di presentazione salvata",
+    "loadError": "Non è stato possibile controllare la lettera salvata. Riprova oppure scrivi il messaggio qui sotto.",
+    "keep": "Conserva questa lettera per la mia prossima candidatura",
+    "replace": "Sostituisci la mia lettera salvata con questa",
+    "kept": "Abbiamo conservato la tua lettera per la prossima volta.",
+    "notKept": "Non è stato possibile conservare la tua lettera per la prossima volta.",
+    "delete": "Elimina la mia lettera salvata",
+    "deleteTitle": "Eliminare la lettera salvata?",
+    "deleteMessage": "Le candidature già inviate mantengono la loro lettera.",
+    "deleted": "Lettera salvata eliminata"
   },
   "loading": "Caricamento lavori...",
   "error": "Impossibile caricare i lavori",

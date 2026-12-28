@@ -451,7 +451,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "Enviar mensaje al empleador",
     "cv_parse_error": "No hemos podido leer tu CV. Puedes rellenar la solicitud tú mismo.",
-    "quick_apply": "Solicitud rápida con perfil guardado",
+    "quick_apply": "Solicitud rápida con mi mensaje guardado",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)",
     "cv_size_kb_many": "({{count}} KB)"
@@ -590,11 +590,20 @@
     "motivation": "Motivación"
   },
   "saved_profile": {
-    "found": "Perfil de solicitud guardado encontrado",
-    "use": "Usar Perfil Guardado",
-    "start_fresh": "Empezar de Nuevo",
-    "inline_cv": "- CV: {{filename}}",
-    "cv_label": "CV guardado: {{filename}}"
+    "delete": "Eliminar el mensaje guardado",
+    "delete_body": "Las solicitudes que ya has enviado conservan su mensaje.",
+    "delete_confirm": "Eliminar mensaje",
+    "delete_failed": "No pudimos eliminar tu mensaje guardado. Inténtalo de nuevo.",
+    "delete_title": "¿Eliminar tu mensaje guardado?",
+    "deleted": "Mensaje guardado eliminado",
+    "found": "Tienes un mensaje guardado de una solicitud anterior.",
+    "heading": "Tu mensaje de solicitud guardado",
+    "keep": "Guardar este mensaje para mi próxima solicitud",
+    "kept": "Hemos guardado tu mensaje para la próxima vez.",
+    "not_kept": "Tu solicitud se envió, pero no pudimos guardar tu mensaje para la próxima vez.",
+    "replace": "Sustituir mi mensaje guardado por este",
+    "start_fresh": "Empezar de nuevo",
+    "use": "Usar el mensaje guardado"
   },
   "team": {
     "section": "Equipo de Contratación",

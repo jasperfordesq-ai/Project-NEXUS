@@ -64,6 +64,7 @@ vi.mock('@/contexts', () => ({
     tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
     tenantPath: (p: string) => `/test$${p}`,
     hasFeature: mockHasFeature,
+    jobConfig: {},
     hasModule: vi.fn(() => true),
   })),
   useToast: vi.fn(() => ({
@@ -84,6 +85,7 @@ vi.mock('@/contexts', () => ({
   useModule: vi.fn(() => true),
 }));
 
+vi.mock('@/components/ui/ConfirmDialog', () => ({ useConfirm: () => vi.fn() }));
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
 vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));

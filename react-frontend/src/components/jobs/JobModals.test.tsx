@@ -81,9 +81,12 @@ describe('ApplyModal', () => {
     setCvParsed: vi.fn(),
     isSubmitting: false,
     savedProfile: null,
-    setSavedProfile: vi.fn(),
-    usingSavedProfile: false,
-    setUsingSavedProfile: vi.fn(),
+    isSavedOfferAnswered: false,
+    setIsSavedOfferAnswered: vi.fn(),
+    onDeleteSaved: vi.fn(),
+    canKeepMessage: false,
+    keepMessage: false,
+    setKeepMessage: vi.fn(),
     onApply: vi.fn(),
     onCvDrop: vi.fn(),
     onCvTooBig: vi.fn(),
@@ -134,33 +137,37 @@ describe('ApplyModal', () => {
     expect(submitBtn).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('shows saved profile banner when savedProfile is set and not using it', async () => {
+  it('offers the saved message, and to delete it', async () => {
     const { ApplyModal } = await import('./JobModals');
-    render(
-      <ApplyModal
-        {...baseProps}
-        savedProfile={{ cv_filename: 'my-cv.pdf', cover_text: 'Hello' }}
-        usingSavedProfile={false}
-      />
-    );
-    // saved_profile.found key or the Use button from saved_profile.use key
-    const modal = screen.getByRole('dialog');
-    expect(modal).toBeInTheDocument();
-    // The saved profile buttons should be rendered (at least 3 buttons: Use, Start Fresh, Cancel, Submit)
-    const buttons = screen.getAllByRole('button');
-    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    render(<ApplyModal {...baseProps} savedProfile={{ cover_text: 'Hello' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Use saved message' }));
+    expect(baseProps.setApplyMessage).toHaveBeenCalledWith('Hello');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete saved message' }));
+    expect(baseProps.onDeleteSaved).toHaveBeenCalled();
+    baseProps.setIsSavedOfferAnswered.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Start Fresh' }));
+    expect(baseProps.setIsSavedOfferAnswered).toHaveBeenCalledWith(true);
   });
 
-  it('shows cv filename chip when usingSavedProfile=true', async () => {
+  it('offers no saved message when there is none, or once it is used', async () => {
     const { ApplyModal } = await import('./JobModals');
-    render(
-      <ApplyModal
-        {...baseProps}
-        savedProfile={{ cv_filename: 'resume.pdf' }}
-        usingSavedProfile={true}
-      />
-    );
-    expect(screen.getByText(/resume\.pdf/)).toBeInTheDocument();
+    const { rerender } = render(<ApplyModal {...baseProps} savedProfile={{ cover_text: null }} />);
+    expect(screen.queryByRole('button', { name: 'Use saved message' })).toBeNull();
+    rerender(<ApplyModal {...baseProps} savedProfile={{ cover_text: 'Hello' }} isSavedOfferAnswered />);
+    expect(screen.queryByRole('button', { name: 'Use saved message' })).toBeNull();
+  });
+
+  it('keeps the message only when the member ticks the box', async () => {
+    const { ApplyModal } = await import('./JobModals');
+    const { rerender } = render(<ApplyModal {...baseProps} />);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    rerender(<ApplyModal {...baseProps} canKeepMessage />);
+    const box = screen.getByRole('checkbox', { name: 'Keep this message for my next application' });
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    expect(baseProps.setKeepMessage).toHaveBeenCalledWith(true);
+    rerender(<ApplyModal {...baseProps} canKeepMessage savedProfile={{ cover_text: 'Hello' }} />);
+    expect(screen.getByRole('checkbox', { name: 'Replace my saved message with this one' })).toBeInTheDocument();
   });
 
   it('shows CV skills when cvParsed has skills', async () => {

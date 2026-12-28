@@ -2149,9 +2149,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/JobHiringDeliveryService.php:306:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/JobHiringDeliveryService.php:353:NotificationDispatcher::fanOutPush",
             "file": "app/Services/JobHiringDeliveryService.php",
-            "line": 306,
+            "line": 353,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$userId",

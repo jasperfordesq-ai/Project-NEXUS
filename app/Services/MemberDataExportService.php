@@ -73,6 +73,7 @@ class MemberDataExportService
             'notifications'              => $this->notifications($userId, $tenantId),
             'consents'                   => $this->consents($userId, $tenantId),
             'podcasts'                   => $this->podcasts($userId, $tenantId),
+            'saved_job_message'          => $this->savedJobMessage($userId, $tenantId),
         ];
     }
 
@@ -333,6 +334,17 @@ class MemberDataExportService
         }
 
         return $out;
+    }
+
+    /** The cover message kept for the member's next job application. */
+    private function savedJobMessage(int $userId, int $tenantId): ?array
+    {
+        $saved = DB::table('job_saved_profiles')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $userId)
+            ->first(['headline', 'cover_text', 'created_at', 'updated_at']);
+
+        return $saved === null ? null : (array) $saved;
     }
 
     /** @return array<int,array<string,mixed>> */
@@ -1310,6 +1322,7 @@ class MemberDataExportService
         $marketplaceTitle = __('govuk_alpha.marketplace.title');
         $marketplaceDescription = __('govuk_alpha.marketplace.description');
         $pollsDescription = __('api_controllers_3.polls.export_about');
+        $savedJobMessageDescription = __('api.job_saved_message_export_about');
         return <<<MD
 # Personal Data Archive
 
@@ -1400,6 +1413,9 @@ publication status, and timestamps.
 
 ### polls
 {$pollsDescription}
+
+### saved_job_message
+{$savedJobMessageDescription}
 
 ### reviews_given / reviews_received
 Reviews you've written about other members (`reviews_given`) and reviews other

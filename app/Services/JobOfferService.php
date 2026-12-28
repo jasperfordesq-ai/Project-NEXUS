@@ -254,7 +254,8 @@ class JobOfferService
             // accepts — for the same offer, or for two different offers on the same
             // single-position vacancy — can never both succeed and double-credit the
             // candidate or double-fill the role.
-            $creditInfo = DB::transaction(function () use ($offer, $offerId, $candidateUserId, $tenantId) {
+            $endedOffers = [];
+            $creditInfo = DB::transaction(function () use ($offer, $offerId, $candidateUserId, $tenantId, &$endedOffers) {
                 // Serialize all accepts for this vacancy.
                 $vacancy = JobVacancy::where('id', (int) $offer->vacancy_id)
                     ->where('tenant_id', $tenantId)
@@ -351,11 +352,23 @@ class JobOfferService
 
                 // Withdraw any other pending offers for this single-position vacancy so a
                 // second candidate cannot also accept after the role is filled.
-                JobOffer::where('tenant_id', $tenantId)
+                $siblings = JobOffer::with('application:id,user_id')
+                    ->where('tenant_id', $tenantId)
                     ->where('vacancy_id', (int) $offer->vacancy_id)
                     ->where('id', '!=', $offerId)
                     ->where('status', 'pending')
-                    ->update(['status' => 'withdrawn', 'responded_at' => now()]);
+                    ->lockForUpdate()
+                    ->get();
+                foreach ($siblings as $sibling) {
+                    $hadExpired = $sibling->hasEnded();
+                    $sibling->update(['status' => 'withdrawn', 'responded_at' => now()]);
+                    // Somebody who could still have said yes is told that they no longer can.
+                    $siblingCandidate = (int) ($sibling->application?->user_id ?? 0);
+                    if (!$hadExpired && $siblingCandidate > 0) {
+                        JobHiringDeliveryService::record($tenantId, 'offer_withdrawn', (int) $sibling->id, $siblingCandidate);
+                        $endedOffers[(int) $sibling->id] = $siblingCandidate;
+                    }
+                }
 
                 JobHiringDeliveryService::record($tenantId, 'offer_accepted', (int) $lockedOffer->id, (int) $vacancy->user_id);
 
@@ -416,6 +429,9 @@ class JobOfferService
 
             $posterId = (int) ($offer->application->vacancy->user_id ?? 0);
             app(JobHiringDeliveryService::class)->dispatchForEvent($tenantId, 'offer_accepted', $offerId, $posterId, true);
+            foreach ($endedOffers as $endedOfferId => $endedCandidateId) {
+                app(JobHiringDeliveryService::class)->dispatchForEvent($tenantId, 'offer_withdrawn', $endedOfferId, $endedCandidateId, true);
+            }
             if (is_array($creditInfo)) {
                 app(JobHiringDeliveryService::class)->dispatchForEvent($tenantId, 'offer_credits_earned', $offerId, (int) $creditInfo['candidate_id'], true);
             }

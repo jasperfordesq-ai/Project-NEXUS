@@ -16,8 +16,7 @@ import type { JobVacancy } from './JobDetailTypes';
 import { useLoginRedirect } from '@/hooks/useLoginRedirect';
 
 interface SavedProfile {
-  cv_filename?: string;
-  cover_text?: string;
+  cover_text?: string | null;
 }
 
 interface ApplySectionProps {

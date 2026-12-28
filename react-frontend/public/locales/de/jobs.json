@@ -437,7 +437,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "Arbeitgeber kontaktieren",
     "cv_parse_error": "Wir konnten Ihren Lebenslauf nicht lesen. Sie können die Bewerbung trotzdem selbst ausfüllen.",
-    "quick_apply": "Schnell bewerben mit gespeichertem Profil",
+    "quick_apply": "Schnell mit meiner gespeicherten Nachricht bewerben",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)"
   },
@@ -573,11 +573,20 @@
     "motivation": "Motivation"
   },
   "saved_profile": {
-    "found": "Gespeichertes Bewerbungsprofil gefunden",
-    "use": "Gespeichertes Profil verwenden",
+    "delete": "Gespeicherte Nachricht löschen",
+    "delete_body": "Bereits gesendete Bewerbungen behalten ihre Nachricht.",
+    "delete_confirm": "Nachricht löschen",
+    "delete_failed": "Ihre gespeicherte Nachricht konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+    "delete_title": "Gespeicherte Nachricht löschen?",
+    "deleted": "Gespeicherte Nachricht gelöscht",
+    "found": "Sie haben eine gespeicherte Nachricht aus einer früheren Bewerbung.",
+    "heading": "Ihre gespeicherte Bewerbungsnachricht",
+    "keep": "Diese Nachricht für meine nächste Bewerbung speichern",
+    "kept": "Ihre Nachricht ist für das nächste Mal gespeichert.",
+    "not_kept": "Ihre Bewerbung wurde gesendet, aber Ihre Nachricht konnte nicht für das nächste Mal gespeichert werden.",
+    "replace": "Meine gespeicherte Nachricht durch diese ersetzen",
     "start_fresh": "Neu beginnen",
-    "inline_cv": "- Lebenslauf: {{filename}}",
-    "cv_label": "Gespeicherter Lebenslauf: {{filename}}"
+    "use": "Gespeicherte Nachricht verwenden"
   },
   "team": {
     "section": "Einstellungsteam",

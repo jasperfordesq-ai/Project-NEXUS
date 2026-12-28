@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 const mockNavigate = vi.fn();
@@ -25,7 +25,7 @@ vi.mock('react-router-dom', () => {
     BrowserRouter: ({ children }: { children?: ReactNode }) => <>{children}</>,
     MemoryRouter: ({ children }: { children?: ReactNode }) => <>{children}</>,
     useNavigate: () => mockNavigate,
-    useParams: () => ({ id: '1' }),
+    useParams: () => ({ id: mockJobId }),
     Link: ({ children, to, ...rest }: { children: ReactNode; to: string; [k: string]: unknown }) =>
       <a href={String(to)} {...rest}>{children}</a>,
     useSearchParams: () => [new URLSearchParams(), vi.fn()],
@@ -44,6 +44,9 @@ vi.mock('@/lib/api', () => ({
 }));
 
 const mockHasFeature = vi.fn(() => true);
+let mockJobId = '1';
+let mockJobConfig: Record<string, unknown> = {};
+const mockConfirm = vi.fn();
 const mockUseAuth = vi.fn(() => ({
   user: { id: 1, first_name: 'Test', name: 'Test User' },
   isAuthenticated: true,
@@ -55,6 +58,7 @@ vi.mock('@/contexts', () => ({
     tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
     tenantPath: (p: string) => `/test$${p}`,
     hasFeature: mockHasFeature,
+    jobConfig: mockJobConfig,
     hasModule: vi.fn(() => true),
   })),
   useToast: vi.fn(() => ({
@@ -75,6 +79,7 @@ vi.mock('@/contexts', () => ({
   useModule: vi.fn(() => true),
 }));
 
+vi.mock('@/components/ui/ConfirmDialog', () => ({ useConfirm: () => mockConfirm }));
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
 vi.mock('@/components/seo/PageMeta', () => ({ PageMeta: () => null }));
@@ -142,7 +147,7 @@ vi.mock('@/components/jobs/JobOwnerBanner', () => ({
 }));
 
 vi.mock('@/components/jobs/InlineInterviewCard', () => ({ InlineInterviewCard: () => <div>inline_response.interview</div> }));
-vi.mock('@/components/jobs/InlineOfferCard', () => ({ InlineOfferCard: () => <div>inline_response.offer</div> }));
+vi.mock('@/components/jobs/InlineOfferCard', () => ({ InlineOfferCard: ({ onAccept }: { onAccept: () => void }) => <div>inline_response.offer<button onClick={onAccept}>accept-offer</button></div> }));
 vi.mock('@/components/jobs/JobDescriptionCard', () => ({
   JobDescriptionCard: ({ vacancy, isAuthenticated, isOwner, onCheckQualification }: Record<string, unknown>) => {
     const job = vacancy as { description?: string; skills?: string[] };
@@ -164,14 +169,24 @@ vi.mock('@/components/jobs/JobMetadataSidebar', () => ({
   },
 }));
 vi.mock('@/components/jobs/ApplySection', () => ({
-  ApplySection: ({ vacancy, isOwner, savedProfile }: Record<string, unknown>) => {
+  ApplySection: ({ vacancy, isOwner, savedProfile, onApplyOpen }: Record<string, unknown>) => {
     const job = vacancy as { has_applied?: boolean };
     if (isOwner || job.has_applied) return null;
-    return <button>{savedProfile ? 'apply.quick_apply' : 'apply.button'}</button>;
+    return <button onClick={onApplyOpen as () => void}>{savedProfile ? 'apply.quick_apply' : 'apply.button'}</button>;
   },
 }));
 vi.mock('@/components/jobs/JobModals', () => ({
-  ApplyModal: () => null,
+  ApplyModal: (p: {
+    isOpen: boolean; applyMessage: string; setApplyMessage: (v: string) => void; onApply: () => void; onDeleteSaved: () => void;
+    canKeepMessage: boolean; keepMessage: boolean; setKeepMessage: (v: boolean) => void; savedProfile: { cover_text?: string | null } | null;
+  }) => (p.isOpen ? (
+    <div>
+      <textarea aria-label="message" value={p.applyMessage} onChange={(e) => p.setApplyMessage(e.target.value)} />
+      {p.canKeepMessage ? <input type="checkbox" aria-label="keep" checked={p.keepMessage} onChange={(e) => p.setKeepMessage(e.target.checked)} /> : null}
+      <button onClick={p.onApply}>send</button>
+      {p.savedProfile?.cover_text ? <button onClick={p.onDeleteSaved}>delete-saved</button> : null}
+    </div>
+  ) : null),
   QualificationModal: () => null,
   RenewModal: ({ onRenew }: { onRenew: () => void }) => <button onClick={onRenew}>renew-now</button>,
   DeleteModal: () => null,
@@ -210,6 +225,8 @@ const baseVacancy = makeVacancy();
 describe('JobDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockJobConfig = {};
+    mockJobId = '1';
     mockHasFeature.mockReturnValue(true);
     mockUseAuth.mockReturnValue({
       user: { id: 99, first_name: 'Viewer', name: 'Viewer User' },
@@ -296,6 +313,142 @@ describe('JobDetailPage', () => {
     await waitFor(() => {
       expect(screen.getAllByText('apply.quick_apply').length).toBeGreaterThan(0);
     }, { timeout: 3000 });
+  });
+
+  describe('the message kept for next time', () => {
+    const SAVED = '/v2/jobs/saved-profile';
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
+    const open = async (saved: string | null = null) => {
+      vi.mocked(useToast).mockReturnValue(toast as never);
+      vi.mocked(api.post).mockResolvedValue({ success: true, data: { id: 5 } } as never);
+      vi.mocked(api.get).mockImplementation(((url: string) => Promise.resolve(
+        url === SAVED ? { success: true, data: { profile: saved ? { cover_text: saved } : null } }
+          : url === '/v2/jobs/1' ? { success: true, data: makeVacancy({ user_id: 999 }) } : { success: false },
+      )) as never);
+      render(<JobDetailPage />);
+      fireEvent.click((await screen.findAllByText(saved ? 'apply.quick_apply' : 'apply.button'))[0]!);
+      return screen.findByLabelText('message');
+    };
+
+    it('keeps nothing unless the member ticks the box', async () => {
+      fireEvent.change(await open(), { target: { value: 'Hello' } });
+      fireEvent.click(screen.getByText('send'));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('apply.success'));
+      expect(api.put).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [{ success: true }, 'success', 'saved_profile.kept'],
+      [{ success: false, code: 'SERVER_ERROR', error: 'x' }, 'warning', 'saved_profile.not_kept'],
+      [{ success: false, code: 'VALIDATION_INVALID_VALUE', error: 'Too long.' }, 'warning', 'Too long.'],
+    ] as const)('says what became of a message to keep: %j', async (answer, kind, words) => {
+      vi.mocked(api.put).mockResolvedValue(answer as never);
+      fireEvent.change(await open(), { target: { value: ' Hello ' } });
+      fireEvent.click(screen.getByLabelText('keep'));
+      fireEvent.click(screen.getByText('send'));
+      await waitFor(() => expect(toast[kind]).toHaveBeenCalledWith(words));
+      expect(api.put).toHaveBeenCalledWith(SAVED, { headline: '', cover_text: 'Hello' });
+      expect(toast.success).toHaveBeenCalledWith('apply.success');
+    });
+
+    it('does not offer to keep the message that is kept already', async () => {
+      const message = await open('Hello');
+      fireEvent.change(message, { target: { value: 'Hello' } });
+      expect(screen.queryByLabelText('keep')).toBeNull();
+      fireEvent.change(message, { target: { value: 'Hello again' } });
+      expect(screen.getByLabelText('keep')).toBeInTheDocument();
+    });
+
+    it('does not offer to keep a message while it cannot say what that would replace', async () => {
+      const message = await open('Hello');
+      cleanup();
+      vi.mocked(api.get).mockImplementation(((url: string) => Promise.resolve(
+        url === '/v2/jobs/1' ? { success: true, data: makeVacancy({ user_id: 999 }) } : { success: false },
+      )) as never);
+      expect(message).not.toBeInTheDocument();
+      render(<JobDetailPage />);
+      fireEvent.click((await screen.findAllByText('apply.button'))[0]!);
+      fireEvent.change(await screen.findByLabelText('message'), { target: { value: 'Other words' } });
+      expect(screen.queryByLabelText('keep')).toBeNull();
+    });
+
+    it('deletes the kept message only after asking', async () => {
+      await open('Hello');
+      vi.mocked(api.put).mockResolvedValue({ success: true } as never);
+      mockConfirm.mockResolvedValueOnce(false);
+      fireEvent.click(screen.getByText('delete-saved'));
+      await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(1));
+      expect(api.put).not.toHaveBeenCalled();
+
+      mockConfirm.mockResolvedValueOnce(true);
+      fireEvent.click(screen.getByText('delete-saved'));
+      await waitFor(() => expect(screen.queryByText('delete-saved')).toBeNull());
+      expect(api.put).toHaveBeenCalledWith(SAVED, { headline: '', cover_text: '' });
+    });
+
+    it('asks for no kept message where the community keeps none', async () => {
+      mockJobConfig = { 'jobs.enable_saved_profiles': false };
+      fireEvent.change(await open(), { target: { value: 'Hello' } });
+      expect(screen.queryByLabelText('keep')).toBeNull();
+      expect(api.get).not.toHaveBeenCalledWith(SAVED);
+    });
+  });
+
+  it.each([['pending', true], ['shortlisted', true], ['rejected', false]])(
+    'shows a waiting offer to an applicant whose application is %s: %s',
+    async (stage, isShown) => {
+      vi.mocked(api.get).mockImplementation(((url: string) => Promise.resolve(
+        url === '/v2/jobs/my-offers' ? { success: true, data: [{ id: 3, application_id: 7, status: 'pending' }] }
+          : url === '/v2/jobs/1' ? { success: true, data: makeVacancy({ user_id: 999, has_applied: true, application_id: 7, application_stage: stage }) }
+            : { success: false },
+      )) as never);
+      render(<JobDetailPage />);
+      if (isShown) expect(await screen.findByText('inline_response.offer')).toBeInTheDocument();
+      else {
+        await screen.findByText('Community Garden Coordinator');
+        expect(api.get).not.toHaveBeenCalledWith('/v2/jobs/my-offers');
+      }
+    },
+  );
+
+  describe('an offer of the member', () => {
+    const offer = { id: 3, application_id: 7, status: 'pending' };
+    const answer = (offers: unknown[], applicationId = 7) => vi.mocked(api.get).mockImplementation(((url: string) => Promise.resolve(
+      url === '/v2/jobs/my-offers' ? { success: true, data: offers }
+        : /^\/v2\/jobs\/\d+$/.test(url) ? { success: true, data: makeVacancy({ id: Number(url.split('/').pop()), user_id: 999, has_applied: true, application_id: applicationId, application_stage: 'applied' }) }
+          : { success: false },
+    )) as never);
+
+    it('does not stay on the page of the next job', async () => {
+      answer([offer]);
+      const { rerender } = render(<JobDetailPage />);
+      expect(await screen.findByText('accept-offer')).toBeInTheDocument();
+      mockJobId = '2';
+      answer([offer], 8);
+      rerender(<JobDetailPage />);
+      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/v2/jobs/2'));
+      await waitFor(() => expect(screen.queryByText('accept-offer')).toBeNull());
+      await screen.findByText('Community Garden Coordinator');
+      expect(screen.queryByText('accept-offer')).toBeNull();
+    });
+
+    it('is not shown once its last day has passed', async () => {
+      answer([{ ...offer, expires_at: '2020-01-01T00:00:00Z' }]);
+      render(<JobDetailPage />);
+      await waitFor(() => expect(api.get).toHaveBeenCalledWith('/v2/jobs/my-offers'));
+      await screen.findByText('Community Garden Coordinator');
+      expect(screen.queryByText('accept-offer')).toBeNull();
+    });
+
+    it('says why it cannot be accepted', async () => {
+      const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
+      vi.mocked(useToast).mockReturnValue(toast as never);
+      answer([offer]);
+      vi.mocked(api.put).mockResolvedValue({ success: false, error: 'This offer has ended.' } as never);
+      render(<JobDetailPage />);
+      fireEvent.click(await screen.findByText('accept-offer'));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This offer has ended.'));
+    });
   });
 
   it('does NOT show Apply button when already applied', async () => {

@@ -66,7 +66,7 @@ class JobGdprService
 
             $savedProfile = JobSavedProfile::where('tenant_id', $tenantId)
                 ->where('user_id', $userId)
-                ->first(['cv_filename', 'cv_size', 'headline', 'cover_text', 'created_at', 'updated_at']);
+                ->first(['headline', 'cover_text', 'created_at', 'updated_at']);
 
             $applications = self::withoutFields($applications, self::EXPORT_THIRD_PARTY_APPLICATION_FIELDS);
             $interviews = self::withoutFields($interviews, self::EXPORT_THIRD_PARTY_INTERVIEW_FIELDS);
@@ -117,12 +117,6 @@ class JobGdprService
                 ->where('user_id', $userId)
                 ->whereNotNull('cv_path')
                 ->pluck('cv_path')
-                ->merge(
-                    JobSavedProfile::where('tenant_id', $tenantId)
-                        ->where('user_id', $userId)
-                        ->whereNotNull('cv_path')
-                        ->pluck('cv_path')
-                )
                 ->filter()
                 ->unique()
                 ->values();

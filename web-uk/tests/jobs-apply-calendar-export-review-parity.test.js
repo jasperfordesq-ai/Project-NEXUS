@@ -141,6 +141,81 @@ describe('1. saved application profile and quick apply', () => {
     const res = await request(app).get('/jobs/31');
     expect(res.status).toBe(200);
     expect(res.text).toContain('action="/jobs/31/apply"');
+    expect(res.text).not.toContain('name="remember_message"');
+  });
+
+  it('leaves the box to save the message unticked', async () => {
+    jobApi({ 'GET /saved-profile': { data: { profile: null } } });
+    const res = await request(app).get('/jobs/31');
+    expect(res.text).toMatch(/name="remember_message" type="checkbox" value="1">/);
+  });
+
+  it('says when saving would replace the saved message', async () => {
+    jobApi({ 'GET /saved-profile': { data: { profile: { cover_text: 'Saved words' }, can_save: true } } });
+    const res = await request(app).get('/jobs/31');
+    expect(res.text).toContain(t('govuk_alpha_jobs.apply_extras.remember_replace_label'));
+    expect(res.text).not.toContain(t('govuk_alpha_jobs.apply_extras.remember_label'));
+  });
+
+  it('deletes the saved message from the form to apply, which sends what is typed along', async () => {
+    const { ApiError } = api;
+    jobApi({ 'GET /saved-profile': { data: { profile: { cover_text: 'Saved words' } } } });
+    const page = (await request(app).get('/jobs/31')).text;
+    const form = page.slice(page.indexOf('action="/jobs/31/apply"'));
+    const deleteAt = form.indexOf('formaction="/jobs/saved-message/delete" formenctype="application/x-www-form-urlencoded"');
+    expect(form).toContain('name="job_id" value="31"');
+    // Enter in the form presses its first button, and that must not be the one that deletes.
+    expect(form.indexOf('<button type="submit" class="govuk-button"')).toBeLessThan(deleteAt);
+    expect(deleteAt).toBeLessThan(form.indexOf('</form>'));
+
+    const res = await request(app).post('/jobs/saved-message/delete').type('form').send({ job_id: '31', cover_letter: 'New words' });
+    expect(api.callJobApi).toHaveBeenCalledWith('token:test', 'PUT', '/saved-profile', { headline: '', cover_text: '' });
+    expect(res.headers.location).toBe('/jobs/31?status=message-deleted');
+    jobApi({ 'GET /saved-profile': { data: { profile: null } } });
+    const after = (await request(app).get(res.headers.location)).text;
+    expect(after).toContain(t('govuk_alpha_jobs.apply_extras.message_deleted'));
+    expect(after).toContain('New words</textarea>');
+
+    jobApi({ 'PUT /saved-profile': new ApiError('down', 500) });
+    const failed = await request(app).post('/jobs/saved-message/delete').type('form').send({ job_id: '31', cover_letter: 'New words' });
+    expect(failed.headers.location).toBe('/jobs/31?status=message-delete-failed');
+    const failedPage = (await request(app).get(failed.headers.location)).text;
+    expect(failedPage).toContain(t('govuk_alpha_jobs.apply_extras.message_delete_failed'));
+    expect(failedPage).toContain('New words</textarea>');
+  });
+
+  it('does not put the deleted message back in the form', async () => {
+    jobApi({ 'GET /saved-profile': { data: { profile: { cover_text: 'Two\nlines' } } } });
+    const res = await request(app).post('/jobs/saved-message/delete').type('form').send({ job_id: '31', cover_letter: 'Two\r\nlines' });
+    jobApi({ 'GET /saved-profile': { data: { profile: null } } });
+    expect((await request(app).get(res.headers.location)).text).not.toContain('lines</textarea>');
+  });
+
+  it('shows the saved message under My applications, where it can always be deleted', async () => {
+    const { ApiError } = api;
+    jobApi({ 'GET /saved-profile': { data: { profile: { cover_text: '<b>Saved</b>' }, can_save: false } } });
+    const page = await request(app).get('/jobs/applications');
+    expect(page.text).toContain(t('govuk_alpha_jobs.apply_extras.saved_heading'));
+    expect(page.text).toContain('&lt;b&gt;Saved&lt;/b&gt;');
+    expect(page.text).toContain('action="/jobs/saved-message/delete"');
+
+    const res = await request(app).post('/jobs/saved-message/delete');
+    expect(res.headers.location).toBe('/jobs/applications?status=message-deleted');
+    jobApi({ 'PUT /saved-profile': new ApiError('down', 500) });
+    const failed = await request(app).post('/jobs/saved-message/delete').type('form').send({ job_id: '//evil.test' });
+    expect(failed.headers.location).toBe('/jobs/applications?status=message-delete-failed');
+    const after = (await request(app).get(failed.headers.location)).text;
+    expect(after).toContain(t('govuk_alpha_jobs.apply_extras.message_delete_failed'));
+    expect(after).not.toContain('action="/jobs/saved-message/delete"');
+  });
+
+  it('neither fills in nor sends a saved message once the community stopped keeping them', async () => {
+    jobApi({ 'GET /saved-profile': { data: { profile: { cover_text: 'Saved words' }, can_save: false } } });
+    const page = (await request(app).get('/jobs/31')).text;
+    expect(page).toContain('action="/jobs/31/apply"');
+    expect(page).not.toContain('Saved words');
+    expect(page).not.toContain('name="remember_message"');
+    expect((await request(app).post('/jobs/31/quick-apply')).headers.location).toBe('/jobs/31?status=apply-failed');
   });
 
   it('quick apply sends the saved message, read again on the server', async () => {
@@ -162,8 +237,18 @@ describe('1. saved application profile and quick apply', () => {
 
   it('remembers the sent message when the member asks', async () => {
     jobApi({ 'POST /31/apply': { data: { id: 502 } } });
-    await request(app).post('/jobs/31/apply').type('form').send({ cover_letter: 'New words', remember_message: '1' });
+    const res = await request(app).post('/jobs/31/apply').type('form').send({ cover_letter: 'New words', remember_message: '1' });
     expect(api.callJobApi).toHaveBeenCalledWith('token:test', 'PUT', '/saved-profile', { headline: '', cover_text: 'New words' });
+    expect(res.headers.location).toBe('/jobs/31?status=applied-message-kept');
+    expect((await request(app).get(res.headers.location)).text).toContain(t('govuk_alpha_jobs.apply_extras.applied_kept'));
+  });
+
+  it('says that the application went when only the message could not be saved', async () => {
+    const { ApiError } = api;
+    jobApi({ 'POST /31/apply': { data: { id: 502 } }, 'PUT /saved-profile': new ApiError('down', 500) });
+    const res = await request(app).post('/jobs/31/apply').type('form').send({ cover_letter: 'New words', remember_message: '1' });
+    expect(res.headers.location).toBe('/jobs/31?status=applied-message-not-kept');
+    expect((await request(app).get(res.headers.location)).text).toContain(t('govuk_alpha_jobs.apply_extras.applied_not_kept'));
   });
 
   it('does not remember the message when the box is unticked', async () => {

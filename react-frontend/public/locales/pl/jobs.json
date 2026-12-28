@@ -465,7 +465,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "Wyślij wiadomość do pracodawcy",
     "cv_parse_error": "Nie udało się nam odczytać Twojego CV. Nadal możesz wypełnić aplikację samodzielnie.",
-    "quick_apply": "Szybka aplikacja z zapisanym profilem",
+    "quick_apply": "Szybka aplikacja z moją zapisaną wiadomością",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)",
     "cv_size_kb_few": "({{count}} KB)",
@@ -607,11 +607,20 @@
     "motivation": "Motywacja"
   },
   "saved_profile": {
-    "found": "Znaleziono zapisany profil aplikacji",
-    "use": "Użyj zapisanego profilu",
+    "delete": "Usuń zapisaną wiadomość",
+    "delete_body": "Wysłane już aplikacje zachowają swoją wiadomość.",
+    "delete_confirm": "Usuń wiadomość",
+    "delete_failed": "Nie udało się usunąć zapisanej wiadomości. Spróbuj ponownie.",
+    "delete_title": "Usunąć zapisaną wiadomość?",
+    "deleted": "Zapisana wiadomość została usunięta",
+    "found": "Masz wiadomość zapisaną przy wcześniejszej aplikacji.",
+    "heading": "Twoja zapisana wiadomość do aplikacji",
+    "keep": "Zachowaj tę wiadomość na potrzeby mojej następnej aplikacji",
+    "kept": "Twoja wiadomość została zachowana na następny raz.",
+    "not_kept": "Aplikacja została wysłana, ale nie udało się zachować wiadomości na następny raz.",
+    "replace": "Zastąp moją zapisaną wiadomość tą wiadomością",
     "start_fresh": "Zacznij od nowa",
-    "inline_cv": "- CV: {{filename}}",
-    "cv_label": "Zapisane CV: {{filename}}"
+    "use": "Użyj zapisanej wiadomości"
   },
   "team": {
     "section": "Zespół rekrutacyjny",

@@ -128,6 +128,8 @@ export interface InlineOffer {
   salary_currency: string;
   salary_type: 'hourly' | 'monthly' | 'annual';
   start_date: string | null;
+  /** The last moment to answer, when there is one. */
+  expires_at?: string | null;
   message: string | null;
   status: 'pending' | 'accepted' | 'rejected';
 }

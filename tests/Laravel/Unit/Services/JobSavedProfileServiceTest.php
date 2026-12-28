@@ -4,156 +4,92 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+declare(strict_types=1);
+
 namespace Tests\Laravel\Unit\Services;
 
-use Tests\Laravel\TestCase;
+use App\Core\TenantContext;
+use App\Models\User;
 use App\Services\JobSavedProfileService;
-use App\Models\JobSavedProfile;
-use Illuminate\Support\Facades\Log;
-use Mockery;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Tests\Laravel\TestCase;
 
-/**
- * @runTestsInSeparateProcesses
- * @preserveGlobalState disabled
- */
-class JobSavedProfileServiceTest extends TestCase
+/** A real table, not a stand-in: what matters here is which row and which columns are written. */
+final class JobSavedProfileServiceTest extends TestCase
 {
-    // ── get ──────────────────────────────────────────────────────
+    use DatabaseTransactions;
 
-    public function test_get_returns_profile_array_when_found(): void
+    private int $member;
+
+    protected function setUp(): void
     {
-        $profile = Mockery::mock();
-        $profile->shouldReceive('toArray')->andReturn([
-            'id' => 1, 'user_id' => 5, 'headline' => 'Dev', 'cv_filename' => 'cv.pdf',
-        ]);
-
-        $builder = Mockery::mock();
-        $builder->shouldReceive('where')->with('tenant_id', $this->testTenantId)->andReturnSelf();
-        $builder->shouldReceive('where')->with('user_id', 5)->andReturnSelf();
-        $builder->shouldReceive('first')->andReturn($profile);
-
-        $mock = Mockery::mock('alias:' . JobSavedProfile::class);
-        $mock->shouldReceive('where')->andReturn($builder);
-
-        $result = JobSavedProfileService::get(5);
-        $this->assertIsArray($result);
-        $this->assertSame('Dev', $result['headline']);
+        parent::setUp();
+        TenantContext::setById($this->testTenantId);
+        $this->member = (int) User::factory()->forTenant($this->testTenantId)->create()->id;
     }
 
-    public function test_get_returns_null_when_no_profile_exists(): void
+    public function test_a_cover_message_is_kept_without_a_cv(): void
     {
-        $builder = Mockery::mock();
-        $builder->shouldReceive('where')->andReturnSelf();
-        $builder->shouldReceive('first')->andReturn(null);
+        $this->assertNull(JobSavedProfileService::get($this->member));
 
-        $mock = Mockery::mock('alias:' . JobSavedProfile::class);
-        $mock->shouldReceive('where')->andReturn($builder);
+        $saved = JobSavedProfileService::save($this->member, ['headline' => '', 'cover_text' => "  I love gardens.\n"]);
 
-        $result = JobSavedProfileService::get(999);
-        $this->assertNull($result);
+        $this->assertSame('I love gardens.', $saved['cover_text']);
+        $this->assertSame($saved, JobSavedProfileService::get($this->member));
+        $this->assertSame(['headline', 'cover_text', 'updated_at'], array_keys($saved));
     }
 
-    public function test_get_returns_null_on_exception(): void
+    public function test_a_new_message_replaces_the_old_one(): void
     {
-        Log::shouldReceive('error')->once();
+        JobSavedProfileService::save($this->member, ['cover_text' => 'First']);
+        JobSavedProfileService::save($this->member, ['cover_text' => 'Second']);
 
-        $mock = Mockery::mock('alias:' . JobSavedProfile::class);
-        $mock->shouldReceive('where')->andThrow(new \Exception('DB error'));
-
-        $result = JobSavedProfileService::get(1);
-        $this->assertNull($result);
+        $this->assertSame('Second', JobSavedProfileService::get($this->member)['cover_text']);
+        $this->assertSame(1, $this->rows()->count());
     }
 
-    // ── save ────────────────────────────────────────────────────
-
-    public function test_save_creates_new_profile(): void
+    public function test_what_is_not_sent_stays_as_it_is(): void
     {
-        $profile = Mockery::mock();
-        $profile->shouldReceive('toArray')->andReturn([
-            'id' => 1, 'user_id' => 5, 'headline' => 'Engineer', 'cv_filename' => 'resume.pdf',
-        ]);
+        JobSavedProfileService::save($this->member, ['headline' => 'Gardener', 'cover_text' => 'Hello']);
+        JobSavedProfileService::save($this->member, ['headline' => 'Head gardener']);
 
-        $mock = Mockery::mock('alias:' . JobSavedProfile::class);
-        $mock->shouldReceive('updateOrCreate')->once()->andReturn($profile);
-
-        $result = JobSavedProfileService::save(5, [
-            'headline' => 'Engineer',
-            'cv_filename' => 'resume.pdf',
-            'cv_path' => '/uploads/cv/resume.pdf',
-            'cv_size' => 102400,
-        ]);
-        $this->assertIsArray($result);
-        $this->assertSame('Engineer', $result['headline']);
+        $this->assertSame('Hello', JobSavedProfileService::get($this->member)['cover_text']);
     }
 
-    public function test_save_updates_existing_profile(): void
+    public function test_an_empty_message_deletes_what_was_kept(): void
     {
-        $profile = Mockery::mock();
-        $profile->shouldReceive('toArray')->andReturn([
-            'id' => 1, 'user_id' => 5, 'headline' => 'Senior Engineer',
-        ]);
+        JobSavedProfileService::save($this->member, ['cover_text' => 'Hello']);
 
-        $mock = Mockery::mock('alias:' . JobSavedProfile::class);
-        $mock->shouldReceive('updateOrCreate')->once()->andReturn($profile);
-
-        $result = JobSavedProfileService::save(5, [
-            'headline' => 'Senior Engineer',
-        ]);
-        $this->assertIsArray($result);
-        $this->assertSame('Senior Engineer', $result['headline']);
+        $this->assertNull(JobSavedProfileService::save($this->member, ['headline' => '', 'cover_text' => '  ']));
+        $this->assertSame(0, $this->rows()->count());
+        $this->assertNull(JobSavedProfileService::save($this->member, ['cover_text' => '']));
     }
 
-    public function test_save_filters_null_values(): void
+    /** Erasing an account used to delete the file a member had named here (F-781). */
+    public function test_a_file_address_in_the_request_is_ignored(): void
     {
-        $profile = Mockery::mock();
-        $profile->shouldReceive('toArray')->andReturn(['id' => 1, 'user_id' => 5]);
-
-        $mock = Mockery::mock('alias:' . JobSavedProfile::class);
-        $mock->shouldReceive('updateOrCreate')->withArgs(function ($keys, $data) {
-            // array_filter removes null values, so only non-null fields should be present
-            foreach ($data as $val) {
-                if ($val === null) {
-                    return false;
-                }
-            }
-            return true;
-        })->andReturn($profile);
-
-        $result = JobSavedProfileService::save(5, [
-            'headline' => 'Test',
-            // cv_path not set — should not appear in filtered data
+        JobSavedProfileService::save($this->member, [
+            'cover_text' => 'Hello', 'cv_path' => 'job-applications/2/somebody-else.pdf', 'cv_filename' => 'x.pdf', 'cv_size' => 9,
+            'user_id' => 1, 'tenant_id' => 999,
         ]);
-        $this->assertIsArray($result);
+
+        $row = $this->rows()->first();
+        $this->assertSame(['', '', 0], [$row->cv_path, $row->cv_filename, (int) $row->cv_size]);
     }
 
-    public function test_save_trims_headline_and_cover_text(): void
+    public function test_each_member_and_each_community_keeps_its_own(): void
     {
-        $profile = Mockery::mock();
-        $profile->shouldReceive('toArray')->andReturn([
-            'id' => 1, 'headline' => 'Trimmed', 'cover_text' => 'Clean',
-        ]);
+        $other = (int) User::factory()->forTenant($this->testTenantId)->create()->id;
+        JobSavedProfileService::save($this->member, ['cover_text' => 'Mine']);
 
-        $mock = Mockery::mock('alias:' . JobSavedProfile::class);
-        $mock->shouldReceive('updateOrCreate')->withArgs(function ($keys, $data) {
-            return ($data['headline'] ?? '') === 'Trimmed'
-                && ($data['cover_text'] ?? '') === 'Clean';
-        })->andReturn($profile);
-
-        $result = JobSavedProfileService::save(5, [
-            'headline' => '  Trimmed  ',
-            'cover_text' => '  Clean  ',
-        ]);
-        $this->assertIsArray($result);
+        $this->assertNull(JobSavedProfileService::get($other));
+        TenantContext::setById(999);
+        $this->assertNull(JobSavedProfileService::get($this->member));
     }
 
-    public function test_save_returns_false_on_exception(): void
+    private function rows(): \Illuminate\Database\Query\Builder
     {
-        Log::shouldReceive('error')->once();
-
-        $mock = Mockery::mock('alias:' . JobSavedProfile::class);
-        $mock->shouldReceive('updateOrCreate')->andThrow(new \Exception('DB error'));
-
-        $result = JobSavedProfileService::save(1, ['headline' => 'Test']);
-        $this->assertFalse($result);
+        return DB::table('job_saved_profiles')->where('user_id', $this->member);
     }
 }

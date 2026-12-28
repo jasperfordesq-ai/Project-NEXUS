@@ -31,6 +31,7 @@ import Video from 'lucide-react/icons/video';
 import Download from 'lucide-react/icons/download';
 import FileDown from 'lucide-react/icons/file-down';
 import ExternalLink from 'lucide-react/icons/external-link';
+import { SavedMessageCard } from '@/components/jobs/SavedMessageCard';
 import { useToast, useTenant } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
@@ -1026,6 +1027,8 @@ export function MyApplicationsPage() {
         }
       />
       </div>
+
+      <SavedMessageCard />
 
       {/* Filter tabs */}
       <div className='mb-6'>

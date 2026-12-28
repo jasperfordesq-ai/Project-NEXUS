@@ -10,10 +10,12 @@ namespace App\Services;
 
 use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
+use App\I18n\FormattingLocale;
 use App\I18n\LocaleContext;
 use App\Models\JobInterview;
 use App\Models\JobOffer;
 use App\Models\Notification;
+use App\Support\CommunityDeadline;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -257,10 +259,15 @@ class JobHiringDeliveryService
         };
         if ($emailSubjectKey !== null) {
             $email = [
+                'category' => 'job_interview',
                 'subject' => __($emailSubjectKey, ['title' => $title]),
+                'title' => __('emails_misc.jobs.interview_email_title'),
                 'body' => $message,
+                'cta' => __('emails_misc.jobs.interview_email_cta'),
                 'link' => $link,
             ];
+        } elseif ($source instanceof JobOffer) {
+            $email = $this->offerEmail($event, $source, $title, $link);
         }
 
         $realtimeMessage = match ($event) {
@@ -296,6 +303,46 @@ class JobHiringDeliveryService
         ];
     }
 
+    /**
+     * What was offered stays out of the email; it says where to read it.
+     *
+     * @return array<string,string>|null
+     */
+    private function offerEmail(string $event, JobOffer $offer, string $title, string $link): ?array
+    {
+        $kind = match ($event) {
+            'offer_received' => 'received',
+            'offer_accepted' => 'accepted',
+            'offer_rejected' => 'rejected',
+            'offer_withdrawn' => 'withdrawn',
+            default => null,
+        };
+        // A late retry must not invite an answer to an offer that was answered or has ended.
+        if ($kind === null || ($kind === 'received' && ($offer->status !== 'pending' || $offer->hasEnded()))) return null;
+
+        $body = __("emails_misc.jobs.offer_email_{$kind}", ['title' => $title]);
+        if ($kind === 'received' && $offer->expires_at !== null) {
+            $lastDay = $offer->expires_at->copy()->setTimezone(CommunityDeadline::timezone());
+            $body .= ' ' . __('emails_misc.jobs.offer_email_answer_by', [
+                'date' => $lastDay->locale(FormattingLocale::carbon())->isoFormat('LL'),
+            ]);
+        }
+
+        return [
+            'category' => 'job_offer',
+            'subject' => __("emails_misc.jobs.offer_email_subject_{$kind}", ['title' => $title]),
+            'title' => __('emails_misc.jobs.offer_email_title'),
+            'body' => $body,
+            'cta' => __(match ($kind) {
+                'received' => 'emails_misc.jobs.offer_email_cta',
+                'withdrawn' => 'emails_misc.jobs.offer_email_cta_applications',
+                default => 'emails_misc.jobs.interview_email_cta',
+            }),
+            // The applications page has the offer with its answer buttons.
+            'link' => in_array($kind, ['received', 'withdrawn'], true) ? '/jobs/my-applications' : $link,
+        ];
+    }
+
     protected function createBell(int $userId, string $message, string $link, string $category, int $tenantId, string $key): void
     {
         Notification::createNotification($userId, $message, $link, $category, false, $tenantId, $key);
@@ -320,14 +367,14 @@ class JobHiringDeliveryService
         $firstName = $recipient->first_name ?? $recipient->name ?? __('emails.common.fallback_name');
         $fullUrl = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . $email['link'];
         $html = EmailTemplateBuilder::make()
-            ->title(__('emails_misc.jobs.interview_email_title'))
+            ->title($email['title'])
             ->previewText($email['body'])
             ->greeting($firstName)
             ->paragraph($email['body'])
-            ->button(__('emails_misc.jobs.interview_email_cta'), $fullUrl)
+            ->button($email['cta'], $fullUrl)
             ->render();
 
-        if (!EmailDispatchService::sendRaw($recipient->email, $email['subject'], $html, null, null, null, 'job_interview', [
+        if (!EmailDispatchService::sendRaw($recipient->email, $email['subject'], $html, null, null, null, $email['category'], [
             'tenant_id' => $tenantId,
             'source' => self::class,
             'idempotency_key' => $key,

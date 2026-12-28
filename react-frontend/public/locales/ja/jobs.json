@@ -437,7 +437,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "雇用主にメッセージを送る",
     "cv_parse_error": "履歴書を読み取れませんでした。ご自身で応募内容を入力することはできます。",
-    "quick_apply": "保存済みプロフィールで簡単応募",
+    "quick_apply": "保存したメッセージですぐに応募",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)"
   },
@@ -573,11 +573,20 @@
     "motivation": "モチベーション"
   },
   "saved_profile": {
-    "found": "保存された応募プロフィールが見つかりました",
-    "use": "保存されたプロフィールを使用",
-    "start_fresh": "新たに始める",
-    "inline_cv": "- CV: {{filename}}",
-    "cv_label": "保存済み履歴書: {{filename}}"
+    "delete": "保存したメッセージを削除",
+    "delete_body": "送信済みの応募のメッセージはそのまま残ります。",
+    "delete_confirm": "メッセージを削除",
+    "delete_failed": "保存したメッセージを削除できませんでした。もう一度お試しください。",
+    "delete_title": "保存したメッセージを削除しますか？",
+    "deleted": "保存したメッセージを削除しました",
+    "found": "以前の応募で保存したメッセージがあります。",
+    "heading": "保存済みの応募メッセージ",
+    "keep": "このメッセージを次回の応募用に保存する",
+    "kept": "メッセージを次回用に保存しました。",
+    "not_kept": "応募は送信されましたが、メッセージを次回用に保存できませんでした。",
+    "replace": "保存したメッセージをこのメッセージに置き換える",
+    "start_fresh": "新しく始める",
+    "use": "保存したメッセージを使う"
   },
   "team": {
     "section": "採用チーム",

@@ -103,9 +103,6 @@
     "messageLabel": "Anschreiben",
     "cvLabel": "Lebenslauf",
     "cvNone": "Kein Lebenslauf angehängt. Aus dieser App gesendete Bewerbungen enthalten nur Ihre Nachricht, sofern Sie keinen hinzufügen.",
-    "cvSavedNotice": "In Ihrem Job-Profil ist {{name}} gespeichert. Er wird nicht automatisch angehängt — fügen Sie unten eine Datei hinzu, wenn der Arbeitgeber ihn sehen soll.",
-    "cvProfileLoading": "Ihr gespeichertes Job-Profil wird geprüft…",
-    "cvProfileError": "Ihr gespeicherter Lebenslauf oder Ihr Anschreiben konnte nicht geprüft werden. Versuchen Sie es erneut oder fügen Sie unten einen Lebenslauf und eine Nachricht hinzu.",
     "cvAttach": "Lebenslauf anhängen",
     "cvReplace": "Andere Datei wählen",
     "cvRemove": "Entfernen",
@@ -242,7 +239,17 @@
     "emptyHint": "Hier stehen Ihre Stellen und wer sich darauf bewirbt."
   },
   "saved_profile": {
-    "use": "Gespeichertes Anschreiben verwenden"
+    "heading": "Ihr gespeichertes Anschreiben",
+    "use": "Gespeichertes Anschreiben verwenden",
+    "loadError": "Ihr gespeichertes Anschreiben konnte nicht geprüft werden. Versuchen Sie es erneut oder schreiben Sie Ihre Nachricht unten.",
+    "keep": "Dieses Anschreiben für meine nächste Bewerbung speichern",
+    "replace": "Mein gespeichertes Anschreiben durch dieses ersetzen",
+    "kept": "Ihr Anschreiben ist für das nächste Mal gespeichert.",
+    "notKept": "Ihr Anschreiben konnte nicht für das nächste Mal gespeichert werden.",
+    "delete": "Gespeichertes Anschreiben löschen",
+    "deleteTitle": "Gespeichertes Anschreiben löschen?",
+    "deleteMessage": "Bereits gesendete Bewerbungen behalten ihr Anschreiben.",
+    "deleted": "Gespeichertes Anschreiben gelöscht"
   },
   "loading": "Stellen werden geladen...",
   "error": "Stellen konnten nicht geladen werden",

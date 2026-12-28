@@ -107,7 +107,7 @@ class JobGdprServiceTest extends TestCase
     {
         $profile = Mockery::mock();
         $profile->shouldReceive('toArray')->andReturn([
-            'cv_filename' => 'resume.pdf', 'headline' => 'Developer',
+            'headline' => 'Developer', 'cover_text' => 'Hello',
         ]);
 
         $appBuilder = Mockery::mock();
@@ -153,7 +153,7 @@ class JobGdprServiceTest extends TestCase
 
         $result = JobGdprService::exportUserData(5);
         $this->assertNotNull($result['saved_profile']);
-        $this->assertSame('resume.pdf', $result['saved_profile']['cv_filename']);
+        $this->assertSame('Hello', $result['saved_profile']['cover_text']);
     }
 
     // ── eraseUserData ───────────────────────────────────────────
@@ -206,8 +206,6 @@ class JobGdprServiceTest extends TestCase
 
         $profileBuilder = Mockery::mock();
         $profileBuilder->shouldReceive('where')->andReturnSelf();
-        $profileBuilder->shouldReceive('whereNotNull')->andReturnSelf();
-        $profileBuilder->shouldReceive('pluck')->andReturn(collect([]));
         $profileBuilder->shouldReceive('delete')->once()->andReturn(1);
 
         $profileMock = Mockery::mock('alias:' . JobSavedProfile::class);

@@ -184,7 +184,7 @@ describe('ApplySection', () => {
         vacancy={OPEN_VACANCY}
         isAuthenticated={true}
         isOwner={false}
-        savedProfile={{ cv_filename: 'cv.pdf', cover_text: 'My cover letter' }}
+        savedProfile={{ cover_text: 'My cover letter' }}
       />
     );
     const buttons = screen.getAllByRole('button');
@@ -251,7 +251,7 @@ describe('ApplySection', () => {
         vacancy={OPEN_VACANCY}
         isAuthenticated={true}
         isOwner={false}
-        savedProfile={{ cv_filename: 'cv.pdf' }}
+        savedProfile={{ cover_text: null }}
       />
     );
     const buttons = screen.getAllByRole('button');

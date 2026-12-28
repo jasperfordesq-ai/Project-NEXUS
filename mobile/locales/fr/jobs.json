@@ -103,9 +103,6 @@
     "messageLabel": "Lettre de motivation",
     "cvLabel": "CV",
     "cvNone": "Aucun CV joint. Les candidatures envoyées depuis cette application ne contiennent que votre message, sauf si vous en ajoutez un.",
-    "cvSavedNotice": "Vous avez {{name}} enregistré dans votre profil emploi. Il n’est pas joint automatiquement — ajoutez un fichier ci-dessous si vous voulez que l’employeur le voie.",
-    "cvProfileLoading": "Vérification de votre profil emploi enregistré…",
-    "cvProfileError": "Nous n’avons pas pu vérifier votre CV ou lettre enregistrés. Réessayez, ou joignez un CV et rédigez votre message ci-dessous.",
     "cvAttach": "Joindre un CV",
     "cvReplace": "Choisir un autre fichier",
     "cvRemove": "Retirer",
@@ -242,7 +239,17 @@
     "emptyHint": "Vos offres apparaissent ici, avec les personnes qui postulent."
   },
   "saved_profile": {
-    "use": "Utiliser ma lettre de motivation enregistrée"
+    "heading": "Votre lettre de motivation enregistrée",
+    "use": "Utiliser ma lettre de motivation enregistrée",
+    "loadError": "Nous n’avons pas pu vérifier votre lettre enregistrée. Réessayez, ou rédigez votre message ci-dessous.",
+    "keep": "Garder cette lettre pour ma prochaine candidature",
+    "replace": "Remplacer ma lettre enregistrée par celle-ci",
+    "kept": "Votre lettre est gardée pour la prochaine fois.",
+    "notKept": "Nous n’avons pas pu garder votre lettre pour la prochaine fois.",
+    "delete": "Supprimer ma lettre enregistrée",
+    "deleteTitle": "Supprimer votre lettre enregistrée ?",
+    "deleteMessage": "Les candidatures déjà envoyées gardent leur lettre.",
+    "deleted": "Lettre enregistrée supprimée"
   },
   "loading": "Chargement des emplois...",
   "error": "Impossible de charger les emplois",

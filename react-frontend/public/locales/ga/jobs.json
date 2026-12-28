@@ -479,7 +479,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "Cuir Teachtaireacht chuig Fostóir",
     "cv_parse_error": "Níor éirigh linn do CV a léamh. Is féidir leat an t-iarratas a líonadh tú féin fós.",
-    "quick_apply": "Déan Iarratas Tapa le Próifíl Shábháilte",
+    "quick_apply": "Iarratas tapa le mo theachtaireacht shábháilte",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)",
     "cv_size_kb_few": "({{count}} KB)",
@@ -624,11 +624,20 @@
     "motivation": "Spreagadh"
   },
   "saved_profile": {
-    "found": "Próifíl iarratais sábháilte aimsithe",
-    "use": "Úsáid Próifíl Shábháilte",
-    "start_fresh": "Tosaigh Arís",
-    "inline_cv": "- CV: {{filename}}",
-    "cv_label": "CV Sábháilte: {{filename}}"
+    "delete": "Scrios an teachtaireacht shábháilte",
+    "delete_body": "Fanann a teachtaireacht féin le gach iarratas atá seolta agat cheana.",
+    "delete_confirm": "Scrios an teachtaireacht",
+    "delete_failed": "Níorbh fhéidir linn do theachtaireacht shábháilte a scriosadh. Bain triail eile as.",
+    "delete_title": "Scrios do theachtaireacht shábháilte?",
+    "deleted": "Scriosadh an teachtaireacht shábháilte",
+    "found": "Tá teachtaireacht shábháilte agat ó iarratas roimhe seo.",
+    "heading": "Do theachtaireacht iarratais shábháilte",
+    "keep": "Coinnigh an teachtaireacht seo don chéad iarratas eile uaim",
+    "kept": "Tá do theachtaireacht coinnithe againn don chéad uair eile.",
+    "not_kept": "Seoladh d’iarratas, ach níorbh fhéidir linn do theachtaireacht a choinneáil don chéad uair eile.",
+    "replace": "Cuir an teachtaireacht seo in áit mo theachtaireachta sábháilte",
+    "start_fresh": "Tosaigh as an nua",
+    "use": "Úsáid an teachtaireacht shábháilte"
   },
   "team": {
     "section": "Foireann Earcaíochta",

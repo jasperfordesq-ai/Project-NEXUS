@@ -16,10 +16,11 @@ class JobSavedProfile extends Model
 
     protected $table = 'job_saved_profiles';
 
-    protected $fillable = [
-        'tenant_id', 'user_id', 'cv_path', 'cv_filename', 'cv_size',
-        'headline', 'cover_text',
-    ];
+    protected $fillable = ['tenant_id', 'user_id', 'headline', 'cover_text'];
 
-    protected $casts = ['cv_size' => 'integer'];
+    /**
+     * No CV is kept here, but the columns do not allow NULL and have no default.
+     * A strict database refuses a message without these values.
+     */
+    protected $attributes = ['cv_path' => '', 'cv_filename' => '', 'cv_size' => 0];
 }

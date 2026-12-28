@@ -437,7 +437,7 @@
     "cv_size_kb": "({{count}} KB)",
     "message_employer": "Bericht Werkgever",
     "cv_parse_error": "We konden je cv niet lezen. Je kunt de sollicitatie nog steeds zelf invullen.",
-    "quick_apply": "Snel solliciteren met opgeslagen profiel",
+    "quick_apply": "Snel solliciteren met mijn opgeslagen bericht",
     "cv_size_kb_one": "({{count}} KB)",
     "cv_size_kb_other": "({{count}} KB)"
   },
@@ -573,11 +573,20 @@
     "motivation": "Motivatie"
   },
   "saved_profile": {
-    "found": "Opgeslagen aanvraagprofiel gevonden",
-    "use": "Gebruik Opgeslagen Profiel",
-    "start_fresh": "Begin Nieuw",
-    "inline_cv": "- CV: {{filename}}",
-    "cv_label": "Opgeslagen CV: {{filename}}"
+    "delete": "Opgeslagen bericht verwijderen",
+    "delete_body": "Sollicitaties die u al hebt verstuurd, houden hun bericht.",
+    "delete_confirm": "Bericht verwijderen",
+    "delete_failed": "We konden uw opgeslagen bericht niet verwijderen. Probeer het opnieuw.",
+    "delete_title": "Uw opgeslagen bericht verwijderen?",
+    "deleted": "Opgeslagen bericht verwijderd",
+    "found": "U hebt een opgeslagen bericht van een eerdere sollicitatie.",
+    "heading": "Uw opgeslagen sollicitatiebericht",
+    "keep": "Dit bericht bewaren voor mijn volgende sollicitatie",
+    "kept": "We hebben uw bericht bewaard voor de volgende keer.",
+    "not_kept": "Uw sollicitatie is verstuurd, maar we konden uw bericht niet bewaren voor de volgende keer.",
+    "replace": "Mijn opgeslagen bericht vervangen door dit bericht",
+    "start_fresh": "Opnieuw beginnen",
+    "use": "Opgeslagen bericht gebruiken"
   },
   "team": {
     "section": "Wervings Team",
