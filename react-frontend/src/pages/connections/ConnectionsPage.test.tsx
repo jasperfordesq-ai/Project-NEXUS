@@ -170,7 +170,7 @@ describe('ConnectionsPage', () => {
 
     expect(await screen.findByRole('link', { name: 'Corkery' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Cormac' })).toBeInTheDocument();
-    expect(listsAsked().at(-1)).toEqual({ status: 'accepted', per_page: '20', search: 'cor', cursor: 'next' });
+    expect(listsAsked().pop()).toEqual({ status: 'accepted', per_page: '20', search: 'cor', cursor: 'next' });
   });
 
   it('ignores a slow answer for a list that was left', async () => {
@@ -196,7 +196,7 @@ describe('ConnectionsPage', () => {
     open();
     await screen.findByRole('link', { name: 'Alice' });
     await userEvent.type(screen.getByRole('searchbox'), 'co');
-    await waitFor(() => expect(listsAsked().at(-1)?.search).toBe('co'));
+    await waitFor(() => expect(listsAsked().pop()?.search).toBe('co'));
     await userEvent.type(screen.getByRole('searchbox'), 'rk');
     await screen.findByRole('link', { name: 'Corkery' });
     await act(async () => late(page([row(7, 'Cormac', 'accepted')])));

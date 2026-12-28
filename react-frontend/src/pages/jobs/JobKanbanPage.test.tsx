@@ -341,7 +341,7 @@ describe('JobKanbanPage', () => {
     vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
       success: true,
       data: url.includes('/applications') ? [makeApplication({ status: 'screening', stage: 'screening' })] : makeVacancy(),
-      meta: {},
+      meta: { per_page: 20, has_more: false },
     }));
     render(<JobKanbanPage />);
 
@@ -359,7 +359,7 @@ describe('JobKanbanPage', () => {
     vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
       success: true,
       data: url.includes('/applications') ? [makeApplication({ has_cv })] : makeVacancy(),
-      meta: {},
+      meta: { per_page: 20, has_more: false },
     }));
     render(<JobKanbanPage />);
 

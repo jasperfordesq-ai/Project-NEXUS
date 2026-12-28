@@ -417,7 +417,7 @@ describe('JobDetailPage', () => {
     vi.mocked(useToast).mockReturnValue(toast as never);
     vi.mocked(api.post).mockResolvedValue(answer as never);
     mockUseAuth.mockReturnValue({ user: { id: 1, first_name: 'Alice', name: 'Alice' }, isAuthenticated: true });
-    vi.mocked(api.get).mockResolvedValue({ success: true, data: makeVacancy({ user_id: 1, deadline: '2020-01-01' }), meta: {} });
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: makeVacancy({ user_id: 1, deadline: '2020-01-01' }), meta: { per_page: 20, has_more: false } });
     render(<JobDetailPage />);
     fireEvent.click(await screen.findByText('renew-now'));
     await waitFor(() => expect(toast[kind]).toHaveBeenCalledWith(words));

@@ -1292,9 +1292,7 @@
       "TS2345": 8
     },
     "src/pages/connections/ConnectionsPage.test.tsx": {
-      "TS2322": 1,
-      "TS2345": 2,
-      "TS2741": 1
+      "TS2322": 1
     },
     "src/pages/courses/CourseAnalyticsPage.test.tsx": {
       "TS2322": 1
@@ -1832,6 +1830,6 @@
   },
   "totals": {
     "fileCount": 540,
-    "errorCount": 1641
+    "errorCount": 1638
   }
 }
