@@ -11,7 +11,8 @@ import { Card as HeroCard, Spinner, Text } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
 import { getLegalDocument, type LegalDocument } from '@/lib/api/legal';
-import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import { standardLegalDocument } from '@/lib/legal/standardDocuments';
+import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { isNotYetInForce, legalDateOnly, parseLegalContent } from '@/lib/utils/legalText';
@@ -29,7 +30,8 @@ import ModalErrorBoundary from '@/components/ModalErrorBoundary';
  */
 function LegalDocumentScreenInner() {
   const readable = useReadableColour();
-  const { t } = useTranslation(['legal', 'common']);
+  const { t } = useTranslation(['legal', 'legalStandard', 'common']);
+  const { tenant } = useTenant();
   const { type } = useLocalSearchParams<{ type?: string }>();
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -71,13 +73,20 @@ function LegalDocumentScreenInner() {
     void load();
   }, [load]);
 
-  const blocks = parseLegalContent(document?.content);
+  const publishedBlocks = parseLegalContent(document?.content);
+  // Most communities publish only some of these documents. The rest are covered by the
+  // platform's standard text, as on the website, never by "Not found".
+  const communityName = tenant?.name ?? '';
+  const standard = !isLoading && !failed && publishedBlocks.length === 0
+    ? standardLegalDocument(documentType, communityName, (key, params) => t(key, params))
+    : null;
+  const blocks = standard ? standard.blocks : publishedBlocks;
   const notYetInForce = isNotYetInForce(document?.effective_date);
 
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
       <AppTopBar
-        title={document?.title || t('legal:document.back')}
+        title={standard?.title || document?.title || t('legal:document.back')}
         backLabel={t('common:buttons.back')}
         fallbackHref="/(modals)/legal-acceptance"
       />
@@ -117,6 +126,20 @@ function LegalDocumentScreenInner() {
           <>
             <HeroCard className="rounded-panel p-0">
               <HeroCard.Body className="gap-2 p-4">
+                {standard ? (
+                  <>
+                    <Text className="text-base font-semibold leading-6" style={{ color: theme.text }}>
+                      {standard.subtitle}
+                    </Text>
+                    <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>
+                      {t('legal:document.empty', { community: communityName })}
+                    </Text>
+                    <Text className="text-xs" style={{ color: theme.textSecondary }}>
+                      {standard.updated}
+                    </Text>
+                  </>
+                ) : null}
+
                 {document?.effective_date ? (
                   <Text className="text-xs" style={{ color: theme.textSecondary }}>
                     {/* 🔴 A future effective_date is labelled as such. Calling it

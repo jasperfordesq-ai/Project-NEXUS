@@ -177,7 +177,31 @@ describe('LegalDocumentScreen', () => {
     await waitFor(() => expect(getByText('Retry')).toBeTruthy());
   });
 
-  it('says so plainly when the community has published no such document', async () => {
+  // Support & legal lists all six for every community, and most publish only one or two.
+  it.each(['terms', 'privacy', 'cookies', 'accessibility', 'community_guidelines', 'acceptable_use'])(
+    'shows the standard document when the community has not published its own (%s)',
+    async (type) => {
+      mockDocumentType = type;
+      mockGetDocument.mockResolvedValue({ data: null });
+
+      const { getByText, getAllByText, queryByText } = render(<LegalDocumentScreen />);
+
+      await waitFor(() => expect(getByText('legal:document.empty')).toBeTruthy());
+      expect(getAllByText(new RegExp(`legalStandard:${type}\\.`)).length).toBeGreaterThan(10);
+      expect(queryByText('Not found.')).toBeNull();
+    },
+  );
+
+  it("never shows the standard text in place of the community's own", async () => {
+    const { getByText, queryByText } = render(<LegalDocumentScreen />);
+
+    await waitFor(() => expect(getByText('Use time credits fairly.')).toBeTruthy());
+    expect(queryByText('legal:document.empty')).toBeNull();
+    expect(queryByText(/legalStandard:/)).toBeNull();
+  });
+
+  it('says so plainly when there is no such kind of document', async () => {
+    mockDocumentType = 'something_else';
     mockGetDocument.mockResolvedValue({ data: null });
 
     const { getByText } = render(<LegalDocumentScreen />);

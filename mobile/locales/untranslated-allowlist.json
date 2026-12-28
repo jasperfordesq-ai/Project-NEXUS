@@ -103,7 +103,13 @@
       "JSON": "File format name",
       "PDF": "File format name",
       "URL": "Technical term with no other form",
-      "USD": "Currency code"
+      "USD": "Currency code",
+      "Chrome": "Browser name",
+      "Edge": "Browser name",
+      "Firefox": "Browser name",
+      "Safari": "Browser name",
+      "Pusher": "Company name",
+      "Sentry": "Company name"
     },
     "de": {
       "Code": "German noun, spelled the same",
@@ -250,7 +256,8 @@
       "Version": "French noun, spelled the same",
       "Vibration": "French noun, spelled the same",
       "Volume": "French noun, spelled the same",
-      "Wiki": "Everyday French word, borrowed from English"
+      "Wiki": "Everyday French word, borrowed from English",
+      "Important": "French adjective, spelled the same"
     },
     "it": {
       "Account": "Everyday Italian word, borrowed from English",
@@ -290,7 +297,8 @@
       "Video": "Everyday Italian word, borrowed from English",
       "Volume": "Italian noun, spelled the same",
       "Wiki": "Everyday Italian word, borrowed from English",
-      "Wow": "Everyday Italian word, borrowed from English"
+      "Wow": "Everyday Italian word, borrowed from English",
+      "Feedback": "Everyday Italian word, borrowed from English"
     },
     "pt": {
       "Blog": "Everyday Portuguese word, borrowed from English",
