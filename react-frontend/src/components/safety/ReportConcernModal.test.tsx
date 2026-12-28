@@ -66,6 +66,18 @@ describe('ReportConcernModal', () => {
     expect(screen.getByText('Report this message')).toBeInTheDocument();
   });
 
+  it.each([
+    ['idea', 'Report this idea', '/v2/ideation-ideas/9/report'],
+    ['idea_comment', 'Report this comment', '/v2/ideation-comments/9/report'],
+  ] as const)('sends a report on an %s to its own address', async (targetKind, heading, endpoint) => {
+    mockApi.post.mockResolvedValue({ success: true, data: { reported: true, report_id: 1 } });
+    renderModal({ targetKind, targetId: 9, targetName: undefined });
+    expect(screen.getByText(heading)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /^spam/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith(endpoint, { category: 'spam' }));
+  });
+
   it('sends the chosen reason and details to the member endpoint and thanks the member', async () => {
     const user = userEvent.setup();
     mockApi.post.mockResolvedValue({ success: true, data: { reported: true, report_id: 9 } });

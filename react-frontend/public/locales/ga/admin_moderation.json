@@ -302,7 +302,11 @@
       "harassment": "Ciapadh nó bulaíocht",
       "scam_or_fraud": "Camscéim nó calaois"
     },
-    "content_type_message": "Teachtaireacht"
+    "content_type_message": "Teachtaireacht",
+    "content_type_idea": "Smaoineamh",
+    "content_type_idea_comment": "Trácht ar smaoineamh",
+    "report_open_idea_page": "Oscail leathanach an smaoinimh",
+    "report_words_kept": "Coinníodh na focail thíos nuair a rinneadh an tuairisc."
   },
   "something_wrong": "Chuaigh rud éigin mícheart. Bain triail eile as."
 }

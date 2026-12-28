@@ -115,6 +115,11 @@ return [
         'member_heading_unnamed' => 'Denunciar a un miembro',
         'message_heading' => 'Denunciar un mensaje de :name',
         'message_heading_unnamed' => 'Denunciar un mensaje',
+        'link_idea' => 'Denunciar esta idea',
+        'link_comment' => 'Denunciar este comentario',
+        'idea_heading' => 'Denunciar una idea',
+        'comment_heading' => 'Denunciar un comentario',
+        'back_to_idea' => 'Volver a la idea',
         'legend' => '¿Por qué hace esta denuncia?',
         'categories' => [
             'safeguarding_concern' => [

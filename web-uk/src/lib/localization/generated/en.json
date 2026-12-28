@@ -11860,6 +11860,11 @@
                 "member_heading_unnamed": "Report a member",
                 "message_heading": "Report a message from :name",
                 "message_heading_unnamed": "Report a message",
+                "link_idea": "Report this idea",
+                "link_comment": "Report this comment",
+                "idea_heading": "Report an idea",
+                "comment_heading": "Report a comment",
+                "back_to_idea": "Back to the idea",
                 "legend": "Why are you reporting this?",
                 "categories": {
                     "safeguarding_concern": {

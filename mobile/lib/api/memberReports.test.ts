@@ -24,6 +24,8 @@ import {
   MEMBER_REPORT_CATEGORIES,
   MEMBER_REPORT_DETAILS_MAX,
   memberReportDetailsProblem,
+  reportIdea,
+  reportIdeaComment,
   reportMember,
   reportMessage,
 } from './memberReports';
@@ -49,6 +51,14 @@ describe('member reports API', () => {
     (api.post as jest.Mock).mockResolvedValue({ data: { reported: true, report_id: 3 } });
     await reportMessage(7, { category: 'spam' });
     expect(api.post).toHaveBeenCalledWith('/api/v2/messages/7/report', { category: 'spam' });
+  });
+
+  it('posts reports on an idea and on a comment to their own addresses', async () => {
+    (api.post as jest.Mock).mockResolvedValue({ data: { reported: true, report_id: 4 } });
+    await reportIdea(31, { category: 'spam' });
+    expect(api.post).toHaveBeenLastCalledWith('/api/v2/ideation-ideas/31/report', { category: 'spam' });
+    await reportIdeaComment(8, { category: 'spam' });
+    expect(api.post).toHaveBeenLastCalledWith('/api/v2/ideation-comments/8/report', { category: 'spam' });
   });
 
   it('trims details and leaves out empty details', async () => {

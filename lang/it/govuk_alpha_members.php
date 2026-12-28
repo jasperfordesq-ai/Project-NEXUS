@@ -115,6 +115,11 @@ return [
         'member_heading_unnamed' => 'Segnala un membro',
         'message_heading' => 'Segnala un messaggio di :name',
         'message_heading_unnamed' => 'Segnala un messaggio',
+        'link_idea' => 'Segnala questa idea',
+        'link_comment' => 'Segnala questo commento',
+        'idea_heading' => 'Segnala un’idea',
+        'comment_heading' => 'Segnala un commento',
+        'back_to_idea' => 'Torna all’idea',
         'legend' => 'Perché stai facendo questa segnalazione?',
         'categories' => [
             'safeguarding_concern' => [

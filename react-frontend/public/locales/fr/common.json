@@ -3336,6 +3336,8 @@
     "action_report_message": "Signaler le message",
     "title_member": "Signaler {{name}}",
     "title_message": "Signaler ce message",
+    "title_idea": "Signaler cette idée",
+    "title_comment": "Signaler ce commentaire",
     "member_fallback": "ce membre",
     "reason_label": "Pourquoi faites-vous ce signalement ?",
     "reason_required_error": "Choisissez un motif pour votre signalement.",

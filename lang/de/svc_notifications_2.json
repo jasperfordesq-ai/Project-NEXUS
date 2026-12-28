@@ -133,6 +133,10 @@
   "marketplace_enforcement.suspended_bell": "Ihr Verkäuferkonto wurde gesperrt und Ihre Inserate entfernt.",
   "member_concern.member_alert": "Ein Mitglied hat ein anderes Mitglied gemeldet. Bitte prüfe die Meldung.",
   "member_concern.message_alert": "Ein Mitglied hat eine erhaltene Nachricht gemeldet. Bitte prüfe die Meldung.",
+  "member_concern.idea_alert": "Ein Mitglied hat eine Idee gemeldet. Bitte prüfe die Meldung.",
+  "member_concern.idea_comment_alert": "Ein Mitglied hat einen Kommentar zu einer Idee gemeldet. Bitte prüfe die Meldung.",
+  "member_concern.idea_subject": "Neue Meldung über eine Idee oder einen Kommentar — #{{report_id}}",
+  "member_concern.idea_body": "Ein Mitglied hat eine Idee zu einer Herausforderung oder einen Kommentar dazu gemeldet. Referenz: #{{report_id}}. Bitte prüfe die Meldung in deiner Meldungsliste. Die Person, die den Text geschrieben hat, wurde nicht informiert.",
   "member_concern.safeguarding_alert": "Ein Mitglied hat ein Schutzanliegen gemeldet. Bitte prüfe es so bald wie möglich.",
   "safeguarding_health.unusable_alert": "Manche Mitglieder dürfen nur von Personen mit erfasster Überprüfung kontaktiert werden, aber die Überprüfungsregeln deiner Gemeinschaft sind nicht festgelegt. Niemand kann sie erreichen. Lege sie im Broker-Bereich unter „Überprüfung“ fest."
 }

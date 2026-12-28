@@ -11860,6 +11860,11 @@
                 "member_heading_unnamed": "Denunciar um membro",
                 "message_heading": "Denunciar uma mensagem de :name",
                 "message_heading_unnamed": "Denunciar uma mensagem",
+                "link_idea": "Denunciar esta ideia",
+                "link_comment": "Denunciar este comentário",
+                "idea_heading": "Denunciar uma ideia",
+                "comment_heading": "Denunciar um comentário",
+                "back_to_idea": "Voltar à ideia",
                 "legend": "Porque está a fazer esta denúncia?",
                 "categories": {
                     "safeguarding_concern": {

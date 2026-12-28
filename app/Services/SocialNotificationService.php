@@ -355,6 +355,7 @@ class SocialNotificationService
             'volunteering', 'volunteer' => '/volunteering/opportunities/' . $contentId,
             'ideation_challenge', 'challenge' => '/ideation/' . $contentId,
             'challenge_idea' => self::getIdeaLink((int) $contentId),
+            'challenge_idea_comment' => self::getIdeaLink((int) DB::table('challenge_idea_comments')->where('id', (int) $contentId)->value('idea_id')),
             'review' => '/reviews',
             'job' => '/jobs/' . $contentId,
             'discussion' => self::getDiscussionLink((int) $contentId),

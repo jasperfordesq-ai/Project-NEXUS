@@ -246,7 +246,7 @@ describe('IdeaDetailPage', () => {
     const body = 'Ages <12 or >70, option <b or c>\n<img src=x onerror=alert(1)> &amp; <b>tea</b>';
     vi.mocked(api.get).mockImplementation((url: string) => (url.includes('/comments')
       ? Promise.resolve({ ...mockCommentsResponse, data: [{ ...mockComments[0]!, body }] })
-      : Promise.resolve({ success: true, data: mockIdea })));
+      : Promise.resolve({ success: true, data: mockIdea })) as never);
     const { container } = render(<IdeaDetailPage />);
     expect(await screen.findByText(body, { normalizer: (text) => text })).toBeInTheDocument();
     expect(container.querySelector('img[src="x"]')).toBeNull();
@@ -375,6 +375,37 @@ describe('IdeaDetailPage', () => {
       return Promise.resolve({ success: true, data: { ...mockIdea, ...extra } });
     }) as never);
   }
+
+  it('lets a member report the idea and somebody else\'s comment', async () => {
+    authState.current = { user: { id: 30, first_name: 'Cara', name: 'Cara Reader', role: 'member' }, isAuthenticated: true };
+    vi.mocked(api.post).mockResolvedValue({ success: true, data: { reported: true, report_id: 1 } } as never);
+    render(<IdeaDetailPage />);
+    fireEvent.click(await screen.findByLabelText('Idea actions'));
+    expect(screen.queryByText('ideas.delete')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByText('common:member_report.title_idea'));
+    fireEvent.click(await screen.findByRole('radio', { name: /spam\.label/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'member_report.submit' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/v2/ideation-ideas/201/report', { category: 'spam' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'member_report.close' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'common:member_report.title_comment. Bob Commenter' }));
+    fireEvent.click(await screen.findByRole('radio', { name: /spam\.label/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'member_report.submit' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/v2/ideation-comments/501/report', { category: 'spam' }));
+  });
+
+  it('does not offer the author a report of their own idea or comment', async () => {
+    vi.mocked(api.get).mockImplementation(((url: string) => Promise.resolve(
+      url.includes('/comments') ? { ...mockCommentsResponse, data: [{ ...mockComments[0], user_id: 10 }] }
+        : url.includes('/ideas?') ? { success: true, data: [] }
+          : { success: true, data: mockIdea },
+    )) as never);
+    render(<IdeaDetailPage />);
+    fireEvent.click(await screen.findByLabelText('Idea actions'));
+    expect(await screen.findByText('ideas.delete')).toBeInTheDocument();
+    expect(screen.queryByText('common:member_report.title_idea')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/member_report\.title_comment/)).not.toBeInTheDocument();
+  });
 
   it('will not take a vote the server would refuse', async () => {
     withIdea({ can_vote: false });

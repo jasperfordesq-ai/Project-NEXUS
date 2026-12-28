@@ -24,12 +24,13 @@ class ReportTargetResolver
     private const PREVIEW_LENGTH = 200;
 
     /** Target types this service knows how to resolve to a real row. */
-    private const RESOLVABLE_TYPES = ['user', 'post', 'feed_post', 'comment', 'listing', 'event', 'review', 'message'];
+    private const RESOLVABLE_TYPES = ['user', 'post', 'feed_post', 'comment', 'listing', 'event', 'review', 'message', 'challenge_idea', 'challenge_idea_comment'];
 
     /**
      * Resolve a batch of report rows into target metadata.
      *
      * @param array<int,object> $reports Rows carrying ->target_type, ->target_id, ->tenant_id
+     *        and, where the author was recorded with the report, ->target_author_id
      * @return array<string,array<string,mixed>> Keyed "{target_type}:{target_id}"
      */
     public static function resolveMany(array $reports): array
@@ -53,6 +54,7 @@ class ReportTargetResolver
 
         $tenantIds = array_values($tenantIds);
         $resolved = [];
+        $recordedAuthors = [];
 
         foreach ($idsByType as $type => $ids) {
             $ids = array_values($ids);
@@ -74,6 +76,20 @@ class ReportTargetResolver
             $key = "{$type}:{$id}";
             if (!isset($resolved[$key])) {
                 $resolved[$key] = self::fallbackEntry($type, $id);
+                $authorId = (int) ($report->target_author_id ?? 0);
+                if ($authorId > 0) {
+                    $resolved[$key]['target_author_id'] = $authorId;
+                    $recordedAuthors[$key] = $authorId;
+                }
+            }
+        }
+
+        // Content its author has since deleted: the report still says who wrote it.
+        if ($recordedAuthors !== []) {
+            $people = self::resolveUsers(array_values(array_unique($recordedAuthors)), $tenantIds);
+            foreach ($recordedAuthors as $key => $authorId) {
+                $resolved[$key]['target_author_name'] = $people[$authorId]['target_label'] ?? null;
+                $resolved[$key]['target_avatar'] = $people[$authorId]['target_avatar'] ?? null;
             }
         }
 
@@ -120,6 +136,8 @@ class ReportTargetResolver
             'event' => self::resolveContent('events', $ids, $tenantIds, label: 'title', hasSoftDelete: false),
             'review' => self::resolveReviews($ids, $tenantIds),
             'message' => self::resolveMessages($ids, $tenantIds),
+            'challenge_idea' => self::resolveIdeas($ids, $tenantIds),
+            'challenge_idea_comment' => self::resolveIdeaComments($ids, $tenantIds),
             default => [],
         };
     }
@@ -249,6 +267,76 @@ class ReportTargetResolver
                 'target_author_id' => (int) $row->sender_id,
                 'target_author_name' => $row->author_name ?: null,
                 'target_exists' => true,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Neither ideas nor their comments carry a tenant: it is the challenge's.
+     *
+     * @param array<int,int> $ids
+     * @param array<int,int> $tenantIds
+     * @return array<int,array<string,mixed>>
+     */
+    private static function resolveIdeas(array $ids, array $tenantIds): array
+    {
+        return self::ideationEntries(
+            DB::table('challenge_ideas as i')
+                ->leftJoin('users as u', 'u.id', '=', 'i.user_id')
+                ->whereIn('i.id', $ids)
+                ->select(['i.id', 'i.user_id as author_id', 'i.title as label', 'i.description as preview']),
+            $tenantIds,
+        );
+    }
+
+    /**
+     * @param array<int,int> $ids
+     * @param array<int,int> $tenantIds
+     * @return array<int,array<string,mixed>>
+     */
+    private static function resolveIdeaComments(array $ids, array $tenantIds): array
+    {
+        return self::ideationEntries(
+            DB::table('challenge_idea_comments as c')
+                ->join('challenge_ideas as i', 'i.id', '=', 'c.idea_id')
+                ->leftJoin('users as u', 'u.id', '=', 'c.user_id')
+                ->whereIn('c.id', $ids)
+                ->select(['c.id', 'c.user_id as author_id', DB::raw('NULL as label'), 'c.body as preview']),
+            $tenantIds,
+        );
+    }
+
+    /**
+     * @param \Illuminate\Database\Query\Builder $query The idea as "i", its or the comment's author as "u"
+     * @param array<int,int> $tenantIds
+     * @return array<int,array<string,mixed>>
+     */
+    private static function ideationEntries(\Illuminate\Database\Query\Builder $query, array $tenantIds): array
+    {
+        $query->join('ideation_challenges as ic', 'ic.id', '=', 'i.challenge_id')
+            ->addSelect([
+                'u.avatar_url as author_avatar',
+                DB::raw(\App\Support\UserDisplayName::sql('u', 'author_name')),
+                'i.id as idea_id',
+                'i.challenge_id',
+            ]);
+        if (!empty($tenantIds)) {
+            $query->whereIn('ic.tenant_id', $tenantIds);
+        }
+
+        $out = [];
+        foreach ($query->get() as $row) {
+            $out[(int) $row->id] = [
+                'target_label' => $row->label ?: null,
+                'target_preview' => self::trimPreview($row->preview),
+                'target_avatar' => $row->author_avatar ?: null,
+                'target_author_id' => $row->author_id !== null ? (int) $row->author_id : null,
+                'target_author_name' => $row->author_name ?: null,
+                'target_exists' => true,
+                'target_idea_id' => (int) $row->idea_id,
+                'target_url' => "/ideation/{$row->challenge_id}/ideas/{$row->idea_id}",
             ];
         }
 

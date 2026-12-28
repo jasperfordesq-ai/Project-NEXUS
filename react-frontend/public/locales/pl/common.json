@@ -3380,6 +3380,8 @@
     "action_report_message": "Zgłoś wiadomość",
     "title_member": "Zgłoś: {{name}}",
     "title_message": "Zgłoś tę wiadomość",
+    "title_idea": "Zgłoś ten pomysł",
+    "title_comment": "Zgłoś ten komentarz",
     "member_fallback": "tego członka",
     "reason_label": "Dlaczego to zgłaszasz?",
     "reason_required_error": "Wybierz powód zgłoszenia.",

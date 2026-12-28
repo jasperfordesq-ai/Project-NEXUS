@@ -201,6 +201,8 @@
   "memberReport": {
     "titleMember": "{{name}} melden",
     "titleMessage": "Eine Nachricht von {{name}} melden",
+    "titleIdea": "Diese Idee melden",
+    "titleComment": "Diesen Kommentar melden",
     "reportMember": "Melden",
     "reportMemberA11y": "{{name}} den Koordinatoren deiner Gemeinschaft melden",
     "reportMessage": "Nachricht melden",

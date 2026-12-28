@@ -9,9 +9,11 @@ namespace App\Http\Controllers\Api;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Core\TenantContext;
 use App\I18n\LocaleContext;
 use App\Models\ActivityLog;
 use App\Models\Notification;
+use App\Services\IdeationChallengeService;
 use App\Services\ReportQueueVisibility;
 use App\Services\ReportTargetResolver;
 
@@ -107,7 +109,7 @@ class AdminReportsController extends BaseApiController
             $params[] = $effectiveTenantId;
         }
 
-        if ($type && in_array($type, ['listing', 'user', 'message', 'post', 'feed_post', 'comment', 'review', 'event'], true)) {
+        if ($type && in_array($type, ['listing', 'user', 'message', 'post', 'feed_post', 'comment', 'review', 'event', 'poll', 'challenge_idea', 'challenge_idea_comment'], true)) {
             $conditions[] = 'r.target_type = ?';
             $params[] = $type;
         }
@@ -159,7 +161,7 @@ class AdminReportsController extends BaseApiController
             // broker how many complaints were about them. The dashboard's
             // open-reports count uses the same rule (ReportQueueVisibility).
             $candidates = DB::select(
-                "SELECT r.id, r.tenant_id, r.reporter_id, r.target_type, r.target_id
+                "SELECT r.id, r.tenant_id, r.reporter_id, r.target_type, r.target_id, r.target_author_id
                  FROM reports r LEFT JOIN users reporter ON r.reporter_id = reporter.id
                  WHERE {$where} ORDER BY r.created_at DESC, r.id DESC",
                 $params
@@ -234,6 +236,28 @@ class AdminReportsController extends BaseApiController
     }
 
     /**
+     * The page of a reported idea, or of the idea a reported comment is on. Null where
+     * the caller would only meet "not found" there: another community's idea, or one a
+     * coordinator may not read (withdrawn, archived challenge, a block between them).
+     *
+     * @param array<string,mixed> $target
+     */
+    private function pageCallerCanOpen(object $report, array $target): ?string
+    {
+        if (
+            !isset($target['target_url'], $target['target_idea_id'])
+            || (int) $report->tenant_id !== (int) $this->getTenantId()
+            || !TenantContext::hasFeature('ideation_challenges')
+        ) {
+            return null;
+        }
+        $idea = app(IdeationChallengeService::class)
+            ->getIdeaById((int) $target['target_idea_id'], (int) $this->getUserId());
+
+        return $idea !== null ? (string) $target['target_url'] : null;
+    }
+
+    /**
      * Shape a report row for the API, merging resolved target metadata.
      *
      * @param array<string,array<string,mixed>> $targets Keyed "{target_type}:{target_id}"
@@ -254,13 +278,15 @@ class AdminReportsController extends BaseApiController
             'content_type' => $report->target_type,
             'target_id' => (int) $report->target_id,
             'target_label' => $target['target_label'] ?? null,
-            // A reported message is shown as it was when reported, so the
-            // sender cannot edit or delete the evidence away.
+            // A reported message, idea or comment is shown as it was when
+            // reported, so its author cannot edit or delete the evidence away.
             'target_preview' => ($report->target_snapshot ?? null) ?: ($target['target_preview'] ?? null),
             'target_avatar' => $target['target_avatar'] ?? null,
             'target_author_id' => $target['target_author_id'] ?? null,
             'target_author_name' => $target['target_author_name'] ?? null,
             'target_exists' => $target['target_exists'] ?? true,
+            'target_words_kept' => (string) ($report->target_snapshot ?? '') !== '',
+            'target_url' => $this->pageCallerCanOpen($report, $target),
             'reason' => $report->reason,
             'category' => $report->category ?? null,
             'status' => $report->status,
@@ -279,9 +305,9 @@ class AdminReportsController extends BaseApiController
         $tenantId = $this->getTenantId();
 
         if ($superAdmin) {
-            $report = DB::selectOne("SELECT id, status, tenant_id, reporter_id, target_type, target_id FROM reports WHERE id = ?", [$id]);
+            $report = DB::selectOne("SELECT id, status, tenant_id, reporter_id, target_type, target_id, target_author_id FROM reports WHERE id = ?", [$id]);
         } else {
-            $report = DB::selectOne("SELECT id, status, tenant_id, reporter_id, target_type, target_id FROM reports WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
+            $report = DB::selectOne("SELECT id, status, tenant_id, reporter_id, target_type, target_id, target_author_id FROM reports WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
         }
 
         if (!$report) {
@@ -355,9 +381,9 @@ class AdminReportsController extends BaseApiController
         $tenantId = $this->getTenantId();
 
         if ($superAdmin) {
-            $report = DB::selectOne("SELECT id, status, tenant_id, reporter_id, target_type, target_id FROM reports WHERE id = ?", [$id]);
+            $report = DB::selectOne("SELECT id, status, tenant_id, reporter_id, target_type, target_id, target_author_id FROM reports WHERE id = ?", [$id]);
         } else {
-            $report = DB::selectOne("SELECT id, status, tenant_id, reporter_id, target_type, target_id FROM reports WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
+            $report = DB::selectOne("SELECT id, status, tenant_id, reporter_id, target_type, target_id, target_author_id FROM reports WHERE id = ? AND tenant_id = ?", [$id, $tenantId]);
         }
 
         if (!$report) {
@@ -434,7 +460,7 @@ class AdminReportsController extends BaseApiController
         if (!$this->callerIsAdminTier()) {
             $visible = app(ReportQueueVisibility::class)->filterForBroker(
                 DB::select(
-                    "SELECT id, tenant_id, reporter_id, target_type, target_id, status FROM reports WHERE {$tenantWhere}",
+                    "SELECT id, tenant_id, reporter_id, target_type, target_id, target_author_id, status FROM reports WHERE {$tenantWhere}",
                     $tenantParams
                 ),
                 $callerId

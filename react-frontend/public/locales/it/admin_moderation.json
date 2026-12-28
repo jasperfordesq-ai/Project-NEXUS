@@ -302,7 +302,11 @@
       "harassment": "Molestie o bullismo",
       "scam_or_fraud": "Truffa o frode"
     },
-    "content_type_message": "Messaggio"
+    "content_type_message": "Messaggio",
+    "content_type_idea": "Idea",
+    "content_type_idea_comment": "Commento a un’idea",
+    "report_open_idea_page": "Apri la pagina dell’idea",
+    "report_words_kept": "Il testo qui sotto è stato conservato al momento della segnalazione."
   },
   "something_wrong": "Qualcosa è andato storto. Per favore riprova."
 }

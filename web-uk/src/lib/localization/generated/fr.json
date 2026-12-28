@@ -11860,6 +11860,11 @@
                 "member_heading_unnamed": "Signaler un membre",
                 "message_heading": "Signaler un message de :name",
                 "message_heading_unnamed": "Signaler un message",
+                "link_idea": "Signaler cette idée",
+                "link_comment": "Signaler ce commentaire",
+                "idea_heading": "Signaler une idée",
+                "comment_heading": "Signaler un commentaire",
+                "back_to_idea": "Retour à l’idée",
                 "legend": "Pourquoi faites-vous ce signalement ?",
                 "categories": {
                     "safeguarding_concern": {

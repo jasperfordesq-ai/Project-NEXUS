@@ -4,7 +4,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * Report a member, or a direct message received from one, to the community's coordinators.
+ * Report a member, a direct message received from one, or an idea in a challenge or a comment on
+ * one, to the community's coordinators.
  *
  * Opened from the member profile ("Report", beside Block) and from a received message's
  * actions in a conversation ("Report message"). The same six reasons, privacy line and
@@ -30,6 +31,8 @@ import {
   MEMBER_REPORT_CATEGORIES,
   MEMBER_REPORT_DETAILS_MAX,
   memberReportDetailsProblem,
+  reportIdea,
+  reportIdeaComment,
   reportMember,
   reportMessage,
   type MemberReportCategory,
@@ -38,16 +41,25 @@ import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 
 export interface ReportMemberTarget {
-  type: 'member' | 'message';
+  type: 'member' | 'message' | 'idea' | 'ideaComment';
   id: number;
 }
+
+const SEND = { member: reportMember, message: reportMessage, idea: reportIdea, ideaComment: reportIdeaComment };
+
+const TITLE = {
+  member: 'memberReport.titleMember',
+  message: 'memberReport.titleMessage',
+  idea: 'memberReport.titleIdea',
+  ideaComment: 'memberReport.titleComment',
+} as const;
 
 interface ReportMemberSheetProps {
   visible: boolean;
   /** What is being reported; null while nothing is. */
   target: ReportMemberTarget | null;
-  /** The member's display name, for the title. */
-  subjectName: string;
+  /** The member's display name, for the title of a report on a member or a message. */
+  subjectName?: string;
   onClose: () => void;
 }
 
@@ -105,8 +117,7 @@ export default function ReportMemberSheet({ visible, target, subjectName, onClos
     setSubmitting(true);
     try {
       const input = { category, details: details.trim() };
-      if (target.type === 'member') await reportMember(target.id, input);
-      else await reportMessage(target.id, input);
+      await SEND[target.type](target.id, input);
       setOutcome({ kind: 'sent' });
     } catch (error) {
       const message = serverMessage(error);
@@ -125,9 +136,10 @@ export default function ReportMemberSheet({ visible, target, subjectName, onClos
     }
   }, [category, details, t, target]);
 
-  const title = target?.type === 'message'
-    ? t('memberReport.titleMessage', { name: subjectName })
-    : t('memberReport.titleMember', { name: subjectName });
+  // The sheet is still sliding away when a page lets go of the target: keep its title until then.
+  const [titleType, setTitleType] = useState<ReportMemberTarget['type']>('member');
+  if (target && target.type !== titleType) setTitleType(target.type);
+  const title = t(TITLE[target?.type ?? titleType], { name: subjectName ?? '' });
 
   return (
     <BottomSheet

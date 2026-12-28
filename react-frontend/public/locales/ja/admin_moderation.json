@@ -302,7 +302,11 @@
       "harassment": "嫌がらせやいじめ",
       "scam_or_fraud": "詐欺"
     },
-    "content_type_message": "メッセージ"
+    "content_type_message": "メッセージ",
+    "content_type_idea": "アイデア",
+    "content_type_idea_comment": "アイデアへのコメント",
+    "report_open_idea_page": "アイデアのページを開く",
+    "report_words_kept": "以下の文章は、報告された時点で保存されたものです。"
   },
   "something_wrong": "何か問題が発生しました。もう一度試してください。"
 }

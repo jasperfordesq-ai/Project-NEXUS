@@ -133,6 +133,10 @@
   "marketplace_enforcement.suspended_bell": "Tu cuenta de vendedor ha sido suspendida y tus anuncios eliminados.",
   "member_concern.member_alert": "Un miembro ha denunciado a otro miembro. Revisa la denuncia.",
   "member_concern.message_alert": "Un miembro ha denunciado un mensaje que recibió. Revisa la denuncia.",
+  "member_concern.idea_alert": "Un miembro ha denunciado una idea. Revisa la denuncia.",
+  "member_concern.idea_comment_alert": "Un miembro ha denunciado un comentario sobre una idea. Revisa la denuncia.",
+  "member_concern.idea_subject": "Nueva denuncia sobre una idea o un comentario — #{{report_id}}",
+  "member_concern.idea_body": "Un miembro ha denunciado una idea de un desafío o un comentario sobre una idea. Referencia: #{{report_id}}. Revísala en tu lista de denuncias. No se ha informado a la persona que lo escribió.",
   "member_concern.safeguarding_alert": "Un miembro ha planteado una preocupación de protección. Revísala lo antes posible.",
   "safeguarding_health.unusable_alert": "Algunos miembros solo pueden ser contactados por personas con verificación registrada, pero las normas de verificación de tu comunidad no están configuradas, así que nadie puede contactarlos. Configúralas en el panel de gestión, en «Verificación»."
 }

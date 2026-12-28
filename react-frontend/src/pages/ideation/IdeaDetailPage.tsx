@@ -39,6 +39,7 @@ import Trash2 from 'lucide-react/icons/trash-2';
 import ImagePlus from 'lucide-react/icons/image-plus';
 import Edit3 from 'lucide-react/icons/pen-line';
 import ExternalLink from 'lucide-react/icons/external-link';
+import Flag from 'lucide-react/icons/flag';
 import Send from 'lucide-react/icons/send';
 import Users from 'lucide-react/icons/users';
 import { useTranslation } from 'react-i18next';
@@ -54,6 +55,7 @@ import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { resolveAvatarUrl, resolveThumbnailUrl, formatRelativeTime } from '@/lib/helpers';
 import { toJsonLd } from '@/lib/json-ld';
+import { ReportConcernModal } from '@/components/safety/ReportConcernModal';
 import { ImageUploader } from '@/components/compose/shared/ImageUploader';
 import { IdeaProgress, SupportButton, daysLeft, type ChallengeStage } from './ideaParts';
 import { accepted, refusalReason } from './serverRefusal';
@@ -163,6 +165,9 @@ export function IdeaDetailPage() {
 
   // Delete comment state
   const [deletingCommentId, setDeletingCommentId] = useState<number | null>(null);
+
+  // What is being reported to the community's coordinators, while the dialog is open
+  const [reporting, setReporting] = useState<{ kind: 'idea' | 'idea_comment'; id: number } | null>(null);
 
   // Convert to group modal
   const [isConvertOpen, setIsConvertOpen] = useState(false);
@@ -512,7 +517,7 @@ export function IdeaDetailPage() {
   if (isOwner) supportNote = t('support.own_idea');
   else if (idea.can_vote !== false) supportNote = days ? t('support.days_left', { count: days }) : t('support.open');
 
-  // Build dropdown menu items
+  // Any signed-in member can report somebody else's idea; the rest is for its author and organisers.
   const dropdownItems = [
     ...(idea.can_edit ? [{
       key: 'edit',
@@ -538,14 +543,20 @@ export function IdeaDetailPage() {
         ),
       },
     ] : []),
-    {
+    ...(isAuthenticated && !isOwner ? [{
+      key: 'report',
+      label: t('common:member_report.title_idea'),
+      startContent: <Flag aria-hidden="true" className="w-4 h-4" />,
+      onPress: () => setReporting({ kind: 'idea', id: idea.id }),
+    }] : []),
+    ...(isAdmin || isOwner ? [{
       key: 'delete',
       label: t('ideas.delete'),
       className: 'text-danger',
       color: 'danger' as const,
       startContent: <Trash2 aria-hidden="true" className="w-4 h-4" />,
       onPress: onDeleteOpen,
-    },
+    }] : []),
   ];
 
   return (
@@ -601,7 +612,7 @@ export function IdeaDetailPage() {
                   </Chip>
                 )}
               </div>
-              {(isAdmin || isOwner) && (
+              {dropdownItems.length > 0 && (
                 <Dropdown>
                   <DropdownTrigger>
                     <Button isIconOnly variant="flat" className="min-h-11 min-w-11 shrink-0" aria-label={t('idea_detail.actions')}>
@@ -748,6 +759,17 @@ export function IdeaDetailPage() {
                       {/* Stored exactly as typed, so nothing in it is markup: cleaning it could only hide words. */}
                       <div className="whitespace-pre-wrap break-words text-[var(--color-text)]">{comment.body}</div>
                     </div>
+                    {isAuthenticated && user?.id !== comment.user_id && (
+                      <Button
+                        isIconOnly
+                        variant="light"
+                        className="min-h-11 min-w-11 shrink-0"
+                        onPress={() => setReporting({ kind: 'idea_comment', id: comment.id })}
+                        aria-label={`${t('common:member_report.title_comment')}. ${comment.author?.name ?? ''}`}
+                      >
+                        <Flag aria-hidden="true" className="w-4 h-4 text-[var(--color-text-secondary)]" />
+                      </Button>
+                    )}
                     {/* Delete comment (owner or admin) */}
                     {(user?.id === comment.user_id || isAdmin) && (
                       <Button
@@ -978,6 +1000,15 @@ export function IdeaDetailPage() {
           </ModalFooter>
         </ModalContent>
       </Modal>
+
+      {reporting && (
+        <ReportConcernModal
+          targetKind={reporting.kind}
+          targetId={reporting.id}
+          isOpen
+          onClose={() => setReporting(null)}
+        />
+      )}
     </div>
   );
 }

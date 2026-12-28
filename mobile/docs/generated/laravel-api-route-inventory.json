@@ -2,11 +2,11 @@
   "generated_by": "mobile/scripts/refresh-laravel-route-inventory.mjs",
   "source": "docker exec nexus-php-app php artisan route:list --json",
   "note": "Authoritative list of the API routes Laravel actually registers. openapi.json is a partial, hand-curated contract (862 of these paths at the time of writing) and is therefore NOT a safe source for drift detection.",
-  "total_registered_routes": 2938,
-  "api_route_rows": 2903,
-  "distinct_api_paths": 2427,
+  "total_registered_routes": 2940,
+  "api_route_rows": 2905,
+  "distinct_api_paths": 2429,
   "route_source_fingerprint": {
-    "digest": "99a8a4ede758f7cd255fbd6ebb2d792825a444211e40905ad6446a0f56850d89",
+    "digest": "d4f1c726f83a9791a9bbcdc47b276ded22dac7209816528b4cc8136bb1e386d7",
     "files": [
       {
         "file": "routes/api-marketplace-admin.php",
@@ -18,7 +18,7 @@
       },
       {
         "file": "routes/api.php",
-        "sha256": "0413884e26c0948f9878a67089272a23da306c74be6fa9a347807047eb498426"
+        "sha256": "788cdcc47709715760c86c0692a542fc6e554eecf63e2c5791c093f9c8a88560"
       },
       {
         "file": "routes/channels.php",
@@ -5531,6 +5531,9 @@
     "/api/v2/ideation-comments/{id}": [
       "DELETE"
     ],
+    "/api/v2/ideation-comments/{id}/report": [
+      "POST"
+    ],
     "/api/v2/ideation-ideas/{id}": [
       "DELETE",
       "GET",
@@ -5552,6 +5555,9 @@
     ],
     "/api/v2/ideation-ideas/{id}/media": [
       "GET",
+      "POST"
+    ],
+    "/api/v2/ideation-ideas/{id}/report": [
       "POST"
     ],
     "/api/v2/ideation-ideas/{id}/status": [

@@ -133,6 +133,10 @@
   "marketplace_enforcement.suspended_bell": "Je verkopersaccount is geschorst en je advertenties zijn verwijderd.",
   "member_concern.member_alert": "Een lid heeft een ander lid gemeld. Bekijk de melding.",
   "member_concern.message_alert": "Een lid heeft een ontvangen bericht gemeld. Bekijk de melding.",
+  "member_concern.idea_alert": "Een lid heeft een idee gemeld. Bekijk de melding.",
+  "member_concern.idea_comment_alert": "Een lid heeft een reactie op een idee gemeld. Bekijk de melding.",
+  "member_concern.idea_subject": "Nieuwe melding over een idee of een reactie — #{{report_id}}",
+  "member_concern.idea_body": "Een lid heeft een idee bij een uitdaging, of een reactie op een idee, gemeld. Referentie: #{{report_id}}. Bekijk de melding in je meldingenlijst. De persoon die het heeft geschreven, is niet ingelicht.",
   "member_concern.safeguarding_alert": "Een lid heeft een zorg over veiligheid gemeld. Bekijk deze zo snel mogelijk.",
   "safeguarding_health.unusable_alert": "Sommige leden mogen alleen worden benaderd door mensen met een geregistreerde screening, maar de screeningsregels van je gemeenschap zijn niet ingesteld. Niemand kan hen bereiken. Stel ze in via het makelaarspaneel onder Screening."
 }

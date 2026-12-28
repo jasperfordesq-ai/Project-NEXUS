@@ -339,13 +339,15 @@ Related: `safeguarding_flagged_messages` (message review),
 `user_safeguarding_preferences` and `tenant_safeguarding_settings` /
 `tenant_safeguarding_options` (which triggers apply, per tenant and per member).
 
-### Reporting a member or a message (26 October 2026)
+### Reporting a member, a message, an idea or a comment on an idea
 
 `safeguarding_reports` belongs to the Caring Community module, which is an
 unfinished module and must not be relied on. The general route for a member is
 the shared `reports` queue:
 
-- `POST /v2/users/{id}/report` and `POST /v2/messages/{id}/report`
+- `POST /v2/users/{id}/report` and `POST /v2/messages/{id}/report` (26 October
+  2026), and `POST /v2/ideation-ideas/{id}/report` and
+  `POST /v2/ideation-comments/{id}/report` (28 December 2026)
   (`MemberConcernReportService`), with a `category` from a closed list —
   `safeguarding_concern`, `harassment`, `inappropriate`, `scam_or_fraud`,
   `spam`, `other` — and optional details (required for `other`).
@@ -353,6 +355,14 @@ the shared `reports` queue:
   their own community. `reports.target_snapshot` keeps the words as they were
   when reported, and the staff queue shows that copy, so the sender cannot edit
   or delete the evidence away.
+- An idea or a comment can be reported by any member who can see it, except its
+  author, while the `ideation_challenges` feature is on. Its words are kept in
+  `reports.target_snapshot` in the same way. Ideas and comments are really deleted,
+  so `reports.target_author_id` records who wrote them: staff still see the author,
+  and an author who is staff still cannot see or close a report about their own
+  words once those are gone. A photo or attachment is not copied.
+- The queue sends `target_words_kept`. When the content has been deleted, only a
+  report with a kept copy still shows words.
 - Reports are worked in the existing queue (`AdminReportsController`) by
   brokers, coordinators and admins, under `ReportQueueVisibility`: nobody below
   admin tier sees or closes a report about themselves. A reported message's

@@ -201,6 +201,8 @@
   "memberReport": {
     "titleMember": "Denunciar {{name}}",
     "titleMessage": "Denunciar uma mensagem de {{name}}",
+    "titleIdea": "Denunciar esta ideia",
+    "titleComment": "Denunciar este comentário",
     "reportMember": "Denunciar",
     "reportMemberA11y": "Denunciar {{name}} aos coordenadores da sua comunidade",
     "reportMessage": "Denunciar mensagem",

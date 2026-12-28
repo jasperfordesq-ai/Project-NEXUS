@@ -3292,6 +3292,8 @@
     "action_report_message": "Report message",
     "title_member": "Report {{name}}",
     "title_message": "Report this message",
+    "title_idea": "Report this idea",
+    "title_comment": "Report this comment",
     "member_fallback": "this member",
     "reason_label": "Why are you reporting this?",
     "reason_required_error": "Choose a reason for your report.",

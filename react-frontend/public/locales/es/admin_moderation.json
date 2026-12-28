@@ -302,7 +302,11 @@
       "harassment": "Acoso o intimidación",
       "scam_or_fraud": "Estafa o fraude"
     },
-    "content_type_message": "Mensaje"
+    "content_type_message": "Mensaje",
+    "content_type_idea": "Idea",
+    "content_type_idea_comment": "Comentario sobre una idea",
+    "report_open_idea_page": "Abrir la página de la idea",
+    "report_words_kept": "El texto siguiente se guardó en el momento de la denuncia."
   },
   "something_wrong": "Algo salió mal. Por favor inténtalo de nuevo."
 }

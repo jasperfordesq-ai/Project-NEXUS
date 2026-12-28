@@ -3292,6 +3292,8 @@
     "action_report_message": "Bericht melden",
     "title_member": "{{name}} melden",
     "title_message": "Dit bericht melden",
+    "title_idea": "Dit idee melden",
+    "title_comment": "Deze reactie melden",
     "member_fallback": "dit lid",
     "reason_label": "Waarom meldt u dit?",
     "reason_required_error": "Kies een reden voor uw melding.",

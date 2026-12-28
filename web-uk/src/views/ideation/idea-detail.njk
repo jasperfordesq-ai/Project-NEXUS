@@ -57,6 +57,9 @@
   {% endif %}
   {{ ugcTranslation(contentTranslation, translationAction, translationOriginal, translationAvailable, translationFailed) }}
 
+  {% if idea.canReport %}
+    <p class="govuk-body"><a class="govuk-link" href="{{ urlFor('/ideation/' ~ challenge.id ~ '/ideas/' ~ idea.id ~ '/report') }}">{{ t("govuk_alpha_members.concern_report.link_idea") }}</a></p>
+  {% endif %}
 
   {% if idea.canVote %}
     <form method="post" action="{{ urlFor('/ideation/' ~ challenge.id ~ '/ideas/' ~ idea.id ~ '/toggle-vote') }}" class="govuk-!-margin-bottom-4" novalidate>
@@ -146,7 +149,10 @@
     </form>
   {% endif %}
 
-  {% if idea.canConvert %}
+  {% if idea.team %}
+    <h2 class="govuk-heading-l govuk-!-margin-top-7">{{ t("govuk_alpha_ideation.states.converted") }}</h2>
+    <p class="govuk-body"><a class="govuk-link" href="{{ urlFor('/groups/' ~ idea.team.id) }}">{{ idea.team.name or t("govuk_alpha_ideation.convert.name_label") }}</a></p>
+  {% elif idea.canConvert %}
     <h2 class="govuk-heading-l govuk-!-margin-top-7">{{ t("govuk_alpha_ideation.convert.heading") }}</h2>
     <p class="govuk-body">{{ t("govuk_alpha_ideation.convert.intro") }}</p>
     <div class="govuk-warning-text">
@@ -213,7 +219,10 @@
             <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-1">{{ t("govuk_alpha_ideation.comments.by", { name: comment.authorName }) }}</p>
           {% endif %}
           <div class="govuk-body govuk-!-margin-bottom-1" dir="auto">{{ comment.body | nl2br | safe }}</div>
-          {% if idea.isAdmin %}
+          {% if (idea.canReport or idea.isOwner) and not comment.isOwn %}
+            <p class="govuk-body govuk-!-margin-bottom-1"><a class="govuk-link" href="{{ urlFor('/ideation/' ~ challenge.id ~ '/ideas/' ~ idea.id ~ '/comments/' ~ comment.id ~ '/report') }}">{{ t("govuk_alpha_members.concern_report.link_comment") }}<span class="govuk-visually-hidden"> {{ comment.authorName }}</span></a></p>
+          {% endif %}
+          {% if comment.isOwn or idea.isAdmin %}
             <form method="post" action="{{ urlFor('/ideation/' ~ challenge.id ~ '/ideas/' ~ idea.id ~ '/comments/' ~ comment.id ~ '/delete') }}" novalidate>
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
               <button type="submit" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("govuk_alpha_ideation.comments.delete") }}<span class="govuk-visually-hidden"> {{ comment.authorName }}</span></button>

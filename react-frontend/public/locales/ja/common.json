@@ -3292,6 +3292,8 @@
     "action_report_message": "メッセージを報告",
     "title_member": "{{name}}さんを報告",
     "title_message": "このメッセージを報告",
+    "title_idea": "このアイデアを報告",
+    "title_comment": "このコメントを報告",
     "member_fallback": "このメンバー",
     "reason_label": "報告する理由は何ですか？",
     "reason_required_error": "報告の理由を選んでください。",

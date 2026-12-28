@@ -21936,6 +21936,7 @@ describe('shared accessible frontend shell', () => {
 
   it('renders the Laravel-backed ideation idea detail page', async () => {
     const api = require('../src/lib/api');
+    api.getProfile.mockResolvedValueOnce({ data: { id: 99 } });
     api.callIdeationApi
       .mockResolvedValueOnce({
         data: {
@@ -21948,8 +21949,8 @@ describe('shared accessible frontend shell', () => {
             votes_count: 4,
             creator: { name: 'Avery Stone' },
             has_voted: true,
-            is_owner: true,
-            is_admin: true,
+            user_id: 99,
+            can_manage: true,
             can_convert: true
           }
         }

@@ -3468,6 +3468,8 @@
     "action_report_message": "الإبلاغ عن الرسالة",
     "title_member": "الإبلاغ عن {{name}}",
     "title_message": "الإبلاغ عن هذه الرسالة",
+    "title_idea": "الإبلاغ عن هذه الفكرة",
+    "title_comment": "الإبلاغ عن هذا التعليق",
     "member_fallback": "هذا العضو",
     "reason_label": "لماذا تُبلغ عن هذا؟",
     "reason_required_error": "اختر سببًا لبلاغك.",

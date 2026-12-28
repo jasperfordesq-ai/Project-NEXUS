@@ -3336,6 +3336,8 @@
     "action_report_message": "Denunciar mensagem",
     "title_member": "Denunciar {{name}}",
     "title_message": "Denunciar esta mensagem",
+    "title_idea": "Denunciar esta ideia",
+    "title_comment": "Denunciar este comentário",
     "member_fallback": "este membro",
     "reason_label": "Porque está a fazer esta denúncia?",
     "reason_required_error": "Escolha um motivo para a denúncia.",

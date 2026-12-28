@@ -3424,6 +3424,8 @@
     "action_report_message": "Tuairiscigh an teachtaireacht",
     "title_member": "Tuairiscigh {{name}}",
     "title_message": "Tuairiscigh an teachtaireacht seo",
+    "title_idea": "Tuairiscigh an smaoineamh seo",
+    "title_comment": "Tuairiscigh an trácht seo",
     "member_fallback": "an ball seo",
     "reason_label": "Cén fáth a bhfuil tú á thuairisciú seo?",
     "reason_required_error": "Roghnaigh cúis le do thuairisc.",

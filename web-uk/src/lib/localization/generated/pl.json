@@ -11860,6 +11860,11 @@
                 "member_heading_unnamed": "Zgłoś członka",
                 "message_heading": "Zgłoś wiadomość od: :name",
                 "message_heading_unnamed": "Zgłoś wiadomość",
+                "link_idea": "Zgłoś ten pomysł",
+                "link_comment": "Zgłoś ten komentarz",
+                "idea_heading": "Zgłoś pomysł",
+                "comment_heading": "Zgłoś komentarz",
+                "back_to_idea": "Wróć do pomysłu",
                 "legend": "Dlaczego to zgłaszasz?",
                 "categories": {
                     "safeguarding_concern": {

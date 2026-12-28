@@ -2603,7 +2603,9 @@ export type AdminReportTargetType =
   | 'challenge'
   | 'job'
   | 'blog'
-  | 'discussion';
+  | 'discussion'
+  | 'challenge_idea'
+  | 'challenge_idea_comment';
 
 export interface AdminReport {
   id: number;
@@ -2627,6 +2629,10 @@ export interface AdminReport {
   target_author_name?: string | null;
   /** False when the reported row no longer exists (deleted content). */
   target_exists?: boolean;
+  /** True when target_preview is the copy saved with the report, not what is there now. */
+  target_words_kept?: boolean;
+  /** Where staff can open the reported content; null when there is no page. */
+  target_url?: string | null;
   reason: string;
   /**
    * Member concern category (safeguarding_concern, harassment, inappropriate,

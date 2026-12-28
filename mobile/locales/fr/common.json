@@ -201,6 +201,8 @@
   "memberReport": {
     "titleMember": "Signaler {{name}}",
     "titleMessage": "Signaler un message de {{name}}",
+    "titleIdea": "Signaler cette idée",
+    "titleComment": "Signaler ce commentaire",
     "reportMember": "Signaler",
     "reportMemberA11y": "Signaler {{name}} aux coordinateurs de votre communauté",
     "reportMessage": "Signaler le message",

@@ -115,6 +115,11 @@ return [
         'member_heading_unnamed' => 'Ein Mitglied melden',
         'message_heading' => 'Eine Nachricht von :name melden',
         'message_heading_unnamed' => 'Eine Nachricht melden',
+        'link_idea' => 'Diese Idee melden',
+        'link_comment' => 'Diesen Kommentar melden',
+        'idea_heading' => 'Eine Idee melden',
+        'comment_heading' => 'Einen Kommentar melden',
+        'back_to_idea' => 'Zurück zur Idee',
         'legend' => 'Warum melden Sie das?',
         'categories' => [
             'safeguarding_concern' => [

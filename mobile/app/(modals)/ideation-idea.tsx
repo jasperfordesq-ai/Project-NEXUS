@@ -19,6 +19,7 @@ import SupportButton from '@/components/ideation/SupportButton';
 import TeamSheet from '@/components/ideation/TeamSheet';
 import MemberLink from '@/components/MemberLink';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
+import ReportMemberSheet, { type ReportMemberTarget } from '@/components/ReportMemberSheet';
 import ActionSheet from '@/components/ui/ActionSheet';
 import { useAppToast } from '@/components/ui/AppToast';
 import AppTopBar from '@/components/ui/AppTopBar';
@@ -96,6 +97,7 @@ function IdeationIdeaScreen({ ideaId, routeChallengeId, startsInForm }: {
 
   const [isWriting, setIsWriting] = useState(startsInForm);
   const [sheet, setSheet] = useState<'menu' | 'team' | null>(null);
+  const [reporting, setReporting] = useState<ReportMemberTarget | null>(null);
   const [comment, setComment] = useState('');
   const [isPosting, setIsPosting] = useState(false);
   const [formIsDirty, setFormIsDirty] = useState(false);
@@ -231,6 +233,7 @@ function IdeationIdeaScreen({ ideaId, routeChallengeId, startsInForm }: {
     ...(isManager && isShared && idea.status !== 'shortlisted' ? [statusAction('shortlisted', 'set_shortlisted', 'star-outline')] : []),
     ...(isManager && isShared && idea.status !== 'winner' ? [statusAction('winner', 'set_winner', 'trophy-outline')] : []),
     ...(isManager && isChosen ? [statusAction('submitted', 'remove_status', 'arrow-undo-outline')] : []),
+    ...(isShared && user && !isOwner ? [{ label: t('common:memberReport.titleIdea'), icon: 'flag-outline', onPress: () => setReporting({ type: 'idea', id: ideaId }) }] : []),
     ...(isOwner || isManager ? [{
       label: isOwner && idea.status !== 'draft' ? t('ideation:idea_detail.withdraw') : t('ideation:ideas.delete'),
       icon: 'trash-outline',
@@ -238,7 +241,6 @@ function IdeationIdeaScreen({ ideaId, routeChallengeId, startsInForm }: {
       onPress: askRemove,
     }] : []),
   ];
-  const onlyShare = isShared && menu.length === 1;
 
   const refused = isRefusalStatus(errorStatus);
   const progress = idea?.challenge && isShared ? ideaStep(idea.status, idea.challenge) : null;
@@ -369,6 +371,7 @@ function IdeationIdeaScreen({ ideaId, routeChallengeId, startsInForm }: {
             text={comment}
             onText={setComment}
             onPosting={setIsPosting}
+            onReport={(id) => setReporting({ type: 'ideaComment', id })}
             confirm={confirm}
             refreshSignal={refreshSignal}
           />
@@ -397,8 +400,7 @@ function IdeationIdeaScreen({ ideaId, routeChallengeId, startsInForm }: {
               title={t('ideation:idea_detail.page_title')}
               backLabel={t('common:back')}
               fallbackHref={challengeHref(challengeId)}
-              rightAction={menu.length === 0 ? undefined : onlyShare
-                ? { accessibilityLabel: t('ideation:idea_detail.share'), icon: 'share-outline', onPress: share }
+              rightAction={menu.length === 0 ? undefined
                 : { accessibilityLabel: t('ideation:idea_detail.open_menu'), icon: 'ellipsis-horizontal', onPress: () => setSheet('menu') }}
             />
           )}
@@ -443,6 +445,7 @@ function IdeationIdeaScreen({ ideaId, routeChallengeId, startsInForm }: {
           }}
         />
       ) : null}
+      <ReportMemberSheet visible={reporting !== null} target={reporting} onClose={() => setReporting(null)} />
       {confirmDialog}
     </SafeAreaView>
   );

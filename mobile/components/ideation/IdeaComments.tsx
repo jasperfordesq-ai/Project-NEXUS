@@ -34,7 +34,7 @@ import { mutationAttemptFor, type MutationAttempt } from '@/lib/utils/idempotenc
  *
  * The words being typed belong to the page, whose unsaved-text warning has to know about them.
  */
-export default function IdeaComments({ ideaId, challengeId, count, canManage, text, onText, onPosting, confirm, refreshSignal }: {
+export default function IdeaComments({ ideaId, challengeId, count, canManage, text, onText, onPosting, onReport, confirm, refreshSignal }: {
   ideaId: number;
   challengeId: number;
   count: number;
@@ -43,6 +43,7 @@ export default function IdeaComments({ ideaId, challengeId, count, canManage, te
   text: string;
   onText: (value: string) => void;
   onPosting: (isPosting: boolean) => void;
+  onReport: (commentId: number) => void;
   confirm: (options: ConfirmOptions) => void;
   refreshSignal: number;
 }) {
@@ -173,6 +174,18 @@ export default function IdeaComments({ ideaId, challengeId, count, canManage, te
                   {when ? <Text className="text-xs" style={{ color: theme.textSecondary }}>{when}</Text> : null}
                 </View>
               </MemberLink>
+              {user && item.user_id !== user.id ? (
+                <HeroButton
+                  isIconOnly
+                  variant="ghost"
+                  accessibilityLabel={`${t('common:memberReport.titleComment')}. ${name}`}
+                  testID={`idea-comment-report-${item.id}`}
+                  onPress={() => onReport(item.id)}
+                  style={{ width: 48, height: 48 }}
+                >
+                  <Ionicons name="flag-outline" size={18} color={theme.textMuted} />
+                </HeroButton>
+              ) : null}
               {(user && item.user_id === user.id) || canManage ? (
                 <HeroButton
                   isIconOnly

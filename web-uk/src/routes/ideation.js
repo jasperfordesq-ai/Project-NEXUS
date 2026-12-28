@@ -15,6 +15,11 @@ const { isIdeasLimit } = require('../lib/ideas-limit');
 const { communityTimeZone } = require('../lib/poll-view');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { isValidationFailureStatus } = require('../lib/validation-status');
+const {
+  KEY: CONCERN_REPORT_KEY,
+  renderForm: renderConcernReportForm,
+  submitReport: submitConcernReport
+} = require('../lib/member-concern-report');
 
 const { registerDetailTranslation, detailTranslationLocals } = require('../lib/ugc-translation');
 const { htmlToPlainText: htmlToTranslationText } = require('../lib/html-sanitizer');
@@ -446,13 +451,15 @@ function ideaStatusDetails(status) {
   }
 }
 
-function normalizeIdeaDetail(item, challenge) {
+function normalizeIdeaDetail(item, challenge, viewerId) {
   const idea = normalizeIdea(item);
   const row = item && typeof item === 'object' ? item : {};
   const status = ideaStatusDetails(row.status);
   const challengeStatus = trimmed(challenge?.status).toLowerCase();
-  const isOwner = Boolean(row.is_owner || row.isOwner);
-  const isAdmin = Boolean(row.is_admin || row.isAdmin);
+  // The API names the author and says whether this viewer runs challenges. It has
+  // never sent is_owner or is_admin, so neither ever saw their own buttons here.
+  const isOwner = viewerId !== null && positiveInteger(row.user_id) === viewerId;
+  const isAdmin = row.can_manage === true;
   const ideaStatus = trimmed(row.status || 'submitted').toLowerCase();
   const hasVoted = Boolean(row.has_voted || row.hasVoted);
   return {
@@ -464,6 +471,7 @@ function normalizeIdeaDetail(item, challenge) {
     hasVoted,
     isOwner,
     isAdmin,
+    canReport: viewerId !== null && !isOwner && !['withdrawn', 'draft'].includes(ideaStatus),
     // Laravel decides (own idea, phase, voting deadline) and refuses anything else.
     canVote: typeof row.can_vote === 'boolean'
       ? row.can_vote
@@ -473,13 +481,14 @@ function normalizeIdeaDetail(item, challenge) {
   };
 }
 
-function normalizeComment(item) {
+function normalizeComment(item, viewerId) {
   const row = item && typeof item === 'object' ? item : {};
   const author = row.author && typeof row.author === 'object' ? row.author : {};
   return {
     id: positiveInteger(row.id),
     body: trimmed(row.body || row.comment || row.content),
-    authorName: trimmed(author.name || row.author_name || row.authorName)
+    authorName: trimmed(author.name || row.author_name || row.authorName),
+    isOwn: viewerId !== null && positiveInteger(row.user_id) === viewerId
   };
 }
 
@@ -921,9 +930,17 @@ router.get('/:id(\\d+)/ideas/:ideaId(\\d+)', asyncRoute(async (req, res) => {
   const commentsResult = await callIdeationApi(token, 'GET', `/ideation-ideas/${encodeURIComponent(ideaId)}/comments?per_page=30`);
   const mediaResult = await callIdeationApi(token, 'GET', `/ideation-ideas/${encodeURIComponent(ideaId)}/media`);
   const challenge = normalizeChallenge({ id, ...itemFrom(challengeResult) });
-  const idea = normalizeIdeaDetail({ id: ideaId, ...ideaData }, challenge);
+  const viewer = itemFrom(await getRequestProfile(req, token).catch(() => null));
+  const viewerId = positiveInteger(viewer.id);
+  const idea = normalizeIdeaDetail({ id: ideaId, ...ideaData }, challenge, viewerId);
+  // An idea becomes a group once: after that, the page leads to the group.
+  const teams = idea.canConvert
+    ? collectionFrom(await callIdeationApi(token, 'GET', `/ideation-challenges/${encodeURIComponent(id)}/team-links`).catch(() => null))
+    : [];
+  const team = teams.find((link) => positiveInteger(link?.idea_id) === Number(ideaId) && positiveInteger(link?.group_id) !== null);
+  idea.team = team ? { id: positiveInteger(team.group_id), name: trimmed(team.group_name) } : null;
   const comments = collectionFrom(commentsResult)
-    .map(normalizeComment)
+    .map((comment) => normalizeComment(comment, viewerId))
     .filter((comment) => comment.id !== null && comment.body);
   const media = collectionFrom(mediaResult)
     .map(normalizeMedia)
@@ -948,6 +965,42 @@ router.get('/:id(\\d+)/ideas/:ideaId(\\d+)', asyncRoute(async (req, res) => {
     errorMessage: ideaDetailErrorMessage(status, res.locals.t)
   });
 }, { redirectOn401: loginRedirect(), notFoundTitle: 'Ideation idea not found' }));
+
+// Report an idea, or a comment on one, to the community's coordinators. The shared
+// journey lives in src/lib/member-concern-report.js; the API refuses a member's own
+// words and anything they cannot see.
+for (const { path, heading, anchor } of [
+  { path: '', heading: 'idea_heading', anchor: '' },
+  { path: '/comments/:commentId(\\d+)', heading: 'comment_heading', anchor: '#comments' }
+]) {
+  const answer = (handle) => asyncRoute(async (req, res) => {
+    const token = tokenFrom(req);
+    if (!token) return redirectTo(res, loginRedirect());
+    const ideaHref = `/ideation/${Number(req.params.id)}/ideas/${Number(req.params.ideaId)}`;
+    const subject = {
+      formAction: `${ideaHref}${req.params.commentId ? `/comments/${Number(req.params.commentId)}` : ''}/report`,
+      backHref: `${ideaHref}${anchor}`,
+      backText: res.locals.t(`${CONCERN_REPORT_KEY}.back_to_idea`),
+      doneHref: `${ideaHref}${anchor}`
+    };
+    return handle(req, res, token, subject, res.locals.t(`${CONCERN_REPORT_KEY}.${heading}`));
+  }, { redirectOn401: loginRedirect() });
+
+  router.get(`/:id(\\d+)/ideas/:ideaId(\\d+)${path}/report`, answer(
+    (req, res, token, subject, title) => renderConcernReportForm(req, res, subject, title)
+  ));
+  router.post(`/:id(\\d+)/ideas/:ideaId(\\d+)${path}/report`, answer(
+    (req, res, token, subject, title) => submitConcernReport(req, res, {
+      token,
+      send: (bearer, payload) => (req.params.commentId
+        ? callIdeationApi(bearer, 'POST', `/ideation-comments/${encodeURIComponent(req.params.commentId)}/report`, payload)
+        : callIdeationApi(bearer, 'POST', `/ideation-ideas/${encodeURIComponent(req.params.ideaId)}/report`, payload)),
+      subject,
+      headingFor: () => title,
+      loginPath: loginRedirect()
+    })
+  ));
+}
 
 router.get('/:id(\\d+)/edit', asyncRoute(async (req, res) => {
   const token = tokenFrom(req);

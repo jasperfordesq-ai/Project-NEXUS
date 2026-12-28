@@ -31,6 +31,7 @@ import { adminModeration } from '@/admin/api/adminApi';
 import { adminSuper } from '@/admin/api/adminApi';
 import type { AdminReport, ModerationStats } from '@/admin/api/types';
 import { ModerationCards, useModerationCards } from '../../components/ModerationCards';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 export default function ReportsManagement() {
   const { t } = useTranslation('admin_moderation');
@@ -50,6 +51,8 @@ export default function ReportsManagement() {
     { label: t('moderation.content_type_listing'), value: 'listing' },
     { label: t('moderation.content_type_message'), value: 'message' },
     { label: t('moderation.post_type_poll'), value: 'poll' },
+    { label: t('moderation.content_type_idea'), value: 'challenge_idea' },
+    { label: t('moderation.content_type_idea_comment'), value: 'challenge_idea_comment' },
   ];
 
   const STATUS_FILTERS = [
@@ -232,6 +235,10 @@ export default function ReportsManagement() {
     }
   };
 
+  // This table has more columns than the other moderation lists: with the panel's menu
+  // beside it, it only fits a wide screen, so a small laptop gets the cards too.
+  const narrowScreen = useMediaQuery(isSuperAdmin ? '(max-width: 1499px)' : '(max-width: 1339px)');
+  const showCards = useModerationCards() || narrowScreen;
   const reports = data || [];
   // Embedded in the broker panel the first load is a shaped skeleton and a
   // reload keeps the current rows on screen, so auto-refresh never flashes.
@@ -251,6 +258,8 @@ export default function ReportsManagement() {
     group: t('moderation.content_type_group'),
     message: t('moderation.content_type_message'),
     poll: t('moderation.post_type_poll'),
+    challenge_idea: t('moderation.content_type_idea'),
+    challenge_idea_comment: t('moderation.content_type_idea_comment'),
   };
   const typeLabel = (type: string) => CONTENT_TYPE_LABELS[type] ?? t('moderation.content_type_unknown');
 
@@ -258,7 +267,7 @@ export default function ReportsManagement() {
   const renderTargetSummary = (report: AdminReport) => {
     if (report.target_exists === false) {
       return (
-        <div className="flex flex-col">
+        <div className="flex min-w-32 flex-col break-normal">
           <span className="text-sm italic text-muted">{t('moderation.target_removed')}</span>
           <span className="text-xs text-muted">
             {typeLabel(report.content_type)} · {t('moderation.member_id', { id: report.target_id })}
@@ -290,7 +299,7 @@ export default function ReportsManagement() {
 
     const primary = report.target_preview || report.target_label;
     return (
-      <div className="flex max-w-xs flex-col gap-0.5">
+      <div className="flex min-w-32 max-w-xs flex-col gap-0.5 break-normal">
         {primary ? (
           <span className="text-sm text-foreground line-clamp-2">{primary}</span>
         ) : (
@@ -316,7 +325,7 @@ export default function ReportsManagement() {
             size="sm"
             className="flex-shrink-0"
           />
-          <div className="flex flex-col">
+          <div className="flex min-w-20 flex-col break-normal">
             <span className="text-sm font-medium">{report.reporter_name}</span>
             <span className="text-xs text-muted">
               {t('moderation.member_id', { id: report.reporter_id })}
@@ -365,7 +374,8 @@ export default function ReportsManagement() {
         </span>
       </TableCell>,
       <TableCell key="actions">
-        <div className="flex items-center gap-2">
+        {/* Stacked in the table, so the names and words beside them keep a readable width. */}
+        <div className={showCards ? 'flex flex-wrap items-center gap-2' : 'flex flex-col items-start gap-1'}>
           <Button
             size="sm"
             variant="tertiary"
@@ -404,7 +414,6 @@ export default function ReportsManagement() {
   };
 
   // Determine columns based on super admin status
-  const showCards = useModerationCards();
   const columns = isSuperAdmin
     ? [
       t('moderation.col_reporter'),
@@ -709,9 +718,13 @@ export default function ReportsManagement() {
                     </span>
                   </div>
 
-                  {detailReport.target_exists === false ? (
-                    <p className="text-sm italic text-muted">{t('moderation.target_removed')}</p>
-                  ) : detailReport.content_type === 'user' ? (
+                  {detailReport.target_exists === false && (
+                    <p className="text-sm italic text-muted">
+                      {t('moderation.target_removed')}
+                      {detailReport.target_words_kept ? ` — ${t('moderation.report_words_kept')}` : ''}
+                    </p>
+                  )}
+                  {detailReport.target_exists === false && !detailReport.target_words_kept ? null : detailReport.content_type === 'user' ? (
                     <div className="flex items-center gap-3">
                       <Avatar
                         src={detailReport.target_avatar || undefined}
@@ -737,6 +750,14 @@ export default function ReportsManagement() {
                         <p className="whitespace-pre-line rounded-lg bg-surface-secondary p-3 text-sm text-foreground">
                           {detailReport.target_preview || detailReport.target_label}
                         </p>
+                      )}
+                      {detailReport.target_url && (
+                        <Link
+                          to={tenantPath(detailReport.target_url)}
+                          className="inline-flex min-h-11 items-center text-sm text-accent hover:underline"
+                        >
+                          {t('moderation.report_open_idea_page')}
+                        </Link>
                       )}
                       {detailReport.target_author_name && (
                         <div className="flex items-center gap-3">

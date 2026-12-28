@@ -302,7 +302,11 @@
       "harassment": "مضايقة أو تنمّر",
       "scam_or_fraud": "احتيال"
     },
-    "content_type_message": "رسالة"
+    "content_type_message": "رسالة",
+    "content_type_idea": "فكرة",
+    "content_type_idea_comment": "تعليق على فكرة",
+    "report_open_idea_page": "فتح صفحة الفكرة",
+    "report_words_kept": "تم الاحتفاظ بالنص أدناه عند تقديم البلاغ."
   },
   "something_wrong": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
 }

@@ -115,6 +115,11 @@ return [
         'member_heading_unnamed' => 'Tuairiscigh ball',
         'message_heading' => 'Tuairiscigh teachtaireacht ó :name',
         'message_heading_unnamed' => 'Tuairiscigh teachtaireacht',
+        'link_idea' => 'Tuairiscigh an smaoineamh seo',
+        'link_comment' => 'Tuairiscigh an trácht seo',
+        'idea_heading' => 'Tuairiscigh smaoineamh',
+        'comment_heading' => 'Tuairiscigh trácht',
+        'back_to_idea' => 'Ar ais chuig an smaoineamh',
         'legend' => 'Cén fáth a bhfuil tú á thuairisciú seo?',
         'categories' => [
             'safeguarding_concern' => [

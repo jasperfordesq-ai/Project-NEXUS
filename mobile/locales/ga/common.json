@@ -204,6 +204,8 @@
   "memberReport": {
     "titleMember": "Tuairiscigh {{name}}",
     "titleMessage": "Tuairiscigh teachtaireacht ó {{name}}",
+    "titleIdea": "Tuairiscigh an smaoineamh seo",
+    "titleComment": "Tuairiscigh an trácht seo",
     "reportMember": "Tuairiscigh",
     "reportMemberA11y": "Tuairiscigh {{name}} do chomhordaitheoirí do phobail",
     "reportMessage": "Tuairiscigh an teachtaireacht",

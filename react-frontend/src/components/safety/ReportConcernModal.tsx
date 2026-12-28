@@ -4,11 +4,14 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * ReportConcernModal — lets a member report another member, or a direct
- * message they received, to their community's coordinators.
+ * ReportConcernModal — lets a member report another member, a direct message
+ * they received, or an idea in a challenge or a comment on one, to their
+ * community's coordinators.
  *
  * POST /v2/users/{id}/report    { category, details? }
  * POST /v2/messages/{id}/report { category, details? }
+ * POST /v2/ideation-ideas/{id}/report    { category, details? }
+ * POST /v2/ideation-comments/{id}/report { category, details? }
  *
  * The server translates its own refusal messages, so they are shown as sent.
  * An existing open report (409 ALREADY_REPORTED) is information, not an error.
@@ -36,7 +39,14 @@ export const REPORT_CONCERN_CATEGORIES = [
 ] as const;
 
 export type ReportConcernCategory = (typeof REPORT_CONCERN_CATEGORIES)[number];
-export type ReportConcernTargetKind = 'member' | 'message';
+export type ReportConcernTargetKind = 'member' | 'message' | 'idea' | 'idea_comment';
+
+const ENDPOINTS: Record<ReportConcernTargetKind, string> = {
+  member: 'users',
+  message: 'messages',
+  idea: 'ideation-ideas',
+  idea_comment: 'ideation-comments',
+};
 
 export const REPORT_DETAILS_MAX = 2000;
 
@@ -101,9 +111,7 @@ export function ReportConcernModal({
     setIsSubmitting(true);
     setOutcome({ kind: 'none' });
     try {
-      const endpoint = targetKind === 'member'
-        ? `/v2/users/${targetId}/report`
-        : `/v2/messages/${targetId}/report`;
+      const endpoint = `/v2/${ENDPOINTS[targetKind]}/${targetId}/report`;
       const payload: { category: string; details?: string } = { category };
       if (trimmed) payload.details = trimmed;
 
@@ -127,9 +135,12 @@ export function ReportConcernModal({
     }
   };
 
-  const heading = targetKind === 'member'
-    ? t('member_report.title_member', { name: targetName || t('member_report.member_fallback') })
-    : t('member_report.title_message');
+  const heading = {
+    member: t('member_report.title_member', { name: targetName || t('member_report.member_fallback') }),
+    message: t('member_report.title_message'),
+    idea: t('member_report.title_idea'),
+    idea_comment: t('member_report.title_comment'),
+  }[targetKind];
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="md" scrollBehavior="inside">

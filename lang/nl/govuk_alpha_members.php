@@ -115,6 +115,11 @@ return [
         'member_heading_unnamed' => 'Een lid melden',
         'message_heading' => 'Een bericht van :name melden',
         'message_heading_unnamed' => 'Een bericht melden',
+        'link_idea' => 'Dit idee melden',
+        'link_comment' => 'Deze reactie melden',
+        'idea_heading' => 'Een idee melden',
+        'comment_heading' => 'Een reactie melden',
+        'back_to_idea' => 'Terug naar het idee',
         'legend' => 'Waarom meldt u dit?',
         'categories' => [
             'safeguarding_concern' => [

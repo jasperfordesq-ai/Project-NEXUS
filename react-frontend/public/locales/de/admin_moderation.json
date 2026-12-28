@@ -302,7 +302,11 @@
       "harassment": "Belästigung oder Mobbing",
       "scam_or_fraud": "Betrug"
     },
-    "content_type_message": "Nachricht"
+    "content_type_message": "Nachricht",
+    "content_type_idea": "Idee",
+    "content_type_idea_comment": "Kommentar zu einer Idee",
+    "report_open_idea_page": "Seite der Idee öffnen",
+    "report_words_kept": "Der Text unten wurde bei der Meldung gespeichert."
   },
   "something_wrong": "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut."
 }

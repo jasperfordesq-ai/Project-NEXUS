@@ -4142,6 +4142,8 @@ Route::get('/v2/ideation-tags/popular', [\App\Http\Controllers\Api\IdeationChall
 Route::get('/v2/ideation-tags', [\App\Http\Controllers\Api\IdeationChallengesController::class, 'listTags']);
 Route::post('/v2/ideation-tags', [\App\Http\Controllers\Api\IdeationChallengesController::class, 'createTag']);
 Route::delete('/v2/ideation-tags/{id}', [\App\Http\Controllers\Api\IdeationChallengesController::class, 'deleteTag']);
+Route::post('/v2/ideation-ideas/{id}/report', [\App\Http\Controllers\Api\MemberConcernReportController::class, 'reportIdea'])->where('id', '[0-9]+');
+Route::post('/v2/ideation-comments/{id}/report', [\App\Http\Controllers\Api\MemberConcernReportController::class, 'reportIdeaComment'])->where('id', '[0-9]+');
 Route::get('/v2/ideation-ideas/{id}/media', [\App\Http\Controllers\Api\IdeationChallengesController::class, 'listIdeaMedia']);
 Route::post('/v2/ideation-ideas/{id}/media', [\App\Http\Controllers\Api\IdeationChallengesController::class, 'addIdeaMedia']);
 Route::post('/v2/ideation-ideas/{id}/image', [\App\Http\Controllers\Api\IdeationChallengesController::class, 'uploadIdeaImage'])->middleware('throttle:nexus-route-20-per-1m');

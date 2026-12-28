@@ -22381,6 +22381,8 @@ export default interface Resources {
       "content_type_comment": "Comment",
       "content_type_event": "Event",
       "content_type_group": "Group",
+      "content_type_idea": "Idea",
+      "content_type_idea_comment": "Comment on an idea",
       "content_type_listing": "Listing",
       "content_type_message": "Message",
       "content_type_post": "Post",
@@ -22503,6 +22505,7 @@ export default interface Resources {
       "rejected_count": "Rejected",
       "report_details": "Report details",
       "report_dismissed_successfully": "Report dismissed successfully",
+      "report_open_idea_page": "Open the idea's page",
       "report_reasons": {
         "harassment": "Harassment or bullying",
         "inappropriate": "Inappropriate content",
@@ -22515,6 +22518,7 @@ export default interface Resources {
         "spam": "Spam or scam"
       },
       "report_resolved_successfully": "Report resolved successfully",
+      "report_words_kept": "The words below were kept when it was reported.",
       "reports_desc": "Review and resolve content reports submitted by members",
       "reports_desc_super": "Review content reports across all tenants",
       "reports_management_title": "Reports Management",
@@ -40430,6 +40434,8 @@ export default interface Resources {
       "reassurance": "Your community's coordinators will see this. The person you report is not told who reported them.",
       "submit": "Send report",
       "success": "Thank you. Your report has been sent to your community's coordinators.",
+      "title_comment": "Report this comment",
+      "title_idea": "Report this idea",
       "title_member": "Report {{name}}",
       "title_message": "Report this message"
     },
@@ -51416,7 +51422,7 @@ export default interface Resources {
             "title": "Hiding or deleting feed posts"
           },
           "broker_reports": {
-            "body": "Members can report content that worries them, such as a post, comment, listing, event or review. Reports arrive in [Member reports](/broker/moderation/reports). Brokers and admins get a notification when a new report arrives.\n\n## Reading a report\n\n1. Open [Member reports](/broker/moderation/reports). The counters show **Total Reports**, **Pending**, **Resolved** and **Dismissed**.\n2. Use **Status** and **Content Type** to filter, then press **Apply**.\n3. Press **View details** on a report. You see who reported it, the reported item and its author, and the reason.\n\n## Closing a report\n\n- **Resolve**: you agree there was a problem and you have dealt with it. The person who reported it is told.\n- **Dismiss**: you looked at it and no action is needed. The person who reported it gets a neutral message.\n\nEach asks you to confirm.\n\n## Resolving does not remove anything\n\nResolving or dismissing a report only closes the report. It does not change the reported content. If content should go, remove it yourself from **Feed posts**, **Comments** or **Reviews**.\n\nIf the reported item is deleted completely, the site can no longer tell who owned it. Only an admin can then close that report. Deleting a comment removes it completely. So for a report about a comment, resolve the report first, then delete the comment.\n\n> You cannot close a report you made, a report about you, or a report about something that is yours, such as your post, listing or comment, or a review you wrote or received. Leave those to another broker or an admin.",
+            "body": "Members can report content that worries them, such as a post, comment, listing, event or review. Reports arrive in [Member reports](/broker/moderation/reports). Brokers and admins get a notification when a new report arrives.\n\n## Reading a report\n\n1. Open [Member reports](/broker/moderation/reports). The counters show **Total Reports**, **Pending**, **Resolved** and **Dismissed**.\n2. Use **Status** and **Content Type** to filter, then press **Apply**.\n3. Press **View details** on a report. You see who reported it, the reported item and its author, and the reason.\n\n## Closing a report\n\n- **Resolve**: you agree there was a problem and you have dealt with it. The person who reported it is told.\n- **Dismiss**: you looked at it and no action is needed. The person who reported it gets a neutral message.\n\nEach asks you to confirm.\n\n## Resolving does not remove anything\n\nResolving or dismissing a report only closes the report. It does not change the reported content. If content should go, remove it yourself from **Feed posts**, **Comments** or **Reviews**.\n\nIf the reported item is deleted completely, the site can no longer tell who owned it. Only an admin can then close that report. Deleting a comment removes it completely. So for a report about a comment, resolve the report first, then delete the comment.\n\nIdeas, and comments on ideas, are different. The report keeps their words and who wrote them, so you can still read it and close it after they are deleted. Only the person who wrote them or an admin can delete them, on the idea's own page.\n\n> You cannot close a report you made, a report about you, or a report about something that is yours, such as your post, listing or comment, or a review you wrote or received. Leave those to another broker or an admin.",
             "summary": "Read reports that members make about content, then resolve or dismiss them.",
             "title": "Dealing with members' reports"
           }
@@ -53473,7 +53479,7 @@ export default interface Resources {
       "message_label": "Your message (optional)",
       "message_placeholder": "Tell them why you're a great fit...",
       "own_vacancy": "This is your vacancy",
-      "quick_apply": "Quick Apply with Saved Profile",
+      "quick_apply": "Quick apply with my saved message",
       "submit": "Submit Application",
       "success": "Application submitted successfully!",
       "this_job": "this job",
@@ -53603,7 +53609,10 @@ export default interface Resources {
       "confirm_close_title": "Close this vacancy?",
       "confirm_delete": "Are you sure you want to delete this vacancy?",
       "confirm_delete_title": "Delete Vacancy",
+      "confirm_fill": "If you chose one of the applicants, accept them first. Everybody else still waiting is told that the job has been filled, and their interviews and offers end. Nobody else can apply.",
+      "confirm_fill_title": "Mark this job as filled?",
       "confirm_reopen": "Reopening makes the vacancy visible again and lets people apply.",
+      "confirm_reopen_filled": "People can see the job and apply again. Applicants are not told that it is open again, and interviews and offers that ended do not come back.",
       "confirm_reopen_title": "Reopen this vacancy?",
       "contact_email": "Email",
       "contact_label": "Contact Information",
@@ -53614,6 +53623,7 @@ export default interface Resources {
       "delete_error": "We couldn't delete that. Please try again.",
       "deleted": "Vacancy deleted successfully",
       "edit": "Edit",
+      "fill_vacancy": "Mark as filled",
       "hours_label": "Hours per Week",
       "interview": "Interview",
       "kanban_board": "Kanban Board",
@@ -53639,6 +53649,7 @@ export default interface Resources {
       "reviewer_notes": "Notes",
       "screening": "Screen",
       "skills_required": "Skills Required",
+      "status_change_failed": "We could not change the job. Please try again.",
       "status_update_error": "We couldn't update that application. Please try again.",
       "status_updated": "Application status updated",
       "time_credits_label": "Time Credits",
@@ -53820,6 +53831,7 @@ export default interface Resources {
       "calendar_google": "Google",
       "calendar_ics": ".ics",
       "calendar_outlook": "Outlook",
+      "cancelled": "Interview Cancelled",
       "datetime": "Date & Time",
       "decline": "Decline",
       "declined": "Interview Declined",
@@ -53960,6 +53972,7 @@ export default interface Resources {
       "empty_title": "No applications yet",
       "filter_aria": "Application filter",
       "hide_cover_message": "Hide cover message",
+      "job_filled": "This job has been filled",
       "load_error": "We couldn't load the applications. Please try again.",
       "show_cover_message": "Show cover message",
       "subtitle": "Track the status of your job and volunteer applications.",
@@ -54198,11 +54211,20 @@ export default interface Resources {
       "unsave_success": "Job removed from saved"
     },
     "saved_profile": {
-      "cv_label": "Saved CV: {{filename}}",
-      "found": "Saved application profile found",
-      "inline_cv": "- CV: {{filename}}",
+      "delete": "Delete saved message",
+      "delete_body": "Applications you have already sent keep their message.",
+      "delete_confirm": "Delete message",
+      "delete_failed": "We could not delete your saved message. Please try again.",
+      "delete_title": "Delete your saved message?",
+      "deleted": "Saved message deleted",
+      "found": "You have a saved message from an earlier application.",
+      "heading": "Your saved application message",
+      "keep": "Keep this message for my next application",
+      "kept": "We kept your message for next time.",
+      "not_kept": "Your application was sent, but we could not keep your message for next time.",
+      "replace": "Replace my saved message with this one",
       "start_fresh": "Start Fresh",
-      "use": "Use Saved Profile"
+      "use": "Use saved message"
     },
     "scorecard": {
       "communication": "Communication",
@@ -56383,6 +56405,7 @@ export default interface Resources {
       "empty_sold_description": "You haven't sold any items yet.",
       "empty_sold_title": "No Sales Yet",
       "load_error": "We couldn't load your items.",
+      "on_show_until": "On show until {{date}}",
       "page_title": "My Listings - Marketplace & Freecycle",
       "remove_confirm_description": "Are you sure you want to remove this listing? This action cannot be undone.",
       "remove_confirm_title": "Remove Listing",

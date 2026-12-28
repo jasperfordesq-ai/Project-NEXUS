@@ -453,7 +453,7 @@ class AdminBrokerController extends BaseApiController
                 $oldestWaiting['open_reports'] = $this->isoTimestamp($row->oldest ?? null);
             } else {
                 $candidates = DB::select(
-                    "SELECT id, tenant_id, reporter_id, target_type, target_id, created_at FROM reports
+                    "SELECT id, tenant_id, reporter_id, target_type, target_id, target_author_id, created_at FROM reports
                      WHERE {$openReportsWhere}",
                     $tenantParams
                 );
@@ -573,7 +573,7 @@ class AdminBrokerController extends BaseApiController
                 // Below admin tier the visibility rule needs the report's target
                 // (F-454), so the window's rows are filtered then bucketed here.
                 $candidates = DB::select(
-                    "SELECT id, tenant_id, reporter_id, target_type, target_id, created_at FROM reports
+                    "SELECT id, tenant_id, reporter_id, target_type, target_id, target_author_id, created_at FROM reports
                      WHERE {$tenantWhere} AND created_at >= ?",
                     array_merge($tenantParams, [$windowStart])
                 );

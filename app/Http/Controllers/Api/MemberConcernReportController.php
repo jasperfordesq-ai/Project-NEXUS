@@ -14,12 +14,14 @@ use App\Services\MemberConcernReportService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * A member reports another member, or a message they received, to their
- * community's coordinators.
+ * A member reports another member, a message they received, or an idea in a
+ * challenge or a comment on one, to their community's coordinators.
  *
  * Endpoints:
  *   POST /api/v2/users/{id}/report     — { category, details? }
  *   POST /api/v2/messages/{id}/report  — { category, details? }
+ *   POST /api/v2/ideation-ideas/{id}/report     — { category, details? }
+ *   POST /api/v2/ideation-comments/{id}/report  — { category, details? }
  *
  * `category` is one of MemberConcernReportService::CATEGORIES; `details` is
  * optional (required for "other"), at most 2,000 characters.
@@ -50,6 +52,34 @@ class MemberConcernReportController extends BaseApiController
         $this->rateLimit('member_concern_report', 10, 3600);
 
         return $this->respond(fn (): int => $this->reports->reportMessage(
+            (int) TenantContext::getId(),
+            $userId,
+            $id,
+            $this->stringInput('category'),
+            $this->stringInput('details'),
+        ));
+    }
+
+    public function reportIdea(int $id): JsonResponse
+    {
+        return $this->reportIdeation('reportIdea', $id);
+    }
+
+    public function reportIdeaComment(int $id): JsonResponse
+    {
+        return $this->reportIdeation('reportIdeaComment', $id);
+    }
+
+    /** @param 'reportIdea'|'reportIdeaComment' $what */
+    private function reportIdeation(string $what, int $id): JsonResponse
+    {
+        $userId = $this->requireAuth();
+        if (! TenantContext::hasFeature('ideation_challenges')) {
+            return $this->respondWithError('FEATURE_DISABLED', __('api.ideation_feature_disabled'), null, 403);
+        }
+        $this->rateLimit('member_concern_report', 10, 3600);
+
+        return $this->respond(fn (): int => $this->reports->{$what}(
             (int) TenantContext::getId(),
             $userId,
             $id,

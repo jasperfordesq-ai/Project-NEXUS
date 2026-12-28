@@ -4,12 +4,13 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * Shared journey for reporting a member, or a direct message, to the community's
- * coordinators. Both reports take the same body — { category, details? } — and fail
+ * Shared journey for reporting a member, a direct message, or an idea or a comment
+ * on one, to the community's coordinators. Every report takes the same body — { category, details? } — and fail
  * the same ways, so the form, validation, error mapping and result pages live here
- * and the two routes only say what is being reported and where "back" goes.
+ * and the routes only say what is being reported and where "back" goes.
  *
- * API: POST /api/v2/users/{id}/report and POST /api/v2/messages/{id}/report.
+ * API: POST /api/v2/users/{id}/report, /api/v2/messages/{id}/report,
+ * /api/v2/ideation-ideas/{id}/report and /api/v2/ideation-comments/{id}/report.
  * - 201 { data: { reported: true, report_id } }
  * - 422 VALIDATION_ERROR with `field` (category | details), or CANNOT_REPORT_SELF
  * - 404 NOT_FOUND, 409 ALREADY_REPORTED, 429 too many reports

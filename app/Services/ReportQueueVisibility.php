@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  * A caller below admin tier is kept away from any report they have a personal
  * stake in: one they filed, one about them, or one about content they own (for
  * a review, the member it is about too). If the content's owner cannot be
- * established — the row was removed, or the type is not resolvable — only an
+ * established — the row was removed and the report did not record who wrote it
+ * (`target_author_id`), or the type is not resolvable — only an
  * admin may handle it, or its former owner could remove it and bury the
  * complaint (F-218 for closing, F-454 for reading). Admin tiers are exempt;
  * callers decide that with `callerIsAdminTier()` before asking here.
@@ -95,7 +96,7 @@ final class ReportQueueVisibility
      * The reports a caller below admin tier may handle, from a batch, in order.
      *
      * @param list<object> $reports Rows carrying at least id, tenant_id,
-     *        reporter_id, target_type and target_id.
+     *        reporter_id, target_type, target_id and target_author_id.
      * @return list<object>
      */
     public function filterForBroker(array $reports, int $callerId): array

@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * A member tells their community's coordinators about another member, or about
- * a message they received.
+ * A member tells their community's coordinators about another member, a message
+ * they received, or an idea in a challenge or a comment on one.
  *
  * Reports land in the shared `reports` queue that brokers, coordinators and
  * admins already work (AdminReportsController), so the existing rules apply:
@@ -38,6 +38,8 @@ final class MemberConcernReportService
     public const DETAILS_MAX = 2000;
 
     private const SNAPSHOT_MAX = 5000;
+
+    public function __construct(private readonly IdeationChallengeService $ideas) {}
 
     /** @throws MemberConcernReportException */
     public function reportMember(int $tenantId, int $reporterId, int $targetUserId, ?string $category, ?string $details): int
@@ -85,9 +87,48 @@ final class MemberConcernReportService
         if ($words === '') {
             $words = trim((string) ($message->transcript ?? ''));
         }
-        $snapshot = $words === '' ? null : mb_substr($words, 0, self::SNAPSHOT_MAX);
 
-        return $this->file($tenantId, $reporterId, 'message', $messageId, $category, $details, $snapshot, (int) $message->sender_id);
+        return $this->file($tenantId, $reporterId, 'message', $messageId, $category, $details, $words, (int) $message->sender_id);
+    }
+
+    /** @throws MemberConcernReportException */
+    public function reportIdea(int $tenantId, int $reporterId, int $ideaId, ?string $category, ?string $details): int
+    {
+        [$category, $details] = $this->validated($category, $details);
+
+        // The same check as the idea's own page: a draft, a withdrawn idea or
+        // one in a hidden challenge is "not found" to a member who cannot open it.
+        $idea = $this->ideas->getIdeaById($ideaId, $reporterId);
+        if ($idea === null) {
+            throw new MemberConcernReportException('NOT_FOUND', 404, 'member_reports.idea_not_found');
+        }
+        $this->refuseOwn((int) $idea['user_id'], $reporterId);
+
+        $words = trim((string) ($idea['title'] ?? '')) . "\n\n" . trim((string) ($idea['description'] ?? ''));
+
+        return $this->file($tenantId, $reporterId, 'challenge_idea', $ideaId, $category, $details, $words, (int) $idea['user_id']);
+    }
+
+    /** @throws MemberConcernReportException */
+    public function reportIdeaComment(int $tenantId, int $reporterId, int $commentId, ?string $category, ?string $details): int
+    {
+        [$category, $details] = $this->validated($category, $details);
+
+        $comment = $this->ideas->getCommentById($commentId);
+        if ($comment === null || $this->ideas->getIdeaById((int) $comment['idea_id'], $reporterId) === null) {
+            throw new MemberConcernReportException('NOT_FOUND', 404, 'member_reports.comment_not_found');
+        }
+        $this->refuseOwn((int) $comment['user_id'], $reporterId);
+
+        return $this->file($tenantId, $reporterId, 'challenge_idea_comment', $commentId, $category, $details, (string) $comment['body'], (int) $comment['user_id']);
+    }
+
+    /** @throws MemberConcernReportException */
+    private function refuseOwn(int $authorId, int $reporterId): void
+    {
+        if ($authorId === $reporterId) {
+            throw new MemberConcernReportException('CANNOT_REPORT_SELF', 422, 'member_reports.cannot_report_own');
+        }
     }
 
     /**
@@ -120,7 +161,7 @@ final class MemberConcernReportService
         int $targetId,
         string $category,
         string $details,
-        ?string $snapshot,
+        ?string $words,
         int $reportedUserId,
     ): int {
         $alreadyOpen = DB::table('reports')
@@ -134,6 +175,7 @@ final class MemberConcernReportService
             throw new MemberConcernReportException('ALREADY_REPORTED', 409, 'member_reports.already_reported');
         }
 
+        $words = trim((string) $words);
         $reportId = (int) DB::table('reports')->insertGetId([
             'tenant_id' => $tenantId,
             'reporter_id' => $reporterId,
@@ -143,23 +185,31 @@ final class MemberConcernReportService
             // translated label there when no details were given.
             'reason' => $details !== '' ? $details : $category,
             'category' => $category,
-            'target_snapshot' => $snapshot,
+            'target_snapshot' => $words === '' ? null : mb_substr($words, 0, self::SNAPSHOT_MAX),
+            'target_author_id' => $reportedUserId,
             'status' => 'open',
             'created_at' => now(),
         ]);
 
         $safeguarding = $category === 'safeguarding_concern';
+        $alert = match ($targetType) {
+            'message' => 'message_alert',
+            'challenge_idea' => 'idea_alert',
+            'challenge_idea_comment' => 'idea_comment_alert',
+            default => 'member_alert',
+        };
+        [$subjectKey, $bodyKey] = match (true) {
+            $safeguarding => ['emails_misc.moderation.safeguarding_subject', 'emails_misc.moderation.safeguarding_body'],
+            str_starts_with($targetType, 'challenge_idea') => ['svc_notifications_2.member_concern.idea_subject', 'svc_notifications_2.member_concern.idea_body'],
+            default => ['emails_misc.moderation.member_concern_subject', 'emails_misc.moderation.member_concern_body'],
+        };
         try {
             NotificationDispatcher::notifyModerationAdmins(
                 'member_concern_reported',
                 '/broker/moderation/reports', // admin moderation moved to the broker panel; admins can open it
-                $safeguarding
-                    ? 'svc_notifications_2.member_concern.safeguarding_alert'
-                    : ($targetType === 'message'
-                        ? 'svc_notifications_2.member_concern.message_alert'
-                        : 'svc_notifications_2.member_concern.member_alert'),
-                $safeguarding ? 'emails_misc.moderation.safeguarding_subject' : 'emails_misc.moderation.member_concern_subject',
-                $safeguarding ? 'emails_misc.moderation.safeguarding_body' : 'emails_misc.moderation.member_concern_body',
+                'svc_notifications_2.member_concern.' . ($safeguarding ? 'safeguarding_alert' : $alert),
+                $subjectKey,
+                $bodyKey,
                 ['report_id' => $reportId],
                 $safeguarding ? 'danger' : 'warning',
                 excludeUserIds: [$reporterId, $reportedUserId],

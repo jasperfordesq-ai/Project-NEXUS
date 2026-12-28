@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-28T09:19:58.887Z",
+  "generatedAt": "2026-12-28T09:37:47.908Z",
   "provenance": {
-    "generatedAt": "2026-12-28T09:19:58.887Z",
-    "laravelRepositoryRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\645218011968\\scratchpad\\tree10",
-    "laravelCommitSha": "edb32f2e2a2e01aa2007d4e5ccfed56106d7afab",
+    "generatedAt": "2026-12-28T09:37:47.908Z",
+    "laravelRepositoryRoot": "C:\\platforms\\htdocs\\staging",
+    "laravelCommitSha": "91d41340692ca76285d42cbbb47b67635036ddad",
     "laravelWorkingTreeDirty": true,
-    "webUkRepositoryRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\645218011968\\scratchpad\\tree10",
+    "webUkRepositoryRoot": "C:\\platforms\\htdocs\\staging",
     "webUkPath": "web-uk",
-    "webUkRepositoryCommitSha": "edb32f2e2a2e01aa2007d4e5ccfed56106d7afab",
+    "webUkRepositoryCommitSha": "91d41340692ca76285d42cbbb47b67635036ddad",
     "webUkRepositoryWorkingTreeDirty": true,
     "caveat": "Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees."
   },
   "summary": {
-    "generatedAt": "2026-12-28T09:19:58.887Z",
-    "sourceRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\645218011968\\scratchpad\\tree10",
-    "targetRoot": "C:\\Users\\jaspe\\AppData\\Local\\Temp\\claude\\s\\645218011968\\scratchpad\\tree10",
+    "generatedAt": "2026-12-28T09:37:47.908Z",
+    "sourceRoot": "C:\\platforms\\htdocs\\staging",
+    "targetRoot": "C:\\platforms\\htdocs\\staging",
     "laravelRoutes": 707,
     "webUkRoutes": 1115,
     "matchedRoutes": 707,
@@ -23644,7 +23644,7 @@
       "apiNeeds": "",
       "webUkPath": "/volunteering/expenses",
       "webUkView": "",
-      "webUkFile": "web-uk/src/routes/volunteering-actions.js; C:/Users/jaspe/AppData/Local/Temp/claude/s/645218011968/scratchpad/tree10/web-uk/src/server.js"
+      "webUkFile": "web-uk/src/routes/volunteering-actions.js; C:/platforms/htdocs/staging/web-uk/src/server.js"
     },
     {
       "method": "POST",

@@ -7,7 +7,8 @@
  * A member can report another member, or a direct message they received, to their
  * community's coordinators (26 Oct 2026). The API is
  * POST /api/v2/users/{id}/report and POST /api/v2/messages/{id}/report, each taking
- * { category, details? }.
+ * { category, details? }. Ideas and the comments on them joined on 28 Dec 2026
+ * (POST /api/v2/ideation-ideas/{id}/report, /api/v2/ideation-comments/{id}/report).
  *
  * Pinned here:
  * - the profile offers "Report this member" next to Block, never on your own profile;
@@ -41,6 +42,8 @@ jest.mock('../src/lib/api', () => {
     reportMember: jest.fn(),
     reportMessage: jest.fn(),
     callMessageApi: jest.fn(),
+    callIdeationApi: jest.fn(),
+    getProfile: jest.fn(),
     invalidateMessageUnreadCount: jest.fn()
   };
 });
@@ -49,6 +52,7 @@ const api = require('../src/lib/api');
 const { ApiError } = api;
 const membersRoutes = require('../src/routes/members');
 const messagesRoutes = require('../src/routes/messages');
+const ideationRoutes = require('../src/routes/ideation');
 const { routeGatesForPath } = require('../src/middleware/tenant-feature-gates');
 const { registerTemplateFilters } = require('../src/lib/template-filters');
 const { createChoiceTranslator } = require('../src/lib/localization');
@@ -71,6 +75,11 @@ const membersApp = (options) => createApp('/members', [membersRoutes], {
   ...options
 });
 const messagesApp = (options) => createApp('/messages', [messagesRoutes], {
+  before: [prepare],
+  ...options
+});
+
+const ideationApp = (options) => createApp('/ideation', [ideationRoutes], {
   before: [prepare],
   ...options
 });
@@ -376,10 +385,97 @@ describe('report a message', () => {
   });
 });
 
+describe('report an idea or a comment on one', () => {
+  const IDEA = `${PREFIX}/ideation/21/ideas/31`;
+  const showIdea = async (viewerId, idea = {}, teams = []) => {
+    api.getProfile.mockResolvedValue({ data: { id: viewerId } });
+    api.callIdeationApi.mockImplementation(async (token, method, url) => {
+      if (url.includes('/comments')) {
+        return { data: [
+          { id: 1, user_id: 8, body: 'From Bram', author: { id: 8, name: 'Bram' } },
+          { id: 2, user_id: 9, body: 'From Ada', author: { id: 9, name: 'Ada' } }
+        ] };
+      }
+      if (url.includes('/media')) return { data: [] };
+      if (url.includes('/team-links')) return { data: teams };
+      if (url.includes('/ideation-challenges/')) return { data: { id: 21, title: 'Greener town', status: 'open' } };
+      return { data: { id: 31, challenge_id: 21, user_id: 9, title: 'Orchard', description: 'Trees', status: 'submitted', can_manage: false, ...idea } };
+    });
+    const res = await request(ideationApp()).get(IDEA);
+    expect(res.status).toBe(200);
+    return decode(res.text);
+  };
+
+  it('offers a report of somebody else’s idea and comments, never of your own', async () => {
+    const member = await showIdea(8);
+    expect(member).toContain(`href="${IDEA}/report"`);
+    expect(member).toContain(`href="${IDEA}/comments/2/report"`);
+    expect(member).not.toContain('/comments/1/report');
+    expect(member).toContain(`action="${IDEA}/comments/1/delete"`);
+    expect(member).not.toContain(`action="${IDEA}/comments/2/delete"`);
+    expect(member).not.toContain(`action="${IDEA}/delete"`);
+    expect(member).not.toContain(`action="${IDEA}/status"`);
+
+    const author = await showIdea(9);
+    expect(author).not.toContain(`href="${IDEA}/report"`);
+    expect(author).toContain(`href="${IDEA}/comments/1/report"`);
+    expect(author).not.toContain('/comments/2/report');
+  });
+
+  it('gives the author and an organiser their buttons, from what the API really sends', async () => {
+    const author = await showIdea(9);
+    expect(author).toContain(`action="${IDEA}/delete"`);
+    expect(author).toContain(`action="${IDEA}/media"`);
+    expect(author).not.toContain(`action="${IDEA}/status"`);
+
+    const organiser = await showIdea(7, { can_manage: true });
+    expect(organiser).toContain(`action="${IDEA}/status"`);
+    expect(organiser).toContain(`action="${IDEA}/comments/2/delete"`);
+    expect(organiser).toContain(`href="${IDEA}/report"`);
+  });
+
+  it('offers to make a group of a winning idea once, then leads to that group', async () => {
+    const before = await showIdea(9, { status: 'winner' }, [{ idea_id: 32, group_id: 79, group_name: 'Another' }]);
+    expect(before).toContain(`action="${IDEA}/convert"`);
+    const after = await showIdea(9, { status: 'winner' }, [{ idea_id: 31, group_id: 80, group_name: 'Orchard team' }]);
+    expect(after).not.toContain(`action="${IDEA}/convert"`);
+    expect(after).toContain(`href="${PREFIX}/groups/80">Orchard team</a>`);
+  });
+
+  it.each([
+    ['', 'idea_heading', '/ideation-ideas/31/report', IDEA],
+    ['/comments/2', 'comment_heading', '/ideation-comments/2/report', `${IDEA}#comments`]
+  ])('asks, sends and confirms (%s)', async (suffix, heading, apiPath, back) => {
+    const form = await request(ideationApp()).get(`${IDEA}${suffix}/report`);
+    expect(form.status).toBe(200);
+    expect(decode(form.text)).toContain(t(`${K}.${heading}`));
+    expect(form.text).toContain(`action="${IDEA}${suffix}/report"`);
+    expect(form.text).toContain(`href="${back}"`);
+
+    const empty = await request(ideationApp()).post(`${IDEA}${suffix}/report`).type('form').send({});
+    expect(empty.status).toBe(422);
+    expect(decode(empty.text)).toContain(t(`${K}.${heading}`));
+    expect(api.callIdeationApi).not.toHaveBeenCalled();
+
+    api.callIdeationApi.mockResolvedValue({ data: { reported: true, report_id: 77 } });
+    const sent = await request(ideationApp()).post(`${IDEA}${suffix}/report`).type('form').send({ category: 'spam' });
+    expect(api.callIdeationApi).toHaveBeenCalledWith('test-token', 'POST', apiPath, { category: 'spam' });
+    expect(sent.text).toContain('govuk-panel--confirmation');
+    expect(sent.text).toContain('77');
+    expect(decode(sent.text)).toContain(t(`${K}.back_to_idea`));
+  });
+
+  it('stays behind the ideas feature and a sign-in', async () => {
+    expect(routeGatesForPath('/ideation/21/ideas/31/report').length).toBeGreaterThan(0);
+    const res = await request(ideationApp({ signedIn: false })).get(`${IDEA}/report`);
+    expect(res.headers.location).toBe(`${PREFIX}/login?status=auth-required`);
+  });
+});
+
 describe('every report string is translated', () => {
   it('has English for each key the pages use', () => {
     const keys = [
-      'link_member', 'link_message', 'member_heading', 'member_heading_unnamed', 'message_heading',
+      'link_idea', 'link_comment', 'idea_heading', 'comment_heading', 'back_to_idea', 'link_member', 'link_message', 'member_heading', 'member_heading_unnamed', 'message_heading',
       'message_heading_unnamed', 'legend', 'details_label', 'details_hint', 'inset', 'emergency_warning',
       'submit', 'sent_title', 'sent_reference', 'sent_body', 'sent_next', 'already_title', 'already_body',
       'back_to_profile', 'back_to_conversation', 'errors.category_required', 'errors.details_required',

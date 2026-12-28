@@ -30,6 +30,7 @@ jest.mock('@/lib/api/client', () => ({
   },
 }));
 
+const mockSheetTitles: (string | undefined)[] = [];
 jest.mock('@/lib/api/memberReports', () => {
   const actual = jest.requireActual('@/lib/api/memberReports');
   return {
@@ -46,9 +47,10 @@ jest.mock('@/lib/hooks/useTenant', () => ({ usePrimaryColor: () => '#006FEE' }))
 
 jest.mock('@/components/ui/BottomSheet', () => {
   const { Text, View } = require('react-native');
-  return ({ visible, title, children }: { visible: boolean; title?: string; children: React.ReactNode }) => (
-    visible ? <View testID="sheet"><Text>{title}</Text>{children}</View> : null
-  );
+  return ({ visible, title, children }: { visible: boolean; title?: string; children: React.ReactNode }) => {
+    mockSheetTitles.push(title);
+    return visible ? <View testID="sheet"><Text>{title}</Text>{children}</View> : null;
+  };
 });
 jest.mock('@/components/ui/TextArea', () => {
   const { Text, TextInput, View } = require('react-native');
@@ -161,5 +163,12 @@ describe('ReportMemberSheet', () => {
     fireEvent.press(screen.getByLabelText('memberReport.reason.spam. memberReport.help.spam'));
     fireEvent.press(screen.getByTestId('report-member-submit'));
     await waitFor(() => expect(screen.getByText('memberReport.failed')).toBeTruthy());
+  });
+
+  it('keeps its title while it slides away, after the page has let go of the target', () => {
+    const view = render(<ReportMemberSheet visible target={{ type: 'ideaComment', id: 5 }} onClose={jest.fn()} />);
+    expect(screen.getByText('memberReport.titleComment:')).toBeTruthy();
+    view.rerender(<ReportMemberSheet visible={false} target={null} onClose={jest.fn()} />);
+    expect(mockSheetTitles.at(-1)).toBe('memberReport.titleComment:');
   });
 });

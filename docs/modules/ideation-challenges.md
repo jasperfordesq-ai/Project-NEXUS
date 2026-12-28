@@ -151,6 +151,7 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | PUT | `/v2/ideation-ideas/{id}` | Edit own idea while challenge is `open` |
 | PUT | `/v2/ideation-ideas/{id}/draft` | Save a draft, or publish it with `publish: true`, which applies the same phase, deadline, limit and contact rules as a submission and notifies the challenge creator |
 | DELETE | `/v2/ideation-ideas/{id}` | Owner or admin |
+| POST | `/v2/ideation-ideas/{id}/report` | Report somebody else's idea to the community's coordinators (`category`, optional `details`). Handled by `MemberConcernReportController`; see [Safeguarding and consent](../SAFEGUARDING-AND-CONSENT.md) |
 | POST, DELETE | `/v2/ideation-ideas/{id}/image` | Add, replace or remove the idea's photo (multipart field `image`, max 8 MB). Same rule as editing: the author, while the challenge is `open` |
 | POST | `/v2/ideation-ideas/{id}/vote` | Toggle vote; blocked if idea is `draft`/`withdrawn`, the challenge is not `open`/`voting`, or `voting_deadline` has passed; users cannot vote on their own ideas |
 | PUT | `/v2/ideation-ideas/{id}/status` | Admin only; directly assigns an allowed status and notifies the idea author |
@@ -163,6 +164,7 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | GET | `/v2/ideation-ideas/{id}/comments` |
 | POST | `/v2/ideation-ideas/{id}/comments` |
 | DELETE | `/v2/ideation-comments/{id}` |
+| POST | `/v2/ideation-comments/{id}/report` (same rules as reporting an idea) |
 
 **Taxonomy and templates**
 

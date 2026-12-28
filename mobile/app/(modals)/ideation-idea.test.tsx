@@ -49,6 +49,9 @@ jest.mock('@/lib/ideation/pageActions', () => ({ sharePage: jest.fn(), leavePage
 jest.mock('@/lib/groups/listVersion', () => ({ markGroupsChanged: jest.fn() }));
 const mockOpenUrl = jest.fn();
 jest.mock('@/components/ui/useOpenExternalUrl', () => ({ useOpenExternalUrl: () => mockOpenUrl }));
+jest.mock('@/lib/api/memberReports', () => ({
+  ...jest.requireActual('@/lib/api/memberReports'), reportIdea: jest.fn(), reportIdeaComment: jest.fn(),
+}));
 jest.mock('@/lib/api/ideation', () => Object.fromEntries([
   'getIdeationIdea', 'getIdeationIdeas', 'getIdeationTeams', 'getIdeationComments', 'addIdeationComment', 'deleteIdeationComment',
   'voteIdeationIdea', 'updateIdeationIdea', 'deleteIdeationIdea', 'setIdeationIdeaStatus', 'createIdeationTeam', 'saveIdeationDraft',
@@ -59,6 +62,7 @@ import { router } from 'expo-router';
 
 import { ApiResponseError } from '@/lib/api/client';
 import * as api from '@/lib/api/ideation';
+import { reportIdea, reportIdeaComment } from '@/lib/api/memberReports';
 import { announceIdeationChange, onIdeationChange } from '@/lib/ideation/ideationChanges';
 import { leavePage } from '@/lib/ideation/pageActions';
 import { page } from '@/lib/ideation/testMocks';
@@ -340,8 +344,9 @@ describe('an idea', () => {
 
   it('lets an organiser choose an idea and remove a comment, and a member do neither', async () => {
     const { unmount } = await open();
-    // A member's one action is sharing, so there is no menu to open.
-    expect(screen.getByLabelText('Share this idea')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('top-bar-action'));
+    expect(within(screen.getByTestId('menu')).getByText('Share this idea')).toBeTruthy();
+    expect(within(screen.getByTestId('menu')).queryByText('Mark as Winner')).toBeNull();
     unmount();
     mocked.getIdeationIdea.mockResolvedValue(idea({ can_manage: true }));
     await open();
@@ -353,6 +358,31 @@ describe('an idea', () => {
   });
 
   // Trying again can never turn a 404 into an idea (audit 2026-09-07, F/F-8).
+  it('reports the idea, or somebody else’s comment, to the coordinators', async () => {
+    await open();
+    menu('Report this idea');
+    fireEvent.press(screen.getByTestId('report-reason-spam'));
+    await act(async () => { fireEvent.press(screen.getByTestId('report-member-submit')); });
+    expect(reportIdea).toHaveBeenCalledWith(31, { category: 'spam', details: '' });
+    fireEvent.press(screen.getByTestId('report-member-close'));
+
+    fireEvent.press(screen.getByLabelText('Report this comment. Bram'));
+    expect(screen.getByText('Report this comment')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('report-reason-harassment'));
+    await act(async () => { fireEvent.press(screen.getByTestId('report-member-submit')); });
+    expect(reportIdeaComment).toHaveBeenCalledWith(1, { category: 'harassment', details: '' });
+  });
+
+  it('never offers to report your own words', async () => {
+    mocked.getIdeationIdea.mockResolvedValue(mine());
+    mocked.getIdeationComments.mockResolvedValue(page([{ ...comment, user_id: 7 }]));
+    await open();
+    fireEvent.press(screen.getByTestId('top-bar-action'));
+    expect(within(screen.getByTestId('menu')).queryByText('Report this idea')).toBeNull();
+    expect(await screen.findByTestId('idea-comment-delete-1')).toBeTruthy();
+    expect(screen.queryByTestId('idea-comment-report-1')).toBeNull();
+  });
+
   it('🔴 offers no dead Retry for an idea that is gone, and a live one for a failure', async () => {
     mocked.getIdeationIdea.mockRejectedValueOnce(new ApiResponseError(404, 'Gone'));
     const { unmount } = render(<IdeationIdeaScreen />);

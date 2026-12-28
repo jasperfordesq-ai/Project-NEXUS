@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
+import { render, screen, waitFor, within, fireEvent } from '@/test/test-utils';
 import { createMockContexts } from '@/test/mock-contexts';
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -456,6 +456,35 @@ describe('ReportsManagement', () => {
     expect(screen.queryByText('safeguarding_concern')).not.toBeInTheDocument();
     expect(screen.queryByText('scam_or_fraud')).not.toBeInTheDocument();
     expect(screen.queryByText('Unknown content type')).not.toBeInTheDocument();
+  });
+
+  it('keeps showing the words of a reported idea that has been deleted, and links to one that has not', async () => {
+    const { default: ReportsManagement } = await import('./ReportsManagement');
+    const openDetails = async (report: Record<string, unknown>) => {
+      mockUseApi.mockImplementation(((endpoint: string) => ({
+        data: endpoint?.includes('stats') ? makeStats() : [makeReport(report)], isLoading: false, error: null,
+        execute: vi.fn(), refetch: vi.fn(), reset: vi.fn(), setData: vi.fn(),
+        loading: false, meta: { total_pages: 1, total: 1 },
+      })) as never);
+      const { unmount } = render(<ReportsManagement />);
+      fireEvent.click(await screen.findByRole('button', { name: /view details/i }));
+      return { drawer: within(await screen.findByRole('dialog')), unmount };
+    };
+
+    const removed = await openDetails({ content_type: 'challenge_idea', target_preview: 'Kept words', target_exists: false, target_words_kept: true, target_url: null });
+    expect(removed.drawer.getByText('Kept words')).toBeInTheDocument();
+    expect(removed.drawer.getByText(/The words below were kept when it was reported/)).toBeInTheDocument();
+    expect(removed.drawer.getByText('Bob Author')).toBeInTheDocument();
+    expect(removed.drawer.queryByRole('link', { name: "Open the idea's page" })).toBeNull();
+    removed.unmount();
+
+    const live = await openDetails({ content_type: 'challenge_idea_comment', target_preview: 'Live words', target_words_kept: true, target_url: '/ideation/3/ideas/9' });
+    expect(live.drawer.getByRole('link', { name: "Open the idea's page" })).toHaveAttribute('href', expect.stringMatching(/\/ideation\/3\/ideas\/9$/));
+    live.unmount();
+
+    const post = await openDetails({ target_preview: 'Hidden post words', target_exists: false, target_words_kept: false });
+    expect(post.drawer.getByText('Content removed')).toBeInTheDocument();
+    expect(post.drawer.queryByText('Hidden post words')).toBeNull();
   });
 
   it('renders the reported target preview and a View details action', async () => {

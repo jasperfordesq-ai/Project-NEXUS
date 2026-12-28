@@ -302,7 +302,11 @@
       "harassment": "Harassment or bullying",
       "scam_or_fraud": "Scam or fraud"
     },
-    "content_type_message": "Message"
+    "content_type_message": "Message",
+    "content_type_idea": "Idea",
+    "content_type_idea_comment": "Comment on an idea",
+    "report_open_idea_page": "Open the idea's page",
+    "report_words_kept": "The words below were kept when it was reported."
   },
   "something_wrong": "Something went wrong. Please try again."
 }

@@ -115,6 +115,11 @@ return [
         'member_heading_unnamed' => 'メンバーを報告する',
         'message_heading' => ':nameさんからのメッセージを報告する',
         'message_heading_unnamed' => 'メッセージを報告する',
+        'link_idea' => 'このアイデアを報告する',
+        'link_comment' => 'このコメントを報告する',
+        'idea_heading' => 'アイデアを報告する',
+        'comment_heading' => 'コメントを報告する',
+        'back_to_idea' => 'アイデアに戻る',
         'legend' => '報告する理由は何ですか？',
         'categories' => [
             'safeguarding_concern' => [

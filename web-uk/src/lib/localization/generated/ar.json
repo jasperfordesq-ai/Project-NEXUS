@@ -11860,6 +11860,11 @@
                 "member_heading_unnamed": "الإبلاغ عن عضو",
                 "message_heading": "الإبلاغ عن رسالة من :name",
                 "message_heading_unnamed": "الإبلاغ عن رسالة",
+                "link_idea": "الإبلاغ عن هذه الفكرة",
+                "link_comment": "الإبلاغ عن هذا التعليق",
+                "idea_heading": "الإبلاغ عن فكرة",
+                "comment_heading": "الإبلاغ عن تعليق",
+                "back_to_idea": "العودة إلى الفكرة",
                 "legend": "لماذا تقدّم هذا البلاغ؟",
                 "categories": {
                     "safeguarding_concern": {

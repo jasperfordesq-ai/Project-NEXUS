@@ -302,7 +302,11 @@
       "harassment": "Nękanie lub zastraszanie",
       "scam_or_fraud": "Oszustwo"
     },
-    "content_type_message": "Wiadomość"
+    "content_type_message": "Wiadomość",
+    "content_type_idea": "Pomysł",
+    "content_type_idea_comment": "Komentarz do pomysłu",
+    "report_open_idea_page": "Otwórz stronę pomysłu",
+    "report_words_kept": "Poniższy tekst zachowano w chwili zgłoszenia."
   },
   "something_wrong": "Coś poszło nie tak. Spróbuj ponownie."
 }

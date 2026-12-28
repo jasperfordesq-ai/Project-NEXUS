@@ -17784,7 +17784,7 @@ CREATE TABLE `reports` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
   `reporter_id` int(11) NOT NULL,
-  `target_type` enum('listing','user','message','post','comment','story','event','poll','goal','review','resource','volunteer','challenge','job','blog','discussion') NOT NULL,
+  `target_type` enum('listing','user','message','post','comment','story','event','poll','goal','review','resource','volunteer','challenge','job','blog','discussion','challenge_idea','challenge_idea_comment') NOT NULL,
   `target_id` int(11) NOT NULL,
   `reason` text NOT NULL,
   `status` enum('open','resolved','dismissed') NOT NULL DEFAULT 'open',
@@ -17792,6 +17792,7 @@ CREATE TABLE `reports` (
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `category` varchar(40) DEFAULT NULL,
   `target_snapshot` text DEFAULT NULL,
+  `target_author_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `tenant_status` (`tenant_id`,`status`),
   KEY `idx_reports_status` (`status`,`tenant_id`)

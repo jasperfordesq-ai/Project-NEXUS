@@ -4,12 +4,13 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * A member reporting another member, or a direct message they received, to their
- * community's coordinators.
+ * A member reporting another member, a direct message they received, or an idea in a
+ * challenge or a comment on one, to their community's coordinators.
  *
  * Server contract (Laravel `MemberConcernReportController`):
  *  - `POST /api/v2/users/{id}/report`    body `{ category, details? }`
  *  - `POST /api/v2/messages/{id}/report` body `{ category, details? }`
+ *  - `POST /api/v2/ideation-ideas/{id}/report` and `POST /api/v2/ideation-comments/{id}/report`, the same body
  *  - 201 `{ data: { reported: true, report_id } }`
  *  - 422 `VALIDATION_ERROR` (field `category` / `details`), 422 `CANNOT_REPORT_SELF`,
  *    404 `NOT_FOUND`, 409 `ALREADY_REPORTED`, 429. `error.message` arrives translated.
@@ -68,4 +69,12 @@ export function reportMember(userId: number, input: MemberReportInput): Promise<
 
 export function reportMessage(messageId: number, input: MemberReportInput): Promise<MemberReportResponse> {
   return api.post<MemberReportResponse>(`${API_V2}/messages/${messageId}/report`, body(input));
+}
+
+export function reportIdea(ideaId: number, input: MemberReportInput): Promise<MemberReportResponse> {
+  return api.post<MemberReportResponse>(`${API_V2}/ideation-ideas/${ideaId}/report`, body(input));
+}
+
+export function reportIdeaComment(commentId: number, input: MemberReportInput): Promise<MemberReportResponse> {
+  return api.post<MemberReportResponse>(`${API_V2}/ideation-comments/${commentId}/report`, body(input));
 }

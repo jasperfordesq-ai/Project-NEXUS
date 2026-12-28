@@ -201,6 +201,8 @@
   "memberReport": {
     "titleMember": "Report {{name}}",
     "titleMessage": "Report a message from {{name}}",
+    "titleIdea": "Report this idea",
+    "titleComment": "Report this comment",
     "reportMember": "Report",
     "reportMemberA11y": "Report {{name}} to your community's coordinators",
     "reportMessage": "Report message",

@@ -3292,6 +3292,8 @@
     "action_report_message": "Nachricht melden",
     "title_member": "{{name}} melden",
     "title_message": "Diese Nachricht melden",
+    "title_idea": "Diese Idee melden",
+    "title_comment": "Diesen Kommentar melden",
     "member_fallback": "dieses Mitglied",
     "reason_label": "Warum melden Sie das?",
     "reason_required_error": "Wählen Sie einen Grund für Ihre Meldung.",
