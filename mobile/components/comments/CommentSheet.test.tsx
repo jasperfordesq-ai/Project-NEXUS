@@ -118,6 +118,8 @@ jest.mock('heroui-native', () => {
   };
 });
 
+const mockContentTranslation = jest.fn();
+jest.mock('@/components/ContentTranslation', () => (props: unknown) => { mockContentTranslation(props); return null; });
 jest.mock('@/components/ui/Avatar', () => 'View');
 jest.mock('@/components/ui/Input', () => {
   const React = require('react');
@@ -722,6 +724,30 @@ describe('CommentSheet', () => {
       expect(mockEditComment).toHaveBeenCalledWith(7, 'Updated comment');
     });
     expect(mockSubmitComment).not.toHaveBeenCalled();
+  });
+
+  // The sheet used to drop what sat between a "<" and a later ">", and every line break,
+  // and saving an edit then made that loss permanent.
+  it.each([
+    ['signs and lines', 'Ages <12 and >70 & families\n\nWe <3 you all', 'Ages <12 and >70 & families\n\nWe <3 you all', 'Ages <12 and >70 & families\n\nWe <3 you all'],
+    ['an older escaped comment', 'Bath &amp; Wells &lt;3', 'Bath & Wells <3', 'Bath & Wells <3'],
+    ['an older comment with markup', '<p>One &amp; two</p><p>Three</p>', 'One & two\n\nThree', 'One & two\n\nThree'],
+    // Put back as "<me at home>" the server would delete it on save.
+    ['words that would read as a tag', 'Ask &lt;me at home&gt; first', 'Ask <me at home> first', 'Ask &lt;me at home&gt; first'],
+    ['the same beside markup', '<p>One</p><p>Ask &lt;me at home&gt;</p>', 'One\n\nAsk <me at home>', 'One\n\nAsk &lt;me at home&gt;'],
+    ['the same stored without codes', 'Ask <me at home> first', 'Ask <me at home> first', 'Ask &lt;me at home&gt; first'],
+  ])('shows, translates and edits %s with every word', async (_case, content, shown, edited) => {
+    const { getByTestId, getByText, getByLabelText } = await openSheetWithComments([makeComment({ content })]);
+    await waitFor(() => expect(getByText(shown, { normalizer: (text: string) => text })).toBeTruthy());
+    expect(mockContentTranslation).toHaveBeenCalledWith(expect.objectContaining({ contentType: 'comment', fields: { body: shown } }));
+
+    await longPressRow(getByTestId, 'comment-row-7');
+    await waitFor(() => expect(getByTestId('comment-action-sheet')).toBeTruthy());
+    fireEvent.press(getByTestId('comment-action-Edit'));
+    expect(getByTestId('native-comment-text-area').props.value).toBe(edited);
+
+    await act(async () => { fireEvent.press(getByLabelText('Send')); });
+    await waitFor(() => expect(mockEditComment).toHaveBeenCalledWith(7, edited));
   });
 
   it('deletes an own comment after confirmation and refetches', async () => {

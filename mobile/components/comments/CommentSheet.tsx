@@ -49,6 +49,7 @@ import { dateLocale } from '@/lib/utils/dateLocale';
 import { announceFeedChange } from '@/lib/feed/feedListEdits';
 import type { FeedItem } from '@/lib/api/feed';
 import { useReadableColour } from '@/lib/theme/accentForeground';
+import { memberText } from '@/lib/utils/plainText';
 
 const MAX_COMMENT_LENGTH = 10000;
 const COUNTER_VISIBLE_FROM = 9000;
@@ -340,7 +341,7 @@ function CommentSheetContent({
     composerVersion.current += 1;
     setReplyTarget(null);
     setEditTarget({ id: comment.id });
-    setDraft(stripHtml(comment.content));
+    setDraft(textToEdit(comment.content));
   }
 
   function cancelComposerContext() {
@@ -822,9 +823,9 @@ function CommentRow({
         >
           <View className="gap-1 pl-[60px]">
             <Text className="text-sm leading-5 text-muted-foreground">
-              {stripHtml(comment.content)}
+              {memberText(comment.content)}
             </Text>
-            <ContentTranslation contentType="comment" contentId={comment.id} fields={{ body: stripHtml(comment.content) }} />
+            <ContentTranslation contentType="comment" contentId={comment.id} fields={{ body: memberText(comment.content) }} />
             <View className="mt-1 flex-row items-center gap-4">
               <Pressable
                 onPress={() => onToggleLike(comment)}
@@ -891,6 +892,13 @@ function updateCommentTree(
   });
 }
 
-function stripHtml(value: string): string {
-  return value.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+/** What the server removes from a comment on save (HtmlSanitizer::toPlainText). */
+const REMOVED_ON_SAVE = /<(?:\/?[a-z]|!|\?)[^>]*>/gi;
+
+/**
+ * The comment as it goes back into the box. "&lt;me at home&gt;" reads as "<me at home>",
+ * but saving that would delete it, so those signs go back into the box as codes.
+ */
+function textToEdit(content: string): string {
+  return memberText(content).replace(REMOVED_ON_SAVE, (run) => run.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
 }

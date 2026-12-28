@@ -24,6 +24,7 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
+import { memberText } from '@/lib/utils/plainText';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import {
@@ -569,7 +570,7 @@ function ActivitySection({ childUserId, name }: { childUserId: number; name: str
                       </Text>
                       {item.description ? (
                         <Text className="text-sm" style={{ color: theme.text }} numberOfLines={3}>
-                          {item.description}
+                          {item.activity_type === 'comment' ? memberText(item.description) : item.description}
                         </Text>
                       ) : null}
                     </View>

@@ -29,7 +29,7 @@ const PRIVATE_CONTENT_TYPES: ReadonlySet<string> = new Set(['message']);
  * Typed into a plain box and stored as typed, never as HTML. `toPlainText` would drop
  * what sits between a "<" and a later ">", so the translation would miss those words.
  */
-const TYPED_CONTENT_TYPES: ReadonlySet<string> = new Set(['message', 'group_chatroom_message']);
+const TYPED_CONTENT_TYPES: ReadonlySet<string> = new Set(['message', 'group_chatroom_message', 'comment']);
 
 type Props = {
   contentType: string;

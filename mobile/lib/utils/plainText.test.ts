@@ -76,6 +76,16 @@ describe('toPlainText', () => {
     });
   });
 
+  it('trims the end of each line, also blank ones', () => {
+    expect(toPlainText('a \t\n \n b')).toBe('a\n\n b');
+  });
+
+  it('is quick on a long run of spaces', () => {
+    const start = Date.now();
+    toPlainText(`a <!-- ${' '.repeat(200_000)}y`);
+    expect(Date.now() - start).toBeLessThan(2_000);
+  });
+
   it('recognises stored html', () => {
     expect(looksLikeHtml(REPORTED_POST)).toBe(true);
     expect(looksLikeHtml('just words')).toBe(false);

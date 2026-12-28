@@ -21,6 +21,7 @@ import { useApi } from '@/lib/hooks/useApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
+import { memberText } from '@/lib/utils/plainText';
 import { EventLinkRow } from '@/components/events/EventSection';
 import AppTopBar from '@/components/ui/AppTopBar';
 import EmptyState from '@/components/ui/EmptyState';
@@ -97,7 +98,7 @@ export default function ActivityScreen() {
           </View>
           <View className="min-w-0 flex-1 gap-1">
             <Text className="text-sm font-semibold" style={{ color: theme.text }} numberOfLines={2}>
-              {item.description}
+              {item.activity_type === 'comment' ? memberText(item.description) : item.description}
             </Text>
             <Text className="text-xs" style={{ color: theme.textMuted }}>
               {formatDate(item.created_at)}

@@ -154,6 +154,7 @@ beforeEach(() => {
     timeline: [
       { id: 1, activity_type: 'gave_hours', description: '2 hour(s)', created_at: '2026-08-01T10:00:00Z' },
       { id: 2, activity_type: 'brand_new_type', description: 'Mystery item', created_at: '2026-08-02T10:00:00Z' },
+      { id: 3, activity_type: 'comment', description: 'Bath &amp; Wells &lt;3', created_at: '2026-08-03T10:00:00Z' },
     ],
   });
   mockUseApi.mockReset().mockReturnValue({
@@ -355,6 +356,7 @@ describe('SettingsLinkedAccountsRoute', () => {
       expect(await findByText('Hours given')).toBeTruthy();
       expect(getByText('7.5')).toBeTruthy();
       expect(getByText('2 hour(s)')).toBeTruthy();
+      expect(getByText('Bath & Wells <3')).toBeTruthy();
       // Unknown server vocabulary renders the generic label, never the code.
       expect(getByText('Activity')).toBeTruthy();
       expect(queryByText('brand_new_type')).toBeNull();

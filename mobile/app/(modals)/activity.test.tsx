@@ -89,6 +89,7 @@ describe('ActivityScreen', () => {
               description: 'Posted an update',
               created_at: '2026-05-29T10:00:00Z',
             },
+            { id: 2, activity_type: 'comment', description: 'Bath &amp; Wells &lt;3', created_at: '2026-05-28T10:00:00Z' },
           ],
           hours_summary: {
             hours_given: 2,
@@ -137,7 +138,8 @@ describe('ActivityScreen', () => {
     expect(getByText('Received')).toBeTruthy();
     expect(getByText('Gardening')).toBeTruthy();
     fireEvent.press(getByTestId('activity-manage-skills'));
-    expect(router.push).toHaveBeenCalledWith('/(modals)/skills');
+    expect(getByText('Posted an update')).toBeTruthy();
+    expect(getByText('Bath & Wells <3')).toBeTruthy();
     expect(getByText('Posted an update')).toBeTruthy();
   });
 

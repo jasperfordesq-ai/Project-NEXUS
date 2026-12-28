@@ -72,7 +72,8 @@ export function toPlainText(value: string | null | undefined): string {
 
   // Tidy the whitespace the tags left behind, without collapsing the paragraphs:
   // trailing spaces, then runs of blank lines down to one blank line.
-  text = text.replace(/[ \t]+\n/g, '\n');
+  // Only from where a run of spaces starts, or a long run is read again from each space in it.
+  text = text.replace(/(?<![ \t])[ \t]+\n/g, '\n');
   text = text.replace(/\n{3,}/g, '\n\n');
 
   return text.trim();
